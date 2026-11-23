@@ -130,3 +130,49 @@
     @apply font-sans;
     }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Marketing (light theme)                                                     */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * Font tokens for the marketing surface. The CSS variables are defined by
+ * next/font in app/(marketing)/layout.tsx; `inline` makes the utilities
+ * resolve them where they are used.
+ *   font-display -> JetBrains Mono (headings, code, labels)
+ *   font-text    -> IBM Plex Sans (body copy)
+ */
+@theme inline {
+  --font-display: var(--font-jetbrains), ui-monospace, monospace;
+  --font-text: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme {
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.8s ease-in-out infinite;
+
+  @keyframes shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, -8px, 0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

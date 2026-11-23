@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Third-party AI agent skills (not app code).
+    ".claude/**",
+    ".agents/**",
   ]),
 ]);
 
