@@ -24,6 +24,52 @@ export type Api = {
   docsUrl: string
   isFeatured: boolean
   createdAt: string
+  /** Provider page to create API keys / tokens / OAuth apps (null if public). */
+  apiKeyUrl: string | null
+}
+
+/**
+ * Where a library comes from:
+ * - `official`: published by the API provider
+ * - `community`: well-known unofficial library
+ * - `compatible`: a third-party SDK the provider's API speaks (e.g. OpenAI)
+ * - `http`: no SDK in this language, so a recommended HTTP client
+ */
+export type SdkKind = "official" | "community" | "compatible" | "http"
+
+/** How an install line is used: run it, paste it into a file, or read it. */
+export type InstallKind = "shell" | "manifest" | "note"
+
+/** One way to install a library (one package manager / build tool). */
+export type ApiInstall = {
+  /** Display name: "npm", "pnpm", "Gradle (Kotlin)", "Maven"… */
+  manager: string
+  kind: InstallKind
+  command: string
+  /** Manifest the snippet belongs in, for `kind: "manifest"`. */
+  file?: string
+  /** Short caveat shown under the snippet. */
+  hint?: string
+}
+
+export type ApiSdk = {
+  language: string
+  /** Package identifier in its ecosystem (npm name, Maven coords, URL…). */
+  package: string
+  kind: SdkKind
+  /** Overrides the badge text (e.g. "OpenAI-compatible"). */
+  label?: string
+  installs: ApiInstall[]
+}
+
+/** Everything the /api/[slug] detail page needs. */
+export type ApiDetails = Api & {
+  websiteUrl: string | null
+  baseUrl: string | null
+  githubUrl: string | null
+  statusUrl: string | null
+  curlExample: string | null
+  sdks: ApiSdk[]
 }
 
 /** Lightweight shape used by the ⌘K search palette (all APIs, client-side). */

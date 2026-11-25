@@ -18,11 +18,21 @@ export const PROTECTED_ROUTES = [
   "/ai",
   "/api", // API detail pages (/api/[slug]) live in the authenticated app shell
   "/dashboard",
+  "/saved",
+  "/submit",
+  "/settings",
   "/profile",
   "/checkout", // paid plan checkout (not built yet)
   "/account",
   "/reset-password",
 ] as const
+
+/**
+ * Route handlers under a protected prefix that answer signed-out requests
+ * themselves (401 JSON) instead of being redirected to /login, which would
+ * hand a `fetch` an HTML page.
+ */
+export const SELF_AUTHENTICATED_ROUTES = ["/api/chat", "/api/agent-prompt"] as const
 
 /** Signed-out only. Signed-in users are sent to the app (or their `next`). */
 export const GUEST_ONLY_ROUTES = [

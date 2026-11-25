@@ -1,7 +1,14 @@
 import { cache } from "react"
 import { cookies } from "next/headers"
 
-import type { Api, ApiSearchItem, ExploreFilters } from "@/lib/apis/types"
+import type {
+  Api,
+  ApiDetails,
+  ApiSdk,
+  ApiSearchItem,
+  ExploreFilters,
+} from "@/lib/apis/types"
+import { installsFor, sdkFromLegacy } from "@/lib/apis/install-commands"
 import { createClient } from "@/lib/supabase/server"
 
 /**
@@ -10,10 +17,29 @@ import { createClient } from "@/lib/supabase/server"
  * are only ever the current user's).
  */
 
-const API_COLUMNS =
+/** Columns that exist since the first migration. */
+export const BASE_API_COLUMNS =
   "id, slug, name, tagline, description, logo_url, category, protocol, auth_type, pricing, languages, popularity_score, docs_url, is_featured, created_at"
+/** Plus the "Get API key" link (migration 20261124000600_api_key_urls.sql). */
+export const API_COLUMNS = `${BASE_API_COLUMNS}, api_key_url`
 
-type ApiRow = {
+/** Postgres "undefined column": a migration hasn't been applied yet. */
+const MISSING_COLUMN = "42703"
+
+/**
+ * Run a query with the full API columns, retrying without `api_key_url`
+ * when that migration isn't applied yet, so the directory keeps working.
+ */
+export async function withApiColumns<R extends { error: { code?: string } | null }>(
+  run: (columns: string) => PromiseLike<R>,
+  extra = ""
+): Promise<R> {
+  const result = await run(`${API_COLUMNS}${extra}`)
+  if (result.error?.code !== MISSING_COLUMN) return result
+  return run(`${BASE_API_COLUMNS}${extra}`)
+}
+
+export type ApiRow = {
   id: string
   slug: string
   name: string
@@ -29,9 +55,10 @@ type ApiRow = {
   docs_url: string
   is_featured: boolean
   created_at: string
+  api_key_url?: string | null
 }
 
-function toApi(row: ApiRow): Api {
+export function toApi(row: ApiRow): Api {
   return {
     id: row.id,
     slug: row.slug,
@@ -48,6 +75,7 @@ function toApi(row: ApiRow): Api {
     docsUrl: row.docs_url,
     isFeatured: row.is_featured,
     createdAt: row.created_at,
+    apiKeyUrl: row.api_key_url ?? null,
   }
 }
 
@@ -58,41 +86,80 @@ export class DirectoryUnavailableError extends Error {
   }
 }
 
-/** APIs matching the /explore filters, in the requested order. */
-export async function getApis(filters: ExploreFilters): Promise<Api[]> {
+/** Cards per page on /explore (divides evenly into 1, 2, 3 and 5 columns). */
+export const EXPLORE_PAGE_SIZE = 30
+
+/**
+ * One page of APIs matching the /explore filters. Ordering always ends with
+ * `slug` so pages are stable: no API is skipped or repeated between pages.
+ * `total` is only computed for the first page (it doesn't change while
+ * scrolling the same filter set).
+ */
+export async function getApiPage(
+  filters: ExploreFilters,
+  offset = 0,
+  limit = EXPLORE_PAGE_SIZE
+): Promise<{ items: Api[]; total: number | null }> {
   const supabase = createClient(await cookies())
 
-  // `!inner` join turns saved_apis into a filter; RLS limits it to the user.
-  const columns = filters.saved
-    ? `${API_COLUMNS}, saved_apis!inner(user_id)`
-    : API_COLUMNS
-  let query = supabase.from("apis").select(columns)
+  const build = (columns: string) => {
+    let query = supabase
+      .from("apis")
+      .select(columns, offset === 0 ? { count: "exact" } : undefined)
 
-  if (filters.category) query = query.eq("category", filters.category)
-  if (filters.language) query = query.contains("languages", [filters.language])
-  if (filters.protocol) query = query.eq("protocol", filters.protocol)
-  if (filters.pricing) query = query.eq("pricing", filters.pricing)
-  if (filters.sort === "free") query = query.eq("pricing", "Free")
+    if (filters.category) query = query.eq("category", filters.category)
+    if (filters.language) query = query.contains("languages", [filters.language])
+    if (filters.protocol) query = query.eq("protocol", filters.protocol)
+    if (filters.pricing) query = query.eq("pricing", filters.pricing)
+    if (filters.sort === "free") query = query.eq("pricing", "Free")
 
-  switch (filters.sort) {
-    case "recent":
-      query = query.order("created_at", { ascending: false })
-      break
-    case "popular":
-    case "free":
-      query = query.order("popularity_score", { ascending: false })
-      break
-    default:
-      query = query
-        .order("is_featured", { ascending: false })
-        .order("popularity_score", { ascending: false })
+    switch (filters.sort) {
+      case "recent":
+        query = query.order("created_at", { ascending: false })
+        break
+      case "popular":
+      case "free":
+        query = query.order("popularity_score", { ascending: false })
+        break
+      default:
+        query = query
+          .order("is_featured", { ascending: false })
+          .order("popularity_score", { ascending: false })
+    }
+
+    return query.order("slug", { ascending: true }).range(offset, offset + limit - 1)
   }
 
-  // Directory is small (hundreds of rows); cap defensively, well above its size.
-  const { data, error } = await query.limit(1000)
+  // `!inner` join turns saved_apis into a filter; RLS limits it to the user.
+  const { data, error, count } = await withApiColumns(
+    build,
+    filters.saved ? ", saved_apis!inner(user_id)" : ""
+  )
   if (error) throw new DirectoryUnavailableError(error.message)
-  return (data as unknown as ApiRow[]).map(toApi)
+  return { items: (data as unknown as ApiRow[]).map(toApi), total: count }
 }
+
+/** Total number of APIs (HEAD request: no rows transferred). */
+export const getApiCount = cache(async (): Promise<number> => {
+  const supabase = createClient(await cookies())
+  const { count } = await supabase
+    .from("apis")
+    .select("id", { count: "exact", head: true })
+  return count ?? 0
+})
+
+/** API count per category, for the filter pills (one narrow column). */
+export const getCategoryCounts = cache(
+  async (): Promise<Record<string, number>> => {
+    const supabase = createClient(await cookies())
+    const { data } = await supabase.from("apis").select("category")
+    const counts: Record<string, number> = {}
+    for (const row of (data ?? []) as { category: string }[]) {
+      counts[row.category] = (counts[row.category] ?? 0) + 1
+    }
+    return counts
+  }
+)
 
 /** All APIs in the lightweight shape the ⌘K palette needs. */
 export const getSearchIndex = cache(async (): Promise<ApiSearchItem[]> => {
@@ -116,6 +183,124 @@ export const getSearchIndex = cache(async (): Promise<ApiSearchItem[]> => {
     logoUrl: row.logo_url,
   }))
 })
+
+const DETAIL_EXTRA = ", website_url, base_url, github_url, status_url, curl_example, sdks"
+
+type ApiDetailsRow = ApiRow & {
+  website_url: string | null
+  base_url: string | null
+  github_url: string | null
+  status_url: string | null
+  curl_example: string | null
+  sdks: unknown
+}
+
+const SDK_KINDS = new Set(["official", "community", "compatible", "http"])
+const INSTALL_KINDS = new Set(["shell", "manifest", "note"])
+
+/**
+ * Validate `apis.sdks` (jsonb) into `ApiSdk[]`. Entries stored in the older
+ * `{ language, install, community }` shape are upgraded on the fly; anything
+ * malformed is dropped rather than breaking the page.
+ */
+export function toSdks(raw: unknown): ApiSdk[] {
+  if (!Array.isArray(raw)) return []
+  const sdks: ApiSdk[] = []
+  for (const item of raw as Record<string, unknown>[]) {
+    if (!item || typeof item.language !== "string") continue
+    if (typeof item.install === "string" && !Array.isArray(item.installs)) {
+      sdks.push(sdkFromLegacy(item.language, item.install, !!item.community))
+      continue
+    }
+    if (typeof item.package !== "string") continue
+    const installs = Array.isArray(item.installs)
+      ? (item.installs as ApiSdk["installs"]).filter(
+          (install) =>
+            install &&
+            typeof install.manager === "string" &&
+            typeof install.command === "string" &&
+            INSTALL_KINDS.has(install.kind)
+        )
+      : installsFor(item.language, item.package)
+    if (installs.length === 0) continue
+    sdks.push({
+      language: item.language,
+      package: item.package,
+      kind: SDK_KINDS.has(item.kind as string)
+        ? (item.kind as ApiSdk["kind"])
+        : "official",
+      ...(typeof item.label === "string" ? { label: item.label } : {}),
+      installs,
+    })
+  }
+  return sdks
+}
+
+const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+/**
+ * One API with its detail data, or `null` if the slug doesn't exist.
+ * Cached per request so the page and `generateMetadata` share one query.
+ */
+export const getApiBySlug = cache(
+  async (slug: string): Promise<ApiDetails | null> => {
+    if (slug.length > 80 || !SLUG_PATTERN.test(slug)) return null
+    const supabase = createClient(await cookies())
+    const fetchRow = (columns: string) =>
+      supabase.from("apis").select(columns).eq("slug", slug).maybeSingle()
+
+    let { data, error } = await withApiColumns(fetchRow, DETAIL_EXTRA)
+    // 42703 = undefined column: the details migration hasn't been applied
+    // yet. Degrade to the base page instead of failing.
+    if (error?.code === MISSING_COLUMN) ({ data, error } = await withApiColumns(fetchRow))
+    if (error) throw new DirectoryUnavailableError(error.message)
+    if (!data) return null
+    const row = data as unknown as Partial<ApiDetailsRow> & ApiRow
+    return {
+      ...toApi(row),
+      websiteUrl: row.website_url ?? null,
+      baseUrl: row.base_url ?? null,
+      githubUrl: row.github_url ?? null,
+      statusUrl: row.status_url ?? null,
+      curlExample: row.curl_example ?? null,
+      sdks: toSdks(row.sdks),
+    }
+  }
+)
+
+/** Most popular APIs in the same category, excluding the current one. */
+export async function getSimilarApis(
+  api: Pick<Api, "category" | "slug">,
+  limit = 4
+): Promise<Api[]> {
+  const supabase = createClient(await cookies())
+  const { data, error } = await withApiColumns((columns) =>
+    supabase
+      .from("apis")
+      .select(columns)
+      .eq("category", api.category)
+      .neq("slug", api.slug)
+      .order("popularity_score", { ascending: false })
+      .order("slug", { ascending: true })
+      .limit(limit)
+  )
+  if (error) return []
+  return (data as unknown as ApiRow[]).map(toApi)
+}
+
+/** 1-based popularity rank within the API's category (HEAD count only). */
+export async function getCategoryRank(
+  api: Pick<Api, "category" | "popularityScore">
+): Promise<number | null> {
+  const supabase = createClient(await cookies())
+  const { count, error } = await supabase
+    .from("apis")
+    .select("id", { count: "exact", head: true })
+    .eq("category", api.category)
+    .gt("popularity_score", api.popularityScore)
+  if (error || count === null) return null
+  return count + 1
+}
 
 /** IDs of APIs the current user has saved (empty when signed out). */
 export const getSavedApiIds = cache(async (): Promise<Set<string>> => {

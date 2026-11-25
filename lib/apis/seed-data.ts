@@ -829,7 +829,8 @@ export const seedApis: SeedApi[] = [
     description:
       "Read and write records, manage bases and tables, and react to changes with webhooks.",
     domain: "airtable.com",
-    iconUrl: "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/3f/f4/f1/3ff4f183-ab99-2b20-7b25-8ee181ba0af6/AppIcon-0-0-1x_U007epad-0-1-0-P3-85-220.png/512x512bb.png",
+    iconUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/3f/f4/f1/3ff4f183-ab99-2b20-7b25-8ee181ba0af6/AppIcon-0-0-1x_U007epad-0-1-0-P3-85-220.png/512x512bb.png",
     category: "Productivity",
     protocol: "REST",
     authType: "Bearer",

@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server"
 import {
   GUEST_ONLY_ROUTES,
   PROTECTED_ROUTES,
+  SELF_AUTHENTICATED_ROUTES,
   matchesRoute,
   signedInDestination,
 } from "@/lib/auth/routes"
@@ -24,7 +25,11 @@ export async function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl
   const signedIn = Boolean(claims)
 
-  if (!signedIn && matchesRoute(pathname, PROTECTED_ROUTES)) {
+  if (
+    !signedIn &&
+    matchesRoute(pathname, PROTECTED_ROUTES) &&
+    !matchesRoute(pathname, SELF_AUTHENTICATED_ROUTES)
+  ) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
     url.search = ""

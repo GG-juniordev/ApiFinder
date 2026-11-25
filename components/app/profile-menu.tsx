@@ -8,10 +8,12 @@ import {
   LayoutDashboard,
   LoaderCircle,
   LogOut,
+  Palette,
   Send,
   Settings,
 } from "lucide-react"
 
+import { ThemeSegmented } from "@/components/app/theme-switcher"
 import { logout } from "@/lib/auth/actions"
 import type { CurrentUser } from "@/lib/auth/dal"
 import { marketingFonts } from "@/lib/marketing/fonts"
@@ -22,9 +24,9 @@ const itemClasses =
 
 const links = [
   { href: "/dashboard", label: "Personal Dashboard", icon: LayoutDashboard },
-  { href: "/explore?saved=1", label: "Saved APIs", icon: Bookmark },
+  { href: "/saved", label: "Saved APIs", icon: Bookmark },
   { href: "/submit", label: "Submit an API", icon: Send },
-  { href: "/account", label: "Settings", icon: Settings },
+  { href: "/settings", label: "Settings", icon: Settings },
 ] as const
 
 export function Avatar({
@@ -107,6 +109,17 @@ export function ProfileMenu({ user }: { user: CurrentUser }) {
                 </Menu.LinkItem>
               ))}
             </Menu.Group>
+
+            <Menu.Separator className="my-1 h-px bg-border" />
+
+            {/* Theme, one click away (also in the navbar and Settings). */}
+            <div className="flex h-10 items-center justify-between gap-3 px-2.5">
+              <span className="flex items-center gap-2.5 text-sm">
+                <Palette aria-hidden="true" className="size-4 text-muted-foreground" />
+                Theme
+              </span>
+              <ThemeSegmented />
+            </div>
 
             <Menu.Separator className="my-1 h-px bg-border" />
 

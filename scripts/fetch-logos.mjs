@@ -14,7 +14,13 @@
 // A seed entry may set `iconUrl` to force a specific official asset.
 // Env: CHROME_PATH (defaults to the standard Windows install path).
 import { spawn } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -24,13 +30,18 @@ import { seedApisExtra1 } from "../lib/apis/seed-data-extra-1.ts"
 import { seedApisExtra2 } from "../lib/apis/seed-data-extra-2.ts"
 
 const OUT_DIR = fileURLToPath(new URL("../public/logos/", import.meta.url))
-const REPORT = fileURLToPath(new URL("../public/logos/_report.json", import.meta.url))
+const REPORT = fileURLToPath(
+  new URL("./logos-report.json", import.meta.url)
+)
 const MAX_SIZE = 256
 const LOW_RES = 96
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
-const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",")
+const only = process.argv
+  .find((a) => a.startsWith("--only="))
+  ?.slice(7)
+  .split(",")
 const deep = process.argv.includes("--deep")
 const apis = [...core, ...seedApisExtra1, ...seedApisExtra2].filter(
   (api) => !only || only.includes(api.slug)
@@ -84,8 +95,17 @@ async function candidatesFor(domain, iconUrl) {
         try {
           const json = JSON.parse(manifest.buf.toString("utf8"))
           for (const icon of json.icons ?? []) {
-            if (/monochrome/.test(icon.purpose ?? "") && !/any/.test(icon.purpose ?? "")) continue
-            add(new URL(icon.src, manifest.url).href, /maskable/.test(icon.purpose ?? "") ? "manifest-maskable" : "manifest")
+            if (
+              /monochrome/.test(icon.purpose ?? "") &&
+              !/any/.test(icon.purpose ?? "")
+            )
+              continue
+            add(
+              new URL(icon.src, manifest.url).href,
+              /maskable/.test(icon.purpose ?? "")
+                ? "manifest-maskable"
+                : "manifest"
+            )
           }
         } catch {}
       } else if (rel.includes("icon") && !rel.includes("mask-icon")) {
@@ -95,14 +115,25 @@ async function candidatesFor(domain, iconUrl) {
   }
   const origin = new URL(base).origin
   // Conventional locations many sites serve without declaring them in <head>.
-  for (const path of ["/manifest.json", "/site.webmanifest", "/manifest.webmanifest"]) {
+  for (const path of [
+    "/manifest.json",
+    "/site.webmanifest",
+    "/manifest.webmanifest",
+  ]) {
     if (list.some((c) => c.source === "manifest")) break
     const manifest = await get(origin + path)
     try {
       const json = JSON.parse(manifest.buf.toString("utf8"))
       for (const icon of json.icons ?? []) {
-        if (/monochrome/.test(icon.purpose ?? "") && !/any/.test(icon.purpose ?? "")) continue
-        add(new URL(icon.src, manifest.url).href, /maskable/.test(icon.purpose ?? "") ? "manifest-maskable" : "manifest")
+        if (
+          /monochrome/.test(icon.purpose ?? "") &&
+          !/any/.test(icon.purpose ?? "")
+        )
+          continue
+        add(
+          new URL(icon.src, manifest.url).href,
+          /maskable/.test(icon.purpose ?? "") ? "manifest-maskable" : "manifest"
+        )
       }
     } catch {}
   }
@@ -131,7 +162,8 @@ async function candidatesFor(domain, iconUrl) {
 /* --------------------------- Chrome as decoder --------------------------- */
 
 const chromePath =
-  process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe"
+  process.env.CHROME_PATH ??
+  "C:/Program Files/Google/Chrome/Application/chrome.exe"
 if (!existsSync(chromePath)) {
   console.error(`Chrome not found at ${chromePath}. Set CHROME_PATH.`)
   process.exit(1)
@@ -148,7 +180,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let page
 for (let i = 0; i < 80 && !page; i++) {
   try {
-    page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page")
+    page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(
+      (t) => t.type === "page"
+    )
   } catch {}
   if (!page) await sleep(200)
 }
@@ -173,15 +207,34 @@ const evaluate = (expression) =>
   new Promise((resolve) => {
     const id = ++msgId
     pending.set(id, (msg) => resolve(msg.result?.result?.value))
-    ws.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }))
+    ws.send(
+      JSON.stringify({
+        id,
+        method: "Runtime.evaluate",
+        params: { expression, awaitPromise: true, returnByValue: true },
+      })
+    )
   })
 
 /** Decode any image format; returns { w, h, vector, png } or null. */
 async function decode(file, round = false) {
-  if (file.dataUrl) file = { type: file.dataUrl.slice(5, file.dataUrl.indexOf(";")), buf: Buffer.from(file.dataUrl.split(",")[1] ?? "", "base64") }
-  const head = file.buf.subarray(0, 300).toString("utf8").trimStart().toLowerCase()
-  const isSvg = /svg/.test(file.type) || head.startsWith("<svg") || (head.startsWith("<?xml") && head.includes("<svg"))
-  const mime = isSvg ? "image/svg+xml" : file.type.split(";")[0] || "application/octet-stream"
+  if (file.dataUrl)
+    file = {
+      type: file.dataUrl.slice(5, file.dataUrl.indexOf(";")),
+      buf: Buffer.from(file.dataUrl.split(",")[1] ?? "", "base64"),
+    }
+  const head = file.buf
+    .subarray(0, 300)
+    .toString("utf8")
+    .trimStart()
+    .toLowerCase()
+  const isSvg =
+    /svg/.test(file.type) ||
+    head.startsWith("<svg") ||
+    (head.startsWith("<?xml") && head.includes("<svg"))
+  const mime = isSvg
+    ? "image/svg+xml"
+    : file.type.split(";")[0] || "application/octet-stream"
   const dataUrl = `data:${mime};base64,${file.buf.toString("base64")}`
   return evaluate(`(async () => {
     const img = new Image()
@@ -234,7 +287,8 @@ async function scoreCandidate(candidate, file) {
   const ratio = Math.max(img.w, img.h) / Math.min(img.w, img.h)
   if (!img.vector && ratio > 1.25) return null // wordmarks / banners, not icons
   const resolution = img.vector ? 512 : Math.min(img.w, img.h)
-  const score = Math.min(resolution, 512) * 10 + (SOURCE_RANK[candidate.source] ?? 0)
+  const score =
+    Math.min(resolution, 512) * 10 + (SOURCE_RANK[candidate.source] ?? 0)
   return { ...candidate, ...img, resolution, score }
 }
 
@@ -297,7 +351,9 @@ async function resolveDomain(api, domain, iconUrl) {
 }
 
 mkdirSync(OUT_DIR, { recursive: true })
-const previousReport = existsSync(REPORT) ? JSON.parse(readFileSync(REPORT, "utf8")) : []
+const previousReport = existsSync(REPORT)
+  ? JSON.parse(readFileSync(REPORT, "utf8"))
+  : []
 const report = []
 const queue = [...apis]
 const deepQueue = []
@@ -305,22 +361,46 @@ async function worker() {
   while (queue.length) {
     const api = queue.shift()
     let best = await resolve(api)
-    if (deep && (!best || best.resolution < LOW_RES)) deepQueue.push([api, best])
+    if (deep && (!best || best.resolution < LOW_RES))
+      deepQueue.push([api, best])
     if (!best) {
-      report.push({ slug: api.slug, domain: api.domain, error: "no usable icon" })
+      report.push({
+        slug: api.slug,
+        domain: api.domain,
+        error: "no usable icon",
+      })
       console.log(`✗ ${api.slug.padEnd(26)} ${api.domain}  no usable icon`)
       continue
     }
     const previous = previousReport.find((r) => r.slug === api.slug)
-    if (previous && !previous.error && previous.resolution > best.resolution && existsSync(join(OUT_DIR, `${api.slug}.png`))) {
+    if (
+      previous &&
+      !previous.error &&
+      previous.resolution > best.resolution &&
+      existsSync(join(OUT_DIR, `${api.slug}.png`))
+    ) {
       report.push(previous)
-      console.log(`= ${api.slug.padEnd(26)} kept existing ${previous.size} (new ${best.resolution}px)`)
+      console.log(
+        `= ${api.slug.padEnd(26)} kept existing ${previous.size} (new ${best.resolution}px)`
+      )
       continue
     }
-    writeFileSync(join(OUT_DIR, `${api.slug}.png`), Buffer.from(best.png.split(",")[1], "base64"))
+    writeFileSync(
+      join(OUT_DIR, `${api.slug}.png`),
+      Buffer.from(best.png.split(",")[1], "base64")
+    )
     const res = best.vector ? "vector" : `${best.w}x${best.h}`
-    report.push({ slug: api.slug, domain: api.domain, source: best.source, url: best.url, resolution: best.resolution, size: res })
-    console.log(`${best.resolution < LOW_RES ? "!" : "✓"} ${api.slug.padEnd(26)} ${res.padEnd(9)} ${best.source}`)
+    report.push({
+      slug: api.slug,
+      domain: api.domain,
+      source: best.source,
+      url: best.url,
+      resolution: best.resolution,
+      size: res,
+    })
+    console.log(
+      `${best.resolution < LOW_RES ? "!" : "✓"} ${api.slug.padEnd(26)} ${res.padEnd(9)} ${best.source}`
+    )
   }
 }
 // Decoding goes through one page, so run fetches concurrently but keep it modest.
@@ -334,10 +414,20 @@ for (const [api, previous] of deepQueue) {
     console.log(`  deep ${api.slug.padEnd(21)} no improvement`)
     continue
   }
-  writeFileSync(join(OUT_DIR, `${api.slug}.png`), Buffer.from(best.png.split(",")[1], "base64"))
+  writeFileSync(
+    join(OUT_DIR, `${api.slug}.png`),
+    Buffer.from(best.png.split(",")[1], "base64")
+  )
   const res = best.vector ? "vector" : `${best.w}x${best.h}`
   const i = report.findIndex((r) => r.slug === api.slug)
-  report[i] = { slug: api.slug, domain: api.domain, source: best.source, url: best.url, resolution: best.resolution, size: res }
+  report[i] = {
+    slug: api.slug,
+    domain: api.domain,
+    source: best.source,
+    url: best.url,
+    resolution: best.resolution,
+    size: res,
+  }
   console.log(`  deep ${api.slug.padEnd(21)} ${res.padEnd(9)} ${best.source}`)
 }
 
@@ -350,8 +440,14 @@ if (only && existsSync(REPORT)) {
 merged.sort((a, b) => a.slug.localeCompare(b.slug))
 writeFileSync(REPORT, JSON.stringify(merged, null, 2))
 const low = report.filter((r) => r.error || r.resolution < LOW_RES)
-console.log(`\n${report.length - low.length}/${report.length} logos at ≥${LOW_RES}px.`)
-if (low.length) console.log("Needs attention:", low.map((r) => `${r.slug}(${r.size ?? r.error})`).join(", "))
+console.log(
+  `\n${report.length - low.length}/${report.length} logos at ≥${LOW_RES}px.`
+)
+if (low.length)
+  console.log(
+    "Needs attention:",
+    low.map((r) => `${r.slug}(${r.size ?? r.error})`).join(", ")
+  )
 
 ws.close()
 chrome.kill()

@@ -176,3 +176,66 @@
     scroll-behavior: smooth;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* AI Workspace: chat Markdown                                                 */
+/* -------------------------------------------------------------------------- */
+
+@layer components {
+  .ai-prose {
+    @apply text-[15px] leading-relaxed text-foreground;
+  }
+  .ai-prose > :first-child {
+    @apply mt-0;
+  }
+  .ai-prose > :last-child {
+    @apply mb-0;
+  }
+  .ai-prose p {
+    @apply my-3;
+  }
+  .ai-prose h1,
+  .ai-prose h2,
+  .ai-prose h3,
+  .ai-prose h4 {
+    @apply mt-6 mb-2 font-display font-semibold tracking-tight;
+  }
+  .ai-prose h1 {
+    @apply text-xl;
+  }
+  .ai-prose h2 {
+    @apply text-lg;
+  }
+  .ai-prose h3,
+  .ai-prose h4 {
+    @apply text-base;
+  }
+  .ai-prose ul {
+    @apply my-3 list-disc space-y-1 pl-5 marker:text-sky-500;
+  }
+  .ai-prose ol {
+    @apply my-3 list-decimal space-y-1 pl-5 marker:text-muted-foreground;
+  }
+  .ai-prose li > ul,
+  .ai-prose li > ol {
+    @apply my-1;
+  }
+  .ai-prose blockquote {
+    @apply my-3 border-l-2 border-sky-500/50 pl-3 text-muted-foreground;
+  }
+  .ai-prose hr {
+    @apply my-6 border-border;
+  }
+  .ai-prose strong {
+    @apply font-semibold;
+  }
+  .ai-prose th {
+    @apply border-b bg-muted/50 px-3 py-2 font-semibold;
+  }
+  .ai-prose td {
+    @apply border-b px-3 py-2 align-top;
+  }
+  .ai-prose tr:last-child td {
+    @apply border-b-0;
+  }
+}

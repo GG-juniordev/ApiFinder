@@ -6,6 +6,15 @@
 export type BillingCycle = "monthly" | "yearly"
 export type PlanId = "explorer" | "pro" | "team"
 
+/**
+ * Explorer (free) AI Workspace limits. The project limit is also enforced by
+ * a database trigger (supabase/migrations/20261124000400_ai_limits_and_context.sql):
+ * keep both in sync.
+ */
+export const EXPLORER_PROJECT_LIMIT = 5
+/** AI messages per rolling 24 hours (chat turns and agent prompts). */
+export const EXPLORER_DAILY_MESSAGES = 15
+
 /** Discount applied to yearly billing (shown as "Save 20%"). */
 export const YEARLY_DISCOUNT = 0.2
 
@@ -32,7 +41,7 @@ export const PLANS: Plan[] = [
     features: [
       "Basic API browsing",
       "Dynamic documentation previews",
-      "10 AI chats per month",
+      `${EXPLORER_PROJECT_LIMIT} AI project chats, ${EXPLORER_DAILY_MESSAGES} messages a day`,
     ],
     guestCta: "Get started",
     memberCta: "Current plan",
@@ -110,7 +119,18 @@ export const COMPARISON: {
   {
     group: "AI Workspace",
     rows: [
-      { label: "AI chats", values: ["10 / month", "Unlimited", "Unlimited"] },
+      {
+        label: "Saved AI project chats",
+        values: [`${EXPLORER_PROJECT_LIMIT}`, "Unlimited", "Unlimited"],
+      },
+      {
+        label: "AI messages",
+        values: [`${EXPLORER_DAILY_MESSAGES} / day`, "Unlimited", "Unlimited"],
+      },
+      {
+        label: "AI coding-agent setup prompts",
+        values: [true, true, true],
+      },
       { label: "Integration code in any language", values: [true, true, true] },
       {
         label: "Context-aware answers from API docs",
@@ -132,7 +152,7 @@ export const PRICING_FAQ = [
   {
     question: "Is there a free plan?",
     answer:
-      "Yes. Explorer is free forever: browse the full directory, read dynamic documentation previews and use 10 AI chats per month. No credit card required.",
+      `Yes. Explorer is free forever: browse the full directory, read dynamic documentation previews and save ${EXPLORER_PROJECT_LIMIT} AI project chats with ${EXPLORER_DAILY_MESSAGES} AI messages a day. No credit card required.`,
   },
   {
     question: "How does yearly billing work?",
@@ -144,9 +164,8 @@ export const PRICING_FAQ = [
       "Yes. You can cancel whenever you like and keep your paid features until the end of the current billing period, then you move back to Explorer.",
   },
   {
-    question: "What happens when I use my 10 free AI chats?",
-    answer:
-      "You can keep browsing APIs and reading their docs. AI chats reset at the start of each month, or upgrade to Pro for an unlimited AI workspace.",
+    question: "What happens when I hit the free AI limits?",
+    answer: `You can keep browsing APIs and reading your saved chats. Free messages come back 24 hours after you use them, and you can delete an old project chat to free up one of your ${EXPLORER_PROJECT_LIMIT} slots. Upgrade to Pro for an unlimited AI workspace.`,
   },
   {
     question: "What does the Team plan add?",

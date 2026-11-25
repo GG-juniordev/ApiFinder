@@ -728,7 +728,8 @@ export const seedApisExtra1: SeedApi[] = [
     popularityScore: 3400,
     docsUrl: "https://fred.stlouisfed.org/docs/api/fred/",
     domain: "stlouisfed.org",
-    iconUrl: "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/32/ff/5f/32ff5fbc-b2d2-e6f6-f356-665d1c7983f1/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/512x512bb.png",
+    iconUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/32/ff/5f/32ff5fbc-b2d2-e6f6-f356-665d1c7983f1/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/512x512bb.png",
     daysAgo: 340,
     tagline: "800k+ US and international economic series",
     description:
@@ -1420,7 +1421,8 @@ export const seedApisExtra1: SeedApi[] = [
     popularityScore: 3400,
     docsUrl: "https://grafana.com/docs/grafana-cloud/",
     domain: "grafana.com",
-    iconUrl: "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/57/bf/10/57bf10ce-c675-2d31-b39d-af31c829c3ac/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/512x512bb.png",
+    iconUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/57/bf/10/57bf10ce-c675-2d31-b39d-af31c829c3ac/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/512x512bb.png",
     daysAgo: 115,
     tagline: "Dashboards, metrics, logs and traces",
     description:

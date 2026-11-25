@@ -2,6 +2,14 @@
 
 import { cookies } from "next/headers"
 
+import { getSavedApis } from "@/lib/account/queries"
+import { filtersToSearchParams, parseExploreFilters } from "@/lib/apis/filters"
+import {
+  EXPLORE_PAGE_SIZE,
+  getApiPage,
+  getSearchIndex,
+} from "@/lib/apis/queries"
+import type { Api, ApiSearchItem, ExploreFilters } from "@/lib/apis/types"
 import { getCurrentUser } from "@/lib/auth/dal"
 import { createClient } from "@/lib/supabase/server"
 
@@ -46,4 +54,55 @@ export async function setApiSaved(
   }
 
   return { ok: true }
+}
+
+/** Hard cap on pagination depth (the directory has a few hundred APIs). */
+const MAX_OFFSET = 5000
+
+/**
+ * Next page of /explore results (infinite scroll). The filters come from the
+ * client, so they are re-validated through the same URL parser the page uses.
+ */
+export async function loadApiPage(
+  filters: ExploreFilters,
+  offset: number
+): Promise<{ items: Api[] }> {
+  const user = await getCurrentUser()
+  if (!user) return { items: [] }
+  const safeFilters = parseExploreFilters(
+    Object.fromEntries(filtersToSearchParams(filters))
+  )
+  const safeOffset = Math.min(
+    Math.max(0, Math.trunc(Number(offset) || 0)),
+    MAX_OFFSET
+  )
+  const { items } = await getApiPage(safeFilters, safeOffset, EXPLORE_PAGE_SIZE)
+  return { items }
+}
+
+/**
+ * The user's saved APIs (most recently saved first) in the palette's
+ * lightweight shape. Fetched each time a saved list opens, so it's never stale.
+ */
+export async function loadSavedApis(): Promise<ApiSearchItem[]> {
+  const user = await getCurrentUser()
+  if (!user) return []
+  const saved = await getSavedApis()
+  return saved.map((api) => ({
+    slug: api.slug,
+    name: api.name,
+    tagline: api.tagline,
+    category: api.category,
+    protocol: api.protocol,
+    pricing: api.pricing,
+    languages: api.languages,
+    logoUrl: api.logoUrl,
+  }))
+}
+
+/** Full lightweight index for the ⌘K palette, fetched only when search opens. */
+export async function loadSearchIndex(): Promise<ApiSearchItem[]> {
+  const user = await getCurrentUser()
+  if (!user) return []
+  return getSearchIndex()
 }

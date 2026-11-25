@@ -640,7 +640,8 @@ export const seedApisExtra2: SeedApi[] = [
     popularityScore: 2600,
     docsUrl: "https://docs.joinmastodon.org/api/",
     domain: "joinmastodon.org",
-    iconUrl: "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/7c/ea/31/7cea3129-863a-065b-4187-485425f1f024/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.png",
+    iconUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/7c/ea/31/7cea3129-863a-065b-4187-485425f1f024/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.png",
     daysAgo: 99,
     tagline: "Decentralized social network API",
     description:
@@ -673,7 +674,8 @@ export const seedApisExtra2: SeedApi[] = [
     popularityScore: 4700,
     docsUrl: "https://learn.microsoft.com/linkedin/",
     domain: "linkedin.com",
-    iconUrl: "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/f1/bb/91/f1bb91ff-6346-da9f-d7a3-b8eb4d0fd110/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png",
+    iconUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/f1/bb/91/f1bb91ff-6346-da9f-d7a3-b8eb4d0fd110/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png",
     daysAgo: 274,
     tagline: "Sign in, profiles and sharing",
     description:
@@ -1329,7 +1331,8 @@ export const seedApisExtra2: SeedApi[] = [
     popularityScore: 2700,
     docsUrl: "https://products.wolframalpha.com/api/documentation",
     domain: "wolframalpha.com",
-    iconUrl: "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/26/7e/f2/267ef2f8-6dfc-cfd6-731b-891acc294c91/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.png",
+    iconUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/26/7e/f2/267ef2f8-6dfc-cfd6-731b-891acc294c91/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.png",
     daysAgo: 319,
     tagline: "Computational knowledge engine",
     description:
@@ -1485,7 +1488,8 @@ export const seedApisExtra2: SeedApi[] = [
     popularityScore: 6200,
     docsUrl: "https://developers.google.com/drive/api",
     domain: "drive.google.com",
-    iconUrl: "https://www.gstatic.com/images/branding/product/1x/drive_2020q4_512dp.png",
+    iconUrl:
+      "https://www.gstatic.com/images/branding/product/1x/drive_2020q4_512dp.png",
     daysAgo: 182,
     tagline: "Files, folders and sharing",
     description:
@@ -1502,7 +1506,8 @@ export const seedApisExtra2: SeedApi[] = [
     popularityScore: 6800,
     docsUrl: "https://developers.google.com/sheets/api",
     domain: "sheets.google.com",
-    iconUrl: "https://www.gstatic.com/images/branding/product/1x/sheets_2020q4_512dp.png",
+    iconUrl:
+      "https://www.gstatic.com/images/branding/product/1x/sheets_2020q4_512dp.png",
     daysAgo: 131,
     tagline: "Read and write spreadsheets",
     description:
@@ -1535,7 +1540,8 @@ export const seedApisExtra2: SeedApi[] = [
     popularityScore: 3800,
     docsUrl: "https://www.dropbox.com/developers/documentation",
     domain: "dropbox.com",
-    iconUrl: "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b0/6d/a3/b06da39b-fab4-1def-e328-369da6f3af9f/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png",
+    iconUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b0/6d/a3/b06da39b-fab4-1def-e328-369da6f3af9f/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png",
     daysAgo: 287,
     tagline: "Cloud file storage and sharing",
     description:
@@ -1584,7 +1590,8 @@ export const seedApisExtra2: SeedApi[] = [
     popularityScore: 5200,
     docsUrl: "https://developer.atlassian.com/cloud/jira/platform/rest/v3/",
     domain: "jira.atlassian.com",
-    iconUrl: "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ef/4c/43/ef4c4318-0043-1029-2fa6-5a92a756f8e6/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.png",
+    iconUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ef/4c/43/ef4c4318-0043-1029-2fa6-5a92a756f8e6/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.png",
     daysAgo: 253,
     tagline: "Issues, projects and workflows",
     description:
@@ -1715,7 +1722,8 @@ export const seedApisExtra2: SeedApi[] = [
     popularityScore: 2500,
     docsUrl: "https://dev.epicgames.com/docs/epic-online-services",
     domain: "epicgames.com",
-    iconUrl: "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5b/63/2b/5b632bca-c114-bf8d-cc8d-27db59550a3b/AppIcon-Companion-0-0-1x_U007emarketing-0-11-0-85-220.png/512x512bb.png",
+    iconUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5b/63/2b/5b632bca-c114-bf8d-cc8d-27db59550a3b/AppIcon-Companion-0-0-1x_U007emarketing-0-11-0-85-220.png/512x512bb.png",
     daysAgo: 192,
     tagline: "Cross-platform multiplayer services",
     description:
@@ -1812,7 +1820,8 @@ export const seedApisExtra2: SeedApi[] = [
     popularityScore: 1700,
     docsUrl: "https://develop.battle.net/documentation",
     domain: "battle.net",
-    iconUrl: "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/4c/2e/a9/4c2ea994-4a5a-a0f1-dd58-1bf733fc22b9/AppIconGlass-0-0-1x_U007ephone-0-1-0-sRGB-85-220.png/512x512bb.png",
+    iconUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/4c/2e/a9/4c2ea994-4a5a-a0f1-dd58-1bf733fc22b9/AppIconGlass-0-0-1x_U007ephone-0-1-0-sRGB-85-220.png/512x512bb.png",
     daysAgo: 317,
     tagline: "World of Warcraft, Diablo and Hearthstone data",
     description:

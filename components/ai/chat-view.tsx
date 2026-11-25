@@ -1,0 +1,673 @@
+"use client"
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
+import Link from "next/link"
+import { useChat } from "@ai-sdk/react"
+import {
+  DefaultChatTransport,
+  lastAssistantMessageIsCompleteWithToolCalls,
+} from "ai"
+import {
+  AlertCircle,
+  ArrowDown,
+  Clock,
+  Crown,
+  FolderKanban,
+  Layers,
+  MessageSquare,
+  RotateCcw,
+  Sparkles,
+  Terminal,
+} from "lucide-react"
+
+import { AgentPromptDialog, useAgentPrompt } from "@/components/ai/agent-prompt-dialog"
+import { Composer } from "@/components/ai/composer"
+import { ContextSelectors } from "@/components/ai/context-picker"
+import { EmptyState } from "@/components/ai/empty-state"
+import { ChatMessage, ThinkingIndicator, type MessageActions } from "@/components/ai/message"
+import { ProjectStackDrawer } from "@/components/ai/project-stack-drawer"
+import type { AddToStack } from "@/components/ai/recommendation-card"
+import type { UpgradeReason } from "@/components/ai/upgrade-dialog"
+import { ApiLogo } from "@/components/app/api-logo"
+import { addToStack, removeFromStack } from "@/lib/ai/actions"
+import { EMPTY_CONTEXT } from "@/lib/ai/context"
+import type { Usage } from "@/lib/ai/plan"
+import type { ChatContext, ChatUIMessage } from "@/lib/ai/schemas"
+import type { SeedApi, StackItem } from "@/lib/ai/types"
+import type { PlanId } from "@/lib/pricing"
+import { cn } from "@/lib/utils"
+
+export type PlanInfo = {
+  plan: PlanId
+  modelLabel: string
+  usage: Usage
+}
+
+const PLAN_NAMES: Record<PlanId, string> = {
+  explorer: "Free",
+  pro: "Pro",
+  team: "Team",
+}
+
+type ParsedError = { message: string; code: string | null; resetAt: string | null }
+
+/** Errors from /api/chat arrive as the response body: `{ error, code? }`. */
+function parseError(error: Error | undefined): ParsedError | null {
+  if (!error) return null
+  try {
+    const body = JSON.parse(error.message) as {
+      error?: string
+      code?: string
+      resetAt?: string | null
+    }
+    if (body.error) {
+      return { message: body.error, code: body.code ?? null, resetAt: body.resetAt ?? null }
+    }
+  } catch {
+    // Not JSON: a stream error already mapped to friendly text on the server.
+  }
+  return {
+    message: error.message || "Something went wrong. Try again.",
+    code: null,
+    resetAt: null,
+  }
+}
+
+/**
+ * Auto-continue only after the user answered the AI's context question.
+ * (The generic helper would also fire after server-run tools and loop.)
+ */
+function answeredContextQuestion({ messages }: { messages: ChatUIMessage[] }) {
+  const last = messages.at(-1)
+  if (!last || last.role !== "assistant") return false
+  const stepStart = last.parts.findLastIndex((p) => p.type === "step-start")
+  const answered = last.parts
+    .slice(stepStart + 1)
+    .some(
+      (p) => p.type === "tool-requestProjectContext" && p.state === "output-available"
+    )
+  return answered && lastAssistantMessageIsCompleteWithToolCalls({ messages })
+}
+
+function hasVisibleOutput(message: ChatUIMessage | undefined) {
+  return !!message?.parts.some(
+    (p) => (p.type === "text" && p.text.trim()) || p.type.startsWith("tool-")
+  )
+}
+
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })
+
+/** "11 / 15 daily messages left" for free-plan users. */
+function DailyCounter({
+  remaining,
+  limit,
+  resetAt,
+}: {
+  remaining: number
+  limit: number
+  resetAt: string | null
+}) {
+  const low = remaining <= 3
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 text-xs tabular-nums",
+        remaining === 0
+          ? "text-destructive"
+          : low
+            ? "text-amber-600 dark:text-amber-400"
+            : "text-muted-foreground"
+      )}
+      title={
+        resetAt
+          ? `Free messages come back 24 hours after use. Next one: ${timeFormat.format(new Date(resetAt))}`
+          : "Free messages come back 24 hours after use."
+      }
+    >
+      <MessageSquare aria-hidden="true" className="size-3.5" />
+      <span>
+        <span className="font-semibold">{remaining}</span> / {limit} daily messages left
+      </span>
+    </span>
+  )
+}
+
+export function ChatView({
+  chatId,
+  persisted,
+  initialMessages,
+  initialStack,
+  initialContext,
+  initialAgentPrompt,
+  seedApi,
+  planInfo,
+  projectCount,
+  headerStart,
+  onPersisted,
+  onTurnFinished,
+  onUpgrade,
+  onManageProjects,
+}: {
+  chatId: string
+  /** Whether the chat already exists in the database. */
+  persisted: boolean
+  initialMessages: ChatUIMessage[]
+  initialStack: StackItem[]
+  initialContext: ChatContext
+  initialAgentPrompt: { text: string; at: string | null } | null
+  seedApi: SeedApi | null
+  planInfo: PlanInfo
+  /** Saved project chats right now (optimistic, from the sidebar). */
+  projectCount: number
+  /** Sidebar toggles, rendered at the start of the header. */
+  headerStart?: ReactNode
+  /** The first message was accepted: the chat now exists. */
+  onPersisted: (chatId: string, firstMessage: string) => void
+  /** A turn finished (or usage changed): refresh server data. */
+  onTurnFinished: () => void
+  onUpgrade: (reason: UpgradeReason, resetAt?: string | null) => void
+  onManageProjects: () => void
+}) {
+  const [context, setContext] = useState<ChatContext>(initialContext)
+
+  const [stack, setStack] = useState<StackItem[]>(initialStack)
+  const [stackOpen, setStackOpen] = useState(false)
+  const [agentOpen, setAgentOpen] = useState(false)
+  /** Set when the server reports the daily limit (counter may be stale). */
+  const [limitHit, setLimitHit] = useState<{ resetAt: string | null } | null>(null)
+  const persistedRef = useRef(persisted)
+  const firstMessageRef = useRef<string | null>(null)
+
+  const { usage } = planInfo
+  const limited = usage.daily.limit !== null
+
+  const seedSlug = seedApi?.slug ?? null
+  // Only the newest message is sent; the server loads the history. The
+  // selected context rides along in each call's `body` option.
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport<ChatUIMessage>({
+        api: "/api/chat",
+        prepareSendMessagesRequest: ({ id, messages, body }) => ({
+          body: {
+            context: EMPTY_CONTEXT,
+            ...body,
+            id,
+            message: messages.at(-1),
+            seedApiSlug: seedSlug,
+          },
+        }),
+      }),
+    [seedSlug]
+  )
+
+  const {
+    messages,
+    sendMessage,
+    regenerate,
+    stop,
+    status,
+    error,
+    clearError,
+    addToolOutput,
+  } = useChat<ChatUIMessage>({
+    id: chatId,
+    messages: initialMessages,
+    transport,
+    sendAutomaticallyWhen: answeredContextQuestion,
+    onFinish: () => onTurnFinished(),
+    onError: (err) => {
+      const parsed = parseError(err)
+      if (parsed?.code === "DAILY_LIMIT_REACHED") {
+        setLimitHit({ resetAt: parsed.resetAt })
+        onUpgrade("messages", parsed.resetAt)
+      } else if (parsed?.code === "PROJECT_LIMIT_REACHED") {
+        onUpgrade("projects")
+      }
+    },
+  })
+
+  // The server accepted the message once the response starts streaming: the
+  // chat exists now, and the daily counter changed.
+  useEffect(() => {
+    if (status !== "streaming") return
+    if (!persistedRef.current) {
+      persistedRef.current = true
+      onPersisted(chatId, firstMessageRef.current ?? "")
+    }
+    if (limited) onTurnFinished()
+  }, [status, chatId, onPersisted, onTurnFinished, limited])
+
+  const busy = status === "submitted" || status === "streaming"
+  const parsedError = parseError(error)
+  const empty = messages.length === 0
+
+  const dailyRemaining = limitHit ? 0 : usage.daily.remaining
+  const dailyExhausted = limited && dailyRemaining === 0
+  const dailyResetAt = limitHit?.resetAt ?? usage.daily.resetAt
+  const projectBlocked =
+    !persisted &&
+    empty &&
+    usage.projects.limit !== null &&
+    projectCount >= usage.projects.limit
+
+  function send(text: string) {
+    if (busy || dailyExhausted || projectBlocked) return
+    clearError()
+    if (messages.length === 0) firstMessageRef.current = text
+    void sendMessage({ text }, { body: { context } })
+  }
+
+  // ---------------------------------------------------------------------------
+  // Scrolling: follow the stream unless the user scrolled up.
+  // ---------------------------------------------------------------------------
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [atBottom, setAtBottom] = useState(true)
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el && atBottom) el.scrollTop = el.scrollHeight
+  }, [messages, status, atBottom])
+
+  function onScroll() {
+    const el = scrollRef.current
+    if (!el) return
+    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80)
+  }
+
+  function scrollToBottom() {
+    const el = scrollRef.current
+    if (!el) return
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" })
+  }
+
+  // ---------------------------------------------------------------------------
+  // Agent setup prompt
+  // ---------------------------------------------------------------------------
+  const onAgentLimit = useCallback(
+    (resetAt: string | null) => {
+      setLimitHit({ resetAt })
+      setAgentOpen(false)
+      onUpgrade("messages", resetAt)
+    },
+    [onUpgrade]
+  )
+  const agent = useAgentPrompt({
+    chatId,
+    saved: initialAgentPrompt,
+    onLimit: onAgentLimit,
+    onGenerated: onTurnFinished,
+  })
+  const canGenerateAgent = messages.some((m) => m.role === "assistant")
+
+  function openAgentPrompt() {
+    setStackOpen(false)
+    setAgentOpen(true)
+    const idle = agent.state.status === "idle" || agent.state.status === "error"
+    if (canGenerateAgent && idle && !agent.state.text) {
+      if (dailyExhausted) {
+        setAgentOpen(false)
+        onUpgrade("messages", dailyResetAt)
+        return
+      }
+      void agent.generate(context)
+    }
+  }
+
+  function regenerateAgentPrompt() {
+    if (dailyExhausted) {
+      setAgentOpen(false)
+      onUpgrade("messages", dailyResetAt)
+      return
+    }
+    void agent.generate(context)
+  }
+
+  // ---------------------------------------------------------------------------
+  // Message actions
+  // ---------------------------------------------------------------------------
+  const onAdd: AddToStack = useCallback(
+    async (option, submitToCatalog) => {
+      const result = await addToStack({ sessionId: chatId, option, submitToCatalog })
+      if (!result.ok) return { ok: false, error: result.error }
+      setStack((items) =>
+        items.some((i) => i.id === result.data.id) ? items : [...items, result.data]
+      )
+      return { ok: true }
+    },
+    [chatId]
+  )
+
+  const onRemove = useCallback(async (id: string) => {
+    const result = await removeFromStack(id)
+    if (result.ok) setStack((items) => items.filter((i) => i.id !== id))
+  }, [])
+
+  const isInStack = useCallback(
+    (name: string) => stack.some((i) => i.name.toLowerCase() === name.toLowerCase()),
+    [stack]
+  )
+
+  const last = messages.at(-1)
+  const pendingQuestion =
+    !busy && last?.role === "assistant"
+      ? last.parts.findLast(
+          (part) =>
+            part.type === "tool-requestProjectContext" &&
+            part.state === "input-available"
+        )
+      : undefined
+  const answerableToolCallId =
+    pendingQuestion && "toolCallId" in pendingQuestion
+      ? pendingQuestion.toolCallId
+      : null
+
+  const onAnswerContext = useCallback(
+    (toolCallId: string, answer: ChatContext) => {
+      setContext(answer)
+      void addToolOutput({
+        tool: "requestProjectContext",
+        toolCallId,
+        output: answer,
+        // Used by the automatic follow-up request.
+        options: { body: { context: answer } },
+      })
+    },
+    [addToolOutput]
+  )
+
+  const actions: MessageActions = {
+    context,
+    onContextChange: setContext,
+    answerableToolCallId,
+    onAnswerContext,
+    isInStack,
+    onAdd,
+  }
+
+  const showThinking =
+    status === "submitted" ||
+    (status === "streaming" && last?.role === "assistant" && !hasVisibleOutput(last))
+
+  // ---------------------------------------------------------------------------
+  // Composer area
+  // ---------------------------------------------------------------------------
+  const isLimitError =
+    parsedError?.code === "DAILY_LIMIT_REACHED" || parsedError?.code === "PROJECT_LIMIT_REACHED"
+
+  const errorBanner = parsedError && !isLimitError && (
+    <div
+      role="alert"
+      className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-left text-sm"
+    >
+      <AlertCircle aria-hidden="true" className="size-4 shrink-0 text-destructive" />
+      <span className="min-w-0 flex-1 text-foreground">{parsedError.message}</span>
+      <button
+        type="button"
+        onClick={() => {
+          clearError()
+          void regenerate({ body: { context } })
+        }}
+        className="inline-flex h-7 items-center gap-1.5 rounded-md border bg-background px-2.5 text-xs font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sky-500"
+      >
+        <RotateCcw aria-hidden="true" className="size-3.5" />
+        Retry
+      </button>
+    </div>
+  )
+
+  const upgradeButton = (reason: UpgradeReason) => (
+    <button
+      type="button"
+      onClick={() => onUpgrade(reason, dailyResetAt)}
+      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-sky-500 px-3 text-sm font-semibold text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] outline-none hover:bg-sky-400 focus-visible:ring-2 focus-visible:ring-sky-500"
+    >
+      <Crown aria-hidden="true" className="size-4" />
+      Upgrade to Pro
+    </button>
+  )
+
+  const limitBanner = projectBlocked ? (
+    <div className="mb-2 flex flex-wrap items-center gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/5 px-4 py-3 text-left text-sm">
+      <FolderKanban aria-hidden="true" className="size-4 shrink-0 text-sky-500" />
+      <span className="min-w-0 flex-1">
+        <span className="font-medium">
+          You&apos;ve used all {usage.projects.limit} free projects.
+        </span>{" "}
+        <span className="text-muted-foreground">
+          Delete an old project chat to start a new one, or upgrade for unlimited projects.
+        </span>
+      </span>
+      <button
+        type="button"
+        onClick={onManageProjects}
+        className="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sky-500"
+      >
+        Manage projects
+      </button>
+      {upgradeButton("projects")}
+    </div>
+  ) : dailyExhausted ? (
+    <div
+      role="status"
+      className="mb-2 flex flex-wrap items-center gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/5 px-4 py-3 text-left text-sm"
+    >
+      <Clock aria-hidden="true" className="size-4 shrink-0 text-sky-500" />
+      <span className="min-w-0 flex-1">
+        <span className="font-medium">
+          You&apos;ve used today&apos;s {usage.daily.limit} free messages.
+        </span>{" "}
+        <span className="text-muted-foreground">
+          {dailyResetAt ? (
+            <>
+              Your next one is back at{" "}
+              <span suppressHydrationWarning>{timeFormat.format(new Date(dailyResetAt))}</span>.
+            </>
+          ) : (
+            "They come back 24 hours after use."
+          )}
+        </span>
+      </span>
+      {upgradeButton("messages")}
+    </div>
+  ) : null
+
+  const composerBlock = (
+    <>
+      {errorBanner}
+      {limitBanner}
+      <Composer
+        onSend={send}
+        onStop={() => void stop()}
+        busy={busy}
+        disabled={dailyExhausted || projectBlocked}
+        autoFocus={empty && !projectBlocked}
+        placeholder={
+          dailyExhausted
+            ? "Daily free messages used. Upgrade to keep going."
+            : projectBlocked
+              ? "Free project limit reached."
+              : empty
+                ? seedApi
+                  ? `Ask anything about ${seedApi.name}…`
+                  : "e.g. A fitness app with workout tracking, payments and push notifications"
+                : answerableToolCallId
+                  ? "Or type your answer…"
+                  : "Ask a follow-up…"
+        }
+        toolbar={<ContextSelectors value={context} onChange={setContext} disabled={busy} />}
+      />
+      {empty && limited && dailyRemaining !== null && (
+        <div className="mt-2 flex justify-center">
+          <DailyCounter
+            remaining={dailyRemaining}
+            limit={usage.daily.limit!}
+            resetAt={dailyResetAt}
+          />
+        </div>
+      )}
+    </>
+  )
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      {/* Header */}
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2 sm:px-3">
+        {headerStart}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {seedApi ? (
+            <Link
+              href={`/api/${seedApi.slug}`}
+              className="flex min-w-0 items-center gap-2 rounded-md px-1 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-500"
+            >
+              <ApiLogo name={seedApi.name} logoUrl={seedApi.logoUrl} className="size-6" />
+              <span className="truncate font-display text-sm font-semibold">
+                {seedApi.name}
+              </span>
+            </Link>
+          ) : (
+            <span className="flex items-center gap-1.5 truncate font-display text-sm font-semibold">
+              <Sparkles aria-hidden="true" className="size-4 shrink-0 text-sky-500" />
+              AI Workspace
+            </span>
+          )}
+        </div>
+
+        <span
+          className="hidden h-6 items-center gap-1 rounded-full bg-muted px-2.5 text-[11px] font-medium text-muted-foreground sm:inline-flex"
+          title={`Answers by Claude ${planInfo.modelLabel}`}
+        >
+          {planInfo.modelLabel} · {PLAN_NAMES[planInfo.plan]}
+        </span>
+
+        <button
+          type="button"
+          onClick={() => setStackOpen(true)}
+          className="relative inline-flex h-8 items-center gap-1.5 rounded-lg border bg-background px-2.5 text-sm font-medium transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sky-500"
+        >
+          <Layers aria-hidden="true" className="size-4 text-sky-500" />
+          <span className="hidden sm:inline">Project Stack</span>
+          <span
+            key={stack.length}
+            className={cn(
+              "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold",
+              stack.length
+                ? "bg-sky-500 text-zinc-950 motion-safe:animate-in motion-safe:zoom-in-75"
+                : "bg-muted text-muted-foreground"
+            )}
+          >
+            {stack.length}
+            <span className="sr-only"> APIs in your stack</span>
+          </span>
+        </button>
+      </header>
+
+      {/* Messages */}
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={scrollRef}
+          onScroll={onScroll}
+          className="h-full overflow-y-auto overscroll-contain"
+        >
+          {empty ? (
+            <EmptyState
+              seedApi={seedApi}
+              language={context.language}
+              onPick={send}
+              composer={composerBlock}
+            />
+          ) : (
+            <div
+              className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6"
+              aria-live="polite"
+              aria-busy={busy}
+            >
+              {messages.map((message) => (
+                <ChatMessage key={message.id} message={message} actions={actions} />
+              ))}
+              {showThinking && <ThinkingIndicator />}
+            </div>
+          )}
+        </div>
+
+        {!atBottom && !empty && (
+          <button
+            type="button"
+            onClick={scrollToBottom}
+            aria-label="Scroll to latest message"
+            className="absolute bottom-3 left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border bg-background shadow-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sky-500"
+          >
+            <ArrowDown aria-hidden="true" className="size-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Composer (centred in the welcome screen until the chat starts) */}
+      {!empty && (
+        <div className="shrink-0 px-3 pb-3 sm:px-6 sm:pb-4">
+          <div className="mx-auto w-full max-w-4xl">
+            {/* Quick actions */}
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openAgentPrompt}
+                className="group inline-flex h-8 items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/5 px-3 text-xs font-semibold text-sky-700 transition-colors outline-none hover:border-sky-500/60 hover:bg-sky-500/10 focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-sky-300"
+              >
+                <Terminal aria-hidden="true" className="size-3.5" />
+                Generate Agent Prompt
+                {agent.state.status === "streaming" && (
+                  <span className="size-1.5 animate-pulse rounded-full bg-sky-500" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setStackOpen(true)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border bg-background px-3 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500"
+              >
+                <Layers aria-hidden="true" className="size-3.5" />
+                Stack · {stack.length}
+              </button>
+              {limited && dailyRemaining !== null && (
+                <span className="ml-auto">
+                  <DailyCounter
+                    remaining={dailyRemaining}
+                    limit={usage.daily.limit!}
+                    resetAt={dailyResetAt}
+                  />
+                </span>
+              )}
+            </div>
+            {composerBlock}
+            <p className="mt-2 text-center text-[11px] text-muted-foreground/70">
+              AI recommendations can be wrong. Check pricing and docs before you commit.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <ProjectStackDrawer
+        open={stackOpen}
+        onOpenChange={setStackOpen}
+        items={stack}
+        onRemove={onRemove}
+        onGenerateAgentPrompt={openAgentPrompt}
+      />
+      <AgentPromptDialog
+        open={agentOpen}
+        onOpenChange={setAgentOpen}
+        state={agent.state}
+        onRegenerate={regenerateAgentPrompt}
+        canGenerate={canGenerateAgent}
+        context={context}
+        stackCount={stack.length}
+      />
+    </div>
+  )
+}

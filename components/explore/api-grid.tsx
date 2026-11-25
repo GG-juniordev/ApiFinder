@@ -1,45 +1,39 @@
 import Link from "next/link"
 import { Bookmark, RotateCcw, SearchX } from "lucide-react"
 
-import { ApiCard } from "@/components/explore/api-card"
-import { GRID_CLASSES } from "@/components/explore/grid-skeleton"
+import { ApiResults } from "@/components/explore/api-results"
 import { activeFilterCount } from "@/lib/apis/filters"
-import { getApis, getSavedApiIds } from "@/lib/apis/queries"
+import { getApiPage, getSavedApiIds } from "@/lib/apis/queries"
 import type { ExploreFilters } from "@/lib/apis/types"
 
-/** Streams in under <Suspense>; re-keyed by the page on every filter change. */
+/**
+ * Streams in under <Suspense>; re-keyed by the page on every filter change.
+ * Renders only the first page on the server; ApiResults loads the rest.
+ */
 export async function ApiGrid({ filters }: { filters: ExploreFilters }) {
-  const [apis, savedIds] = await Promise.all([
-    getApis(filters),
+  const [{ items, total }, savedIds] = await Promise.all([
+    getApiPage(filters),
     getSavedApiIds(),
   ])
+  const count = total ?? items.length
 
-  if (apis.length === 0) return <EmptyState filters={filters} />
+  if (count === 0) return <EmptyState filters={filters} />
 
   return (
     <section aria-labelledby="results-heading">
-      <h2
-        id="results-heading"
-        aria-live="polite"
-        className="mb-5 text-sm text-muted-foreground"
-      >
+      <h2 id="results-heading" className="mb-5 text-sm text-muted-foreground">
         <span className="font-semibold text-foreground tabular-nums">
-          {apis.length}
+          {count}
         </span>{" "}
-        {apis.length === 1 ? "API" : "APIs"}
+        {count === 1 ? "API" : "APIs"}
         {filters.saved && " saved"}
       </h2>
-      <ul className={GRID_CLASSES}>
-        {apis.map((api, index) => (
-          <li key={api.id} className="contents">
-            <ApiCard
-              api={api}
-              index={index}
-              initiallySaved={savedIds.has(api.id)}
-            />
-          </li>
-        ))}
-      </ul>
+      <ApiResults
+        filters={filters}
+        initialItems={items}
+        total={count}
+        savedIds={[...savedIds]}
+      />
     </section>
   )
 }

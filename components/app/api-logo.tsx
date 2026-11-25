@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Image from "next/image"
 
 import { cn } from "@/lib/utils"
 
@@ -21,9 +22,10 @@ type ApiLogoProps = {
 }
 
 /**
- * Real brand logo on a white tile (brand colors stay legible in both
+ * Official brand favicon on a white tile (brand colors stay legible in both
  * themes), falling back to a colored monogram if the image is missing or
- * fails to load.
+ * fails to load. Self-hosted logos (/logos/*.png) go through next/image, so
+ * each tile gets a small WebP/AVIF sized for display instead of the source PNG.
  */
 export function ApiLogo({
   name,
@@ -53,8 +55,21 @@ export function ApiLogo({
         <span className="font-display text-[42cqw] leading-none font-bold text-white select-none">
           {name.slice(0, 1).toUpperCase()}
         </span>
+      ) : logoUrl!.startsWith("/") ? (
+        <span className="relative size-[62%]">
+          <Image
+            src={logoUrl!}
+            alt=""
+            fill
+            sizes="96px"
+            priority={priority}
+            draggable={false}
+            onError={() => setFailed(true)}
+            className="object-contain"
+          />
+        </span>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- external SVG/ICO logos; next/image would require allowing SVG optimization for third-party hosts
+        // eslint-disable-next-line @next/next/no-img-element -- legacy external logo URL (pre self-hosting); not an allowed next/image host
         <img
           src={logoUrl!}
           alt=""

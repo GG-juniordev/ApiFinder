@@ -1,11 +1,12 @@
 "use client"
 
-import { useState, useTransition, type CSSProperties } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import Link from "next/link"
 import { Bookmark, BookmarkCheck, Sparkles, Star } from "lucide-react"
 
 import { ApiLogo } from "@/components/app/api-logo"
-import { setApiSaved } from "@/lib/apis/actions"
+import { GetKeyAction } from "@/components/explore/get-key-action"
+import { useSaveApi } from "@/hooks/use-save-api"
 import type { Pricing } from "@/lib/apis/constants"
 import type { Api } from "@/lib/apis/types"
 import { cn } from "@/lib/utils"
@@ -35,40 +36,42 @@ export function PricingBadge({ pricing }: { pricing: Pricing }) {
 }
 
 /** Shared look for the floating action buttons on the preview. */
-const actionClasses =
+export const cardActionClasses =
   "relative flex size-9 items-center justify-center rounded-full border border-white/60 bg-white/85 text-zinc-700 shadow-[0_4px_14px_-4px_rgb(0_0_0/0.35)] backdrop-blur-md transition-[transform,background-color,color,opacity] duration-200 outline-none hover:scale-105 hover:bg-white hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-zinc-900/80 dark:text-zinc-200 dark:hover:bg-zinc-900 dark:hover:text-white"
 
-export function ApiCard({
+export type ApiCardData = Pick<
+  Api,
+  "slug" | "name" | "tagline" | "logoUrl" | "protocol" | "languages" | "pricing" | "isFeatured"
+>
+
+/**
+ * The Mobbin-style API card, presentational: preview tile (logo, protocol,
+ * languages), footer (logo, name, tagline, pricing) and slots for quick
+ * actions and metadata. `href: null` renders a non-navigating card (live
+ * previews).
+ */
+export function ApiCardView({
   api,
-  initiallySaved,
   index = 0,
+  href = `/api/${api.slug}`,
+  actions,
+  actionsPinned = false,
+  meta,
+  footnote,
 }: {
-  api: Api
-  initiallySaved: boolean
+  api: ApiCardData
   /** Position in the grid: staggers the entrance and eager-loads the first row. */
   index?: number
+  href?: string | null
+  /** Floating quick actions (top-right of the preview). */
+  actions?: ReactNode
+  /** Keep the actions visible (e.g. when the API is saved). */
+  actionsPinned?: boolean
+  /** Under the pricing badge (e.g. save count). */
+  meta?: ReactNode
+  /** Under the card (e.g. an error). */
+  footnote?: ReactNode
 }) {
-  const [saved, setSaved] = useState(initiallySaved)
-  const [saves, setSaves] = useState(api.popularityScore)
-  const [error, setError] = useState<string | null>(null)
-  const [pending, startTransition] = useTransition()
-
-  function toggleSave() {
-    const next = !saved
-    // Optimistic: update instantly, reconcile if the server rejects it.
-    setSaved(next)
-    setSaves((n) => n + (next ? 1 : -1))
-    setError(null)
-    startTransition(async () => {
-      const result = await setApiSaved(api.id, next)
-      if (!result.ok) {
-        setSaved(!next)
-        setSaves((n) => n + (next ? -1 : 1))
-        setError(result.error)
-      }
-    })
-  }
-
   const extraLanguages = api.languages.length - 2
 
   return (
@@ -100,10 +103,11 @@ export function ApiCard({
           </span>
         )}
 
-        {/* Logo */}
+        {/* Logo (keyed by URL so a new URL retries after a failed one) */}
         <div className="absolute inset-0 flex items-center justify-center pb-6">
           <ApiLogo
-            name={api.name}
+            key={api.logoUrl ?? "none"}
+            name={api.name || "?"}
             logoUrl={api.logoUrl}
             priority={index < 5}
             className="size-[30%] min-w-16 shadow-[0_12px_30px_-12px_rgb(0_0_0/0.45),inset_0_0_0_1px_rgb(0_0_0/0.06)] transition-transform duration-500 ease-out group-hover/card:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover/card:transform-none"
@@ -132,84 +136,131 @@ export function ApiCard({
       </div>
 
       {/* Quick actions (hover / focus; always visible on touch) */}
-      <div
-        className={cn(
-          "absolute top-3 right-3 z-20 flex flex-col gap-2 transition-[opacity,translate] duration-200",
-          "translate-x-1 opacity-0 group-focus-within/card:translate-x-0 group-focus-within/card:opacity-100 group-hover/card:translate-x-0 group-hover/card:opacity-100",
-          "[@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100",
-          saved && "translate-x-0 opacity-100"
-        )}
-      >
-        <button
-          type="button"
-          onClick={toggleSave}
-          disabled={pending}
-          aria-pressed={saved}
-          aria-label={
-            saved ? `Remove ${api.name} from saved` : `Save ${api.name}`
-          }
-          title={saved ? "Saved" : "Save"}
+      {actions && (
+        <div
           className={cn(
-            actionClasses,
-            saved &&
-              "border-sky-500/50 bg-sky-500 text-zinc-950 hover:bg-sky-400 hover:text-zinc-950 dark:border-sky-400/50 dark:bg-sky-500 dark:text-zinc-950 dark:hover:bg-sky-400 dark:hover:text-zinc-950"
+            "absolute top-3 right-3 z-20 flex flex-col gap-2 transition-[opacity,translate] duration-200",
+            "translate-x-1 opacity-0 group-focus-within/card:translate-x-0 group-focus-within/card:opacity-100 group-hover/card:translate-x-0 group-hover/card:opacity-100",
+            "[@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100",
+            actionsPinned && "translate-x-0 opacity-100"
           )}
         >
-          {saved ? (
-            <BookmarkCheck aria-hidden="true" className="size-4" />
-          ) : (
-            <Bookmark aria-hidden="true" className="size-4" />
-          )}
-        </button>
-        <Link
-          href={`/ai?api=${encodeURIComponent(api.slug)}`}
-          aria-label={`Ask AI about ${api.name}`}
-          title="Ask AI"
-          className={cn(actionClasses, "text-sky-600 dark:text-sky-300")}
-        >
-          <Sparkles aria-hidden="true" className="size-4" />
-        </Link>
-      </div>
+          {actions}
+        </div>
+      )}
 
       {/* ------------------------------ Footer ------------------------------- */}
       <div className="flex items-start gap-2.5 px-0.5 pt-3">
         <ApiLogo
-          name={api.name}
+          key={`footer-${api.logoUrl ?? "none"}`}
+          name={api.name || "?"}
           logoUrl={api.logoUrl}
           className="mt-0.5 size-8 rounded-lg"
         />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold tracking-tight">
-            {/* Stretched link: the whole card opens the API page. */}
-            <Link
-              href={`/api/${api.slug}`}
-              className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-sky-500 focus-visible:after:ring-offset-4 focus-visible:after:ring-offset-background"
-            >
-              {api.name}
-            </Link>
+            {href ? (
+              // Stretched link: the whole card opens the API page.
+              <Link
+                href={href}
+                className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-sky-500 focus-visible:after:ring-offset-4 focus-visible:after:ring-offset-background"
+              >
+                {api.name}
+              </Link>
+            ) : (
+              api.name || <span className="text-muted-foreground">API name</span>
+            )}
           </h3>
           <p className="truncate text-xs text-muted-foreground">
-            {api.tagline}
+            {api.tagline || (href ? "" : "A one-line tagline")}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <PricingBadge pricing={api.pricing} />
-          <span
-            className="flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums"
-            title={`${saves.toLocaleString("en")} saves`}
-          >
-            <Bookmark aria-hidden="true" className="size-3" />
-            {compact.format(saves)}
-            <span className="sr-only">saves</span>
-          </span>
+          {meta}
         </div>
       </div>
 
-      {error && (
-        <p role="alert" className="mt-2 text-xs text-destructive">
-          {error}
-        </p>
-      )}
+      {footnote}
     </article>
+  )
+}
+
+export function ApiCard({
+  api,
+  initiallySaved,
+  index = 0,
+}: {
+  api: Api
+  initiallySaved: boolean
+  /** Position in the grid: staggers the entrance and eager-loads the first row. */
+  index?: number
+}) {
+  const { saved, saves, error, pending, toggleSave } = useSaveApi({
+    apiId: api.id,
+    initiallySaved,
+    initialSaves: api.popularityScore,
+  })
+
+  return (
+    <ApiCardView
+      api={api}
+      index={index}
+      actionsPinned={saved}
+      actions={
+        <>
+          <button
+            type="button"
+            onClick={toggleSave}
+            disabled={pending}
+            aria-pressed={saved}
+            aria-label={saved ? `Remove ${api.name} from saved` : `Save ${api.name}`}
+            title={saved ? "Saved" : "Save"}
+            className={cn(
+              cardActionClasses,
+              saved &&
+                "border-sky-500/50 bg-sky-500 text-zinc-950 hover:bg-sky-400 hover:text-zinc-950 dark:border-sky-400/50 dark:bg-sky-500 dark:text-zinc-950 dark:hover:bg-sky-400 dark:hover:text-zinc-950"
+            )}
+          >
+            {saved ? (
+              <BookmarkCheck aria-hidden="true" className="size-4" />
+            ) : (
+              <Bookmark aria-hidden="true" className="size-4" />
+            )}
+          </button>
+          <Link
+            href={`/ai?api=${encodeURIComponent(api.slug)}`}
+            aria-label={`Ask AI about ${api.name}`}
+            title="Ask AI"
+            className={cn(cardActionClasses, "text-sky-600 dark:text-sky-300")}
+          >
+            <Sparkles aria-hidden="true" className="size-4" />
+          </Link>
+          <GetKeyAction
+            name={api.name}
+            authType={api.authType}
+            url={api.apiKeyUrl}
+            className={cardActionClasses}
+          />
+        </>
+      }
+      meta={
+        <span
+          className="flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums"
+          title={`${saves.toLocaleString("en")} saves`}
+        >
+          <Bookmark aria-hidden="true" className="size-3" />
+          {compact.format(saves)}
+          <span className="sr-only">saves</span>
+        </span>
+      }
+      footnote={
+        error && (
+          <p role="alert" className="mt-2 text-xs text-destructive">
+            {error}
+          </p>
+        )
+      }
+    />
   )
 }

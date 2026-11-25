@@ -12,7 +12,9 @@ import { Crown, Search, WandSparkles } from "lucide-react"
 
 import Icon from "@/components/ui/Icon"
 import { useAppChrome } from "@/components/app/app-chrome"
+import { prefetchSearchIndex } from "@/components/app/command-palette"
 import { ProfileMenu } from "@/components/app/profile-menu"
+import { SavedMenu } from "@/components/app/saved-menu"
 import { useModifierKey } from "@/hooks/use-modifier-key"
 import type { CurrentUser } from "@/lib/auth/dal"
 import { cn } from "@/lib/utils"
@@ -85,6 +87,8 @@ export function AppNavbar({
         <button
           type="button"
           onClick={openSearch}
+          onPointerEnter={prefetchSearchIndex}
+          onFocus={prefetchSearchIndex}
           aria-label="Search APIs"
           aria-keyshortcuts="Meta+K Control+K"
           className="group mx-auto flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-muted/40 px-3 text-sm text-muted-foreground shadow-xs transition-[background-color,border-color,box-shadow] outline-none hover:border-foreground/20 hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-sky-500 sm:max-w-md lg:max-w-xl"
@@ -114,6 +118,9 @@ export function AppNavbar({
             <Crown aria-hidden="true" className="size-3.5 text-sky-500" />
             Upgrade to Pro
           </Link>
+
+          {/* Quick access to favorites (also in the profile menu). */}
+          <SavedMenu className="hidden sm:flex" />
 
           <Link
             href="/ai"
