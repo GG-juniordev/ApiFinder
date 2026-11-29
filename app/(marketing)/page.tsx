@@ -1,24 +1,22 @@
-import { ApiCreators } from "@/components/marketing/api-creators"
-import { Discovery } from "@/components/marketing/discovery"
-import { Faq } from "@/components/marketing/faq"
-import { Features } from "@/components/marketing/features"
+import { FeatureBento } from "@/components/marketing/feature-bento"
+import { FinalCta } from "@/components/marketing/final-cta"
 import { Hero } from "@/components/marketing/hero"
-import { Pricing } from "@/components/marketing/pricing"
+import { HowItWorks } from "@/components/marketing/how-it-works"
+import { LogoMarquee } from "@/components/marketing/logo-marquee"
 
 /**
- * Marketplace / Directory landing pattern:
- * search-focused hero → categories & featured listings → features →
- * pricing → FAQ → supply-side CTA ("Submit your API").
+ * Conversion-focused landing page, built from working previews of the real
+ * product: hero (live Explore + AI Architect) → logo marquee → feature
+ * bento → how it works → closing CTA. The footer comes from MarketingShell.
  */
 export default function LandingPage() {
   return (
     <>
       <Hero />
-      <Discovery />
-      <Features />
-      <Pricing />
-      <Faq />
-      <ApiCreators />
+      <LogoMarquee />
+      <FeatureBento />
+      <HowItWorks />
+      <FinalCta />
     </>
   )
 }

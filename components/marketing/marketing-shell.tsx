@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { CookieBanner } from "@/components/legal/cookie-banner"
 import { Footer } from "@/components/marketing/footer"
 import { Navbar } from "@/components/marketing/navbar"
 import { marketingFonts } from "@/lib/marketing/fonts"
@@ -25,17 +26,12 @@ export function MarketingShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      {/* Swiss grid frame: hairlines marking the content column */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-1/2 z-0 hidden w-full max-w-6xl -translate-x-1/2 border-x border-zinc-800/70 lg:block"
-      />
-
       <Navbar />
       <main id="main" className="relative z-10 flex-1">
         {children}
       </main>
       <Footer />
+      <CookieBanner />
     </div>
   )
 }

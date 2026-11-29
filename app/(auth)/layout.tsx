@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import Icon from "@/components/ui/Icon"
 import { AuthShowcase } from "@/components/auth/auth-showcase"
+import { CookieBanner } from "@/components/legal/cookie-banner"
 import { marketingFonts } from "@/lib/marketing/fonts"
 import { cn } from "@/lib/utils"
 
@@ -52,6 +53,8 @@ export default function AuthLayout({
       <div className="hidden p-3 lg:block">
         <AuthShowcase />
       </div>
+
+      <CookieBanner />
     </div>
   )
 }

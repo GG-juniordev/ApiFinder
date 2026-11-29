@@ -1,64 +1,37 @@
 "use client"
 
-import { useEffect, useRef, type ReactNode } from "react"
+import type { ReactNode } from "react"
+import { motion } from "motion/react"
 
-import { cn } from "@/lib/utils"
+/** Shared scroll-reveal settings: fire once, when 20% is visible. */
+export const REVEAL_VIEWPORT = { once: true, amount: 0.2 } as const
+export const EASE_OUT = [0.22, 1, 0.36, 1] as const
 
 type RevealProps = {
   children: ReactNode
   className?: string
-  /** Delay in milliseconds before the reveal transition starts. */
+  /** Delay in milliseconds before the reveal starts. */
   delay?: number
 }
 
 /**
- * Fades and slides its children up the first time they scroll into view.
- *
- * Server-rendered output is fully visible; the hidden state is only applied
- * after hydration, so content never disappears without JavaScript. Users who
- * prefer reduced motion skip the effect entirely.
+ * Quiet one-time fade as a section enters the viewport (opacity plus a
+ * small 8px rise). Use once per section, not per card. Reduced motion is
+ * handled globally (MotionProvider): those users get the fade without the
+ * movement, and server and client render identical markup.
  */
 export function Reveal({ children, className, delay = 0 }: RevealProps) {
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return
-
-    if (
-      typeof IntersectionObserver === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return
-    }
-
-    node.dataset.state = "hidden"
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          node.dataset.state = "visible"
-          observer.disconnect()
-        }
-      },
-      { rootMargin: "0px 0px -10% 0px", threshold: 0.15 }
-    )
-
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-
   return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={cn(
-        "data-[state=hidden]:translate-y-6 data-[state=hidden]:opacity-0",
-        "data-[state=visible]:transition-[opacity,translate] data-[state=visible]:duration-700 data-[state=visible]:ease-out",
-        className
-      )}
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      // "some": tall sections (the feature grid on phones) reveal as soon as
+      // they start entering, instead of waiting for 20% of their height.
+      viewport={{ once: true, amount: "some", margin: "0px 0px -10% 0px" }}
+      transition={{ duration: 0.6, delay: delay / 1000, ease: EASE_OUT }}
+      className={className}
     >
       {children}
-    </div>
+    </motion.div>
   )
 }
