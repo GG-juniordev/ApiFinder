@@ -16,23 +16,27 @@ export default function ApiDetailLoading() {
     >
       <Bone className="mt-7 h-4 w-48" />
 
+      {/* Hero */}
       <div className="flex flex-col gap-6 border-b border-border pt-8 pb-8 lg:flex-row lg:justify-between">
         <div className="flex flex-col gap-5 sm:flex-row">
           <Bone className="size-20 rounded-[1.4rem] sm:size-24" />
           <div className="flex flex-col gap-3">
             <Bone className="h-9 w-48" />
-            <Bone className="h-5 w-72 max-w-full" />
+            <Bone className="h-6 w-72 max-w-full" />
             <Bone className="h-4 w-96 max-w-full" />
+            <Bone className="h-4 w-80 max-w-full" />
             <div className="mt-1 flex gap-2">
               <Bone className="h-6 w-14" />
               <Bone className="h-6 w-20" />
               <Bone className="h-6 w-16" />
+              <Bone className="h-6 w-24" />
             </div>
           </div>
         </div>
         <div className="flex gap-2">
           <Bone className="h-10 w-48 rounded-lg" />
           <Bone className="h-10 w-24 rounded-lg" />
+          <Bone className="h-10 w-20 rounded-lg" />
         </div>
       </div>
 
@@ -66,7 +70,11 @@ export default function ApiDetailLoading() {
             </div>
           </div>
         </div>
-        <Bone className="h-120 w-full rounded-2xl" />
+        {/* Sidebar, offset by the heading bone (h-6 + mb-4) so the card tops line up. */}
+        <div className="flex flex-col gap-5 lg:mt-10">
+          <Bone className="h-56 w-full rounded-2xl" />
+          <Bone className="h-64 w-full rounded-2xl" />
+        </div>
       </div>
       <span className="sr-only">Loading…</span>
     </div>

@@ -105,10 +105,12 @@ export function ProjectsTable({
     )
   }
 
+  // Columns follow the card's width, not the viewport's: on the dashboard the
+  // table sits in a narrow column where four columns would crush the titles.
   return (
-    <>
-      {/* Column headings (desktop) */}
-      <div className="sticky top-0 z-10 hidden grid-cols-[minmax(0,1fr)_88px_104px_148px] gap-4 border-b border-slate-200/80 bg-card px-5 py-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase md:grid dark:border-zinc-800/80">
+    <div className="@container">
+      {/* Column headings (wide card) */}
+      <div className="sticky top-0 z-10 hidden grid-cols-[minmax(0,1fr)_88px_104px_148px] gap-4 border-b border-slate-200/80 bg-card px-5 py-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase @2xl:grid dark:border-zinc-800/80">
         <span>Project</span>
         <span>Stack</span>
         <span>Updated</span>
@@ -127,7 +129,7 @@ export function ProjectsTable({
                 animate={{ opacity: 1, y: 0, transition: { delay: Math.min(index, 8) * 0.03 } }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                 transition={{ duration: 0.2, ease: "easeOut" }}
-                className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 overflow-hidden px-5 py-3.5 transition-colors hover:bg-muted/30 md:grid-cols-[minmax(0,1fr)_88px_104px_148px]"
+                className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 overflow-hidden px-5 py-3.5 transition-colors hover:bg-muted/30 @2xl:grid-cols-[minmax(0,1fr)_88px_104px_148px]"
               >
                 {/* Project */}
                 <div className="flex min-w-0 items-start gap-3">
@@ -160,7 +162,7 @@ export function ProjectsTable({
                 </div>
 
                 {/* APIs in stack */}
-                <p className="hidden items-center gap-1.5 text-sm tabular-nums md:flex">
+                <p className="hidden items-center gap-1.5 text-sm tabular-nums @2xl:flex">
                   <Layers aria-hidden="true" className="size-3.5 text-muted-foreground" />
                   {project.stackCount}
                   <span className="text-xs text-muted-foreground">
@@ -169,7 +171,7 @@ export function ProjectsTable({
                 </p>
 
                 {/* Updated */}
-                <p className="hidden text-xs text-muted-foreground tabular-nums md:block" suppressHydrationWarning>
+                <p className="hidden text-xs text-muted-foreground tabular-nums @2xl:block" suppressHydrationWarning>
                   {relativeTime(project.updatedAt)}
                 </p>
 
@@ -191,7 +193,7 @@ export function ProjectsTable({
                     aria-label={`Delete ${project.title}`}
                     title="Delete project"
                     className={cn(
-                      "flex size-8 items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,opacity] hover:bg-destructive/10 hover:text-destructive md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 pointer-coarse:opacity-100",
+                      "flex size-8 items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,opacity] hover:bg-destructive/10 hover:text-destructive @2xl:opacity-0 @2xl:group-focus-within:opacity-100 @2xl:group-hover:opacity-100 pointer-coarse:opacity-100",
                       focusRing
                     )}
                   >
@@ -199,8 +201,8 @@ export function ProjectsTable({
                   </button>
                 </div>
 
-                {/* Mobile meta line */}
-                <p className="col-span-2 flex items-center gap-3 pl-11 text-xs text-muted-foreground tabular-nums md:hidden" suppressHydrationWarning>
+                {/* Meta line (narrow card) */}
+                <p className="col-span-2 flex items-center gap-3 pl-11 text-xs text-muted-foreground tabular-nums @2xl:hidden" suppressHydrationWarning>
                   <span className="inline-flex items-center gap-1">
                     <Layers aria-hidden="true" className="size-3" />
                     {project.stackCount} API{project.stackCount === 1 ? "" : "s"}
@@ -227,7 +229,7 @@ export function ProjectsTable({
               </span>
               <span>
                 Start a new AI project
-                <span className="ml-2 hidden text-xs text-muted-foreground sm:inline">
+                <span className="ml-2 hidden text-xs text-muted-foreground @md:inline">
                   Describe an idea and get a tiered API stack
                 </span>
               </span>
@@ -284,6 +286,6 @@ export function ProjectsTable({
           </>
         }
       />
-    </>
+    </div>
   )
 }

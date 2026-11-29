@@ -7,8 +7,10 @@ import { BookmarkCheck, BookmarkX, Compass, Search, Sparkles, X } from "lucide-r
 import { toast } from "sonner"
 
 import { relativeTime } from "@/components/account/plan-pill"
+import { useAppChrome } from "@/components/app/app-chrome"
 import { ApiCardView, cardActionClasses } from "@/components/explore/api-card"
 import { GetKeyAction } from "@/components/explore/get-key-action"
+import { ScrollRow } from "@/components/ui/scroll-row"
 import type { SavedApi } from "@/lib/account/queries"
 import { PRICING, type Category, type Pricing } from "@/lib/apis/constants"
 import { setApiSaved } from "@/lib/apis/actions"
@@ -53,6 +55,7 @@ function FilterPill({
  * optimistic "Remove from Saved" with an Undo toast.
  */
 export function SavedLibrary({ initial }: { initial: SavedApi[] }) {
+  const { navHidden } = useAppChrome()
   const [items, setItems] = useState(initial)
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState<Category | null>(null)
@@ -138,7 +141,13 @@ export function SavedLibrary({ initial }: { initial: SavedApi[] }) {
   return (
     <div>
       {/* Toolbar */}
-      <div className="sticky top-16 z-20 -mx-4 mb-6 space-y-3 border-b bg-background/85 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
+      {/* Follows the hide-on-scroll navbar (as on Explore) so no gap opens above it. */}
+      <div
+        className={cn(
+          "sticky z-40 -mx-4 mb-6 space-y-3 border-b border-border/70 bg-background/90 px-4 py-3 backdrop-blur-xl backdrop-saturate-150 transition-[top] duration-300 ease-out motion-reduce:transition-none sm:-mx-6 sm:px-6",
+          navHidden ? "top-0" : "top-16"
+        )}
+      >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative w-full sm:max-w-xs">
             <Search
@@ -197,11 +206,7 @@ export function SavedLibrary({ initial }: { initial: SavedApi[] }) {
         </div>
 
         {categories.length > 1 && (
-          <div
-            role="group"
-            aria-label="Category"
-            className="scrollbar-none -mx-1 flex items-center gap-1.5 overflow-x-auto px-1"
-          >
+          <ScrollRow label="Category" className="items-center gap-1.5 px-1 py-1">
             <FilterPill active={!category} onClick={() => setCategory(null)}>
               All categories
             </FilterPill>
@@ -215,7 +220,7 @@ export function SavedLibrary({ initial }: { initial: SavedApi[] }) {
                 {name}
               </FilterPill>
             ))}
-          </div>
+          </ScrollRow>
         )}
       </div>
 

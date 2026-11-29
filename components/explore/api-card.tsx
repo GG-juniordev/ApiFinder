@@ -41,7 +41,14 @@ export const cardActionClasses =
 
 export type ApiCardData = Pick<
   Api,
-  "slug" | "name" | "tagline" | "logoUrl" | "protocol" | "languages" | "pricing" | "isFeatured"
+  | "slug"
+  | "name"
+  | "tagline"
+  | "logoUrl"
+  | "protocol"
+  | "languages"
+  | "pricing"
+  | "isFeatured"
 >
 
 /**
@@ -56,6 +63,7 @@ export function ApiCardView({
   href = `/api/${api.slug}`,
   actions,
   actionsPinned = false,
+  badge,
   meta,
   footnote,
 }: {
@@ -65,8 +73,14 @@ export function ApiCardView({
   href?: string | null
   /** Floating quick actions (top-right of the preview). */
   actions?: ReactNode
-  /** Keep the actions visible (e.g. when the API is saved). */
+  /** Keep the actions visible at rest (e.g. the Saved library). */
   actionsPinned?: boolean
+  /**
+   * Small status mark in the top-right corner at rest (e.g. "saved"). It
+   * gives way to the actions on hover/focus, and is hidden on touch screens,
+   * where the actions are always shown.
+   */
+  badge?: ReactNode
   /** Under the pricing badge (e.g. save count). */
   meta?: ReactNode
   /** Under the card (e.g. an error). */
@@ -135,6 +149,16 @@ export function ApiCardView({
         </div>
       </div>
 
+      {/* Status badge at rest; the actions take its place on hover */}
+      {badge && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-3 right-3 z-10 transition-opacity duration-150 group-focus-within/card:opacity-0 group-hover/card:opacity-0 [@media(hover:none)]:hidden"
+        >
+          {badge}
+        </div>
+      )}
+
       {/* Quick actions (hover / focus; always visible on touch) */}
       {actions && (
         <div
@@ -168,7 +192,9 @@ export function ApiCardView({
                 {api.name}
               </Link>
             ) : (
-              api.name || <span className="text-muted-foreground">API name</span>
+              api.name || (
+                <span className="text-muted-foreground">API name</span>
+              )
             )}
           </h3>
           <p className="truncate text-xs text-muted-foreground">
@@ -206,7 +232,13 @@ export function ApiCard({
     <ApiCardView
       api={api}
       index={index}
-      actionsPinned={saved}
+      badge={
+        saved && (
+          <span className="flex size-7 items-center justify-center rounded-full bg-background/85 text-sky-500 shadow-[0_2px_8px_-2px_rgb(0_0_0/0.3)] ring-1 ring-border backdrop-blur-md">
+            <Bookmark className="size-3.5 fill-current" />
+          </span>
+        )
+      }
       actions={
         <>
           <button
@@ -214,7 +246,9 @@ export function ApiCard({
             onClick={toggleSave}
             disabled={pending}
             aria-pressed={saved}
-            aria-label={saved ? `Remove ${api.name} from saved` : `Save ${api.name}`}
+            aria-label={
+              saved ? `Remove ${api.name} from saved` : `Save ${api.name}`
+            }
             title={saved ? "Saved" : "Save"}
             className={cn(
               cardActionClasses,

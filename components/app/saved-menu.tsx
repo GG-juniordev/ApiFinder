@@ -42,12 +42,11 @@ export function SavedMenu({ className }: { className?: string }) {
         aria-label="Saved APIs"
         title="Saved APIs"
         className={cn(
-          "flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 data-popup-open:bg-muted data-popup-open:text-foreground",
+          "flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 data-popup-open:bg-muted data-popup-open:text-foreground",
           className
         )}
       >
         <BookmarkCheck aria-hidden="true" className="size-4" />
-        <span className="hidden xl:inline">Saved</span>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={8} className="z-60">

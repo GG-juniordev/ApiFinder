@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react"
 import Link from "next/link"
@@ -104,6 +105,16 @@ function hasVisibleOutput(message: ChatUIMessage | undefined) {
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })
 
+const noSubscribe = () => () => {}
+
+/**
+ * True once hydrated. Times are formatted in the browser's locale and
+ * timezone, which the server can't know, so they only render client-side.
+ */
+function useIsClient() {
+  return useSyncExternalStore(noSubscribe, () => true, () => false)
+}
+
 /** "11 / 15 daily messages left" for free-plan users. */
 function DailyCounter({
   remaining,
@@ -115,6 +126,7 @@ function DailyCounter({
   resetAt: string | null
 }) {
   const low = remaining <= 3
+  const isClient = useIsClient()
   return (
     <span
       className={cn(
@@ -126,7 +138,7 @@ function DailyCounter({
             : "text-muted-foreground"
       )}
       title={
-        resetAt
+        resetAt && isClient
           ? `Free messages come back 24 hours after use. Next one: ${timeFormat.format(new Date(resetAt))}`
           : "Free messages come back 24 hours after use."
       }

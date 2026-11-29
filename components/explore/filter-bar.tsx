@@ -18,6 +18,7 @@ import {
 } from "lucide-react"
 
 import { useAppChrome } from "@/components/app/app-chrome"
+import { ScrollRow } from "@/components/ui/scroll-row"
 import {
   CATEGORIES,
   LANGUAGE_FILTERS,
@@ -182,12 +183,8 @@ export function FilterBar({
       </div>
 
       {/* Row 2: categories */}
-      <div className="relative">
-        <div
-          role="group"
-          aria-label="Filter by category"
-          className="flex scrollbar-none gap-1.5 overflow-x-auto pb-3"
-        >
+      <div className="pb-2">
+        <ScrollRow label="Filter by category" className="gap-1.5 py-1">
           <CategoryPill
             label="All categories"
             count={total}
@@ -207,12 +204,7 @@ export function FilterBar({
               }
             />
           ))}
-        </div>
-        {/* Edge fade hints that the row scrolls */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-0 bottom-3 w-12 bg-linear-to-l from-background to-transparent"
-        />
+        </ScrollRow>
       </div>
     </div>
   )
