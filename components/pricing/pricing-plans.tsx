@@ -3,8 +3,8 @@
 import { useState } from "react"
 import Link from "next/link"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { Check } from "lucide-react"
 
+import { PlanFeatures } from "@/components/pricing/plan-features"
 import {
   PLANS,
   YEARLY_DISCOUNT,
@@ -12,6 +12,7 @@ import {
   priceFor,
   type BillingCycle,
   type Plan,
+  type PlanId,
 } from "@/lib/pricing"
 import { cn } from "@/lib/utils"
 
@@ -23,9 +24,12 @@ const CYCLES: { value: BillingCycle; label: string }[] = [
 export function PricingPlans({
   initialCycle,
   signedIn,
+  currentPlan,
 }: {
   initialCycle: BillingCycle
   signedIn: boolean
+  /** The signed-in user's plan (null for visitors). */
+  currentPlan: PlanId | null
 }) {
   const [cycle, setCycle] = useState<BillingCycle>(initialCycle)
 
@@ -41,11 +45,11 @@ export function PricingPlans({
   return (
     <div>
       {/* Billing toggle */}
-      <div className="flex flex-col items-center gap-3">
+      <div className="flex justify-center">
         <div
           role="radiogroup"
           aria-label="Billing cycle"
-          className="flex items-center rounded-full border border-border bg-muted/50 p-1"
+          className="flex items-center rounded-full border border-border bg-muted/40 p-1"
         >
           {CYCLES.map(({ value, label }) => {
             const selected = cycle === value
@@ -57,7 +61,7 @@ export function PricingPlans({
                 aria-checked={selected}
                 onClick={() => changeCycle(value)}
                 className={cn(
-                  "relative flex h-9 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
+                  "relative flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:px-5",
                   selected
                     ? "text-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -67,12 +71,12 @@ export function PricingPlans({
                   <motion.span
                     layoutId="billing-pill"
                     transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                    className="absolute inset-0 rounded-full bg-background shadow-[0_1px_2px_rgb(0_0_0/0.12),0_0_0_1px_rgb(127_127_127/0.12)]"
+                    className="absolute inset-0 rounded-full bg-background shadow-[0_1px_2px_rgb(0_0_0/0.12),0_0_0_1px_rgb(127_127_127/0.14)]"
                   />
                 )}
                 <span className="relative">{label}</span>
                 {value === "yearly" && (
-                  <span className="relative rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                  <span className="relative rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-700 tabular-nums dark:text-sky-300">
                     Save {YEARLY_DISCOUNT * 100}%
                   </span>
                 )}
@@ -83,13 +87,15 @@ export function PricingPlans({
       </div>
 
       {/* Plans */}
-      <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {PLANS.map((plan) => (
+      <div className="mx-auto mt-12 grid max-w-xl grid-cols-1 gap-5 lg:max-w-none lg:grid-cols-3 lg:gap-6">
+        {PLANS.map((plan, index) => (
           <PlanCard
             key={plan.id}
             plan={plan}
+            index={index}
             cycle={cycle}
             signedIn={signedIn}
+            currentPlan={currentPlan}
           />
         ))}
       </div>
@@ -99,47 +105,107 @@ export function PricingPlans({
 
 function PlanCard({
   plan,
+  index,
   cycle,
   signedIn,
+  currentPlan,
 }: {
   plan: Plan
+  index: number
   cycle: BillingCycle
   signedIn: boolean
+  currentPlan: PlanId | null
 }) {
   const reduceMotion = useReducedMotion()
   const { perMonth, billedYearly } = priceFor(plan, cycle)
   const isFree = plan.monthlyPrice === 0
-  const isCurrent = signedIn && isFree
+  const discounted = cycle === "yearly" && !isFree
+  const isCurrent = signedIn && plan.id === (currentPlan ?? "explorer")
+  const onPaidPlan =
+    signedIn && currentPlan !== null && currentPlan !== "explorer"
+  // Subscribers change or cancel their plan in the Stripe billing portal.
+  const href = onPaidPlan
+    ? isFree
+      ? "/settings?tab=billing"
+      : planHref(plan, cycle, true)
+    : planHref(plan, cycle, signedIn)
+  const label = !signedIn
+    ? plan.guestCta
+    : onPaidPlan
+      ? isFree
+        ? "Manage billing"
+        : `Switch to ${plan.name}`
+      : plan.memberCta
 
   return (
-    <article
+    <motion.article
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.5,
+        delay: index * 0.08,
+        ease: [0.22, 1, 0.36, 1],
+      }}
       className={cn(
-        "relative flex flex-col rounded-2xl border bg-card p-6 sm:p-8",
+        "relative isolate flex flex-col rounded-2xl border bg-card p-6 sm:p-7",
         plan.highlighted
-          ? "border-sky-500 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_12px_32px_-16px_rgb(0_0_0/0.3)] ring-1 ring-sky-500"
-          : "border-border shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
+          ? "border-sky-500/70 shadow-[0_0_0_1px_rgb(14_165_233/0.25),0_20px_50px_-24px_rgb(14_165_233/0.55)]"
+          : "border-border"
       )}
     >
+      {/* Soft brand glow behind the highlighted plan */}
       {plan.highlighted && (
-        <span className="absolute -top-3 left-6 rounded-full bg-sky-500 px-3 py-1 text-xs font-semibold text-zinc-950 sm:left-8">
-          Most popular
-        </span>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl"
+        >
+          <div className="absolute -top-24 left-1/2 h-48 w-[120%] -translate-x-1/2 rounded-full bg-sky-500/15 blur-3xl" />
+        </div>
       )}
 
-      <h2
-        className={cn(
-          "font-display text-sm font-semibold tracking-wide uppercase",
-          plan.highlighted
-            ? "text-sky-600 dark:text-sky-400"
-            : "text-muted-foreground"
+      <div className="flex items-center justify-between gap-3">
+        <h2
+          className={cn(
+            "font-display text-sm font-semibold tracking-wide uppercase",
+            plan.highlighted
+              ? "text-sky-600 dark:text-sky-400"
+              : "text-foreground"
+          )}
+        >
+          {plan.name}
+        </h2>
+        {plan.badge && (
+          <span
+            className={cn(
+              "rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap",
+              plan.highlighted
+                ? "bg-sky-500 text-zinc-950"
+                : "border border-border text-muted-foreground"
+            )}
+          >
+            {plan.badge}
+          </span>
         )}
-      >
-        {plan.name}
-      </h2>
-      <p className="mt-2 text-sm text-muted-foreground">{plan.description}</p>
+      </div>
+      <p className="mt-2 min-h-10 text-sm text-muted-foreground">
+        {plan.description}
+      </p>
 
       {/* Price */}
-      <div className="mt-6 flex items-baseline gap-1.5">
+      <div className="mt-6 flex items-baseline gap-2">
+        <AnimatePresence initial={false}>
+          {discounted && (
+            <motion.span
+              key="list"
+              initial={reduceMotion ? false : { opacity: 0, width: 0 }}
+              animate={{ opacity: 1, width: "auto" }}
+              exit={reduceMotion ? undefined : { opacity: 0, width: 0 }}
+              className="overflow-hidden font-display text-2xl font-medium text-muted-foreground/70 tabular-nums line-through decoration-1"
+            >
+              ${plan.monthlyPrice}
+            </motion.span>
+          )}
+        </AnimatePresence>
         <span className="relative inline-flex overflow-hidden font-display text-5xl font-semibold tracking-tighter tabular-nums">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
@@ -157,7 +223,7 @@ function PlanCard({
           {isFree ? "forever" : "/ month"}
         </span>
       </div>
-      <p className="mt-1 h-5 text-xs text-muted-foreground">
+      <p className="mt-1 h-5 text-xs text-muted-foreground tabular-nums">
         {isFree
           ? "No credit card required"
           : cycle === "yearly"
@@ -167,35 +233,34 @@ function PlanCard({
 
       {/* CTA */}
       {isCurrent ? (
-        <span className="mt-6 flex h-11 items-center justify-center rounded-lg border border-border text-sm font-medium text-muted-foreground">
-          {plan.memberCta}
+        <span className="mt-6 flex h-10 items-center justify-center rounded-lg border border-border text-sm font-medium text-muted-foreground">
+          Current plan
         </span>
       ) : (
         <Link
-          href={planHref(plan, cycle, signedIn)}
+          href={href}
           className={cn(
-            "mt-6 flex h-11 items-center justify-center rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            "mt-6 flex h-10 items-center justify-center rounded-lg text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             plan.highlighted
-              ? "bg-sky-500 text-zinc-950 hover:bg-sky-400"
+              ? "bg-sky-500 text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] hover:bg-sky-400"
               : "border border-border bg-background hover:bg-muted"
           )}
         >
-          {signedIn ? plan.memberCta : plan.guestCta}
+          {label}
         </Link>
       )}
 
       {/* Features */}
-      <ul className="mt-8 space-y-3 border-t border-border pt-6 text-sm">
-        {plan.features.map((feature) => (
-          <li key={feature} className="flex items-start gap-3">
-            <Check
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-sky-500"
-            />
-            {feature}
-          </li>
-        ))}
-      </ul>
-    </article>
+      <div className="mt-7 border-t border-border pt-6">
+        {plan.id !== "explorer" && (
+          <p className="mb-4 font-display text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            {plan.id === "pro"
+              ? "Everything in Explorer, plus"
+              : "Built for teams"}
+          </p>
+        )}
+        <PlanFeatures features={plan.features} />
+      </div>
+    </motion.article>
   )
 }

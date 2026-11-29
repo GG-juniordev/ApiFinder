@@ -33,6 +33,8 @@ import {
 } from "@/components/account/form"
 import { PlanPill, ProgressBar } from "@/components/account/plan-pill"
 import { Avatar } from "@/components/app/profile-menu"
+import { SubmitButton } from "@/components/billing/submit-button"
+import { SoonBadge } from "@/components/pricing/plan-features"
 import { Modal } from "@/components/ui/modal"
 import { deleteAccount, updateDefaults, updateProfile } from "@/lib/account/actions"
 import { fieldErrors, profileSchema } from "@/lib/account/schemas"
@@ -46,7 +48,10 @@ import {
 } from "@/lib/ai/context"
 import type { Usage } from "@/lib/ai/plan"
 import { logout } from "@/lib/auth/actions"
-import { PLANS, type PlanId } from "@/lib/pricing"
+import { openBillingPortal } from "@/lib/billing/actions"
+import { checkoutPath } from "@/lib/billing/plans"
+import type { Billing } from "@/lib/billing/queries"
+import { PLANS, priceFor, type PlanId } from "@/lib/pricing"
 import { cn } from "@/lib/utils"
 
 export type SettingsTab = "profile" | "defaults" | "billing" | "account"
@@ -68,6 +73,8 @@ export function SettingsWorkspace({
   plan,
   modelLabel,
   usage,
+  billing,
+  portalError,
   initialTab,
   passwordUpdated,
 }: {
@@ -78,6 +85,8 @@ export function SettingsWorkspace({
   plan: PlanId
   modelLabel: string
   usage: Usage
+  billing: Billing
+  portalError: boolean
   initialTab: SettingsTab
   passwordUpdated: boolean
 }) {
@@ -160,7 +169,15 @@ export function SettingsWorkspace({
           />
         )}
         {tab === "defaults" && <DefaultsSection profile={profile} />}
-        {tab === "billing" && <BillingSection plan={plan} modelLabel={modelLabel} usage={usage} />}
+        {tab === "billing" && (
+          <BillingSection
+            plan={plan}
+            modelLabel={modelLabel}
+            usage={usage}
+            billing={billing}
+            portalError={portalError}
+          />
+        )}
         {tab === "account" && <AccountSection />}
       </div>
     </div>
@@ -509,42 +526,98 @@ function UsageRow({
   )
 }
 
+// UTC + fixed locale so server and client render the same date.
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  })
+
+function billingStatus(
+  billing: Billing,
+  free: boolean
+): { text: string; tone: "muted" | "warning" } | null {
+  if (free || !billing.hasSubscription) return null
+  if (billing.status === "past_due" || billing.status === "unpaid") {
+    return {
+      text: "Your last payment failed. Update your card in the billing portal to keep your plan.",
+      tone: "warning",
+    }
+  }
+  if (billing.cancelAt) {
+    return { text: `Cancels on ${formatDate(billing.cancelAt)}. You keep every feature until then.`, tone: "warning" }
+  }
+  if (billing.periodEnd) {
+    return {
+      text: `${billing.status === "trialing" ? "Trial ends" : "Renews"} on ${formatDate(billing.periodEnd)}.`,
+      tone: "muted",
+    }
+  }
+  return null
+}
+
 function BillingSection({
   plan,
   modelLabel,
   usage,
+  billing,
+  portalError,
 }: {
   plan: PlanId
   modelLabel: string
   usage: Usage
+  billing: Billing
+  portalError: boolean
 }) {
   const details = PLANS.find((p) => p.id === plan) ?? PLANS[0]
   const free = plan === "explorer"
+  const cycle = billing.cycle ?? "monthly"
+  const { perMonth, billedYearly } = priceFor(details, cycle)
+  const status = billingStatus(billing, free)
 
   return (
     <>
       <FormSection
         title="Current plan"
         footer={
-          free ? (
-            <>
-              <Link href="/pricing" className={secondaryButton}>
-                Compare plans
-              </Link>
-              <Link href="/pricing" className={primaryButton}>
-                Upgrade to Pro
-              </Link>
-            </>
-          ) : (
-            <>
-              <span className="mr-auto text-xs text-muted-foreground">
-                Self-serve billing management is coming soon.
+          <>
+            {portalError && (
+              <span role="alert" className="mr-auto text-xs text-destructive">
+                Couldn&apos;t open the billing portal. Please try again.
               </span>
-              <button type="button" disabled className={secondaryButton}>
-                Manage subscription
-              </button>
-            </>
-          )
+            )}
+            {free ? (
+              <>
+                {/* Past subscribers can still reach invoices and receipts. */}
+                {billing.hasCustomer && (
+                  <form action={openBillingPortal}>
+                    <SubmitButton pendingLabel="Opening…" className={secondaryButton}>
+                      Billing history
+                    </SubmitButton>
+                  </form>
+                )}
+                <Link href="/pricing" className={secondaryButton}>
+                  Compare plans
+                </Link>
+                <Link href={checkoutPath("pro", "monthly")} className={primaryButton}>
+                  Upgrade to Pro
+                </Link>
+              </>
+            ) : billing.hasCustomer ? (
+              <form action={openBillingPortal}>
+                <SubmitButton pendingLabel="Opening billing portal…" className={primaryButton}>
+                  <CreditCard aria-hidden="true" className="size-4" />
+                  Manage subscription
+                </SubmitButton>
+              </form>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                This plan was set up by our team. Contact support to change it.
+              </span>
+            )}
+          </>
         }
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -554,17 +627,45 @@ function BillingSection({
               <PlanPill plan={plan} />
             </div>
             <p className="mt-1 text-sm text-muted-foreground">{details.description}</p>
+            {status && (
+              <p
+                className={cn(
+                  "mt-2 text-sm",
+                  status.tone === "warning"
+                    ? "font-medium text-amber-700 dark:text-amber-300"
+                    : "text-muted-foreground"
+                )}
+              >
+                {status.text}
+              </p>
+            )}
           </div>
-          <p className="font-display text-2xl font-semibold tracking-tight tabular-nums">
-            ${details.monthlyPrice}
-            <span className="text-sm font-normal text-muted-foreground">/mo</span>
-          </p>
+          <div className="text-right">
+            <p className="font-display text-2xl font-semibold tracking-tight tabular-nums">
+              ${perMonth}
+              <span className="text-sm font-normal text-muted-foreground">/mo</span>
+            </p>
+            {!free && (
+              <p className="text-xs text-muted-foreground">
+                {cycle === "yearly" ? `Billed $${billedYearly} yearly` : "Billed monthly"}
+              </p>
+            )}
+          </div>
         </div>
         <ul className="grid gap-2 sm:grid-cols-2">
           {details.features.map((feature) => (
-            <li key={feature} className="flex items-start gap-2 text-sm">
-              <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-sky-500" />
-              {feature}
+            <li key={feature.label} className="flex items-start gap-2 text-sm">
+              <Check
+                aria-hidden="true"
+                className={cn(
+                  "mt-0.5 size-4 shrink-0",
+                  feature.soon ? "text-muted-foreground/60" : "text-sky-500"
+                )}
+              />
+              <span className={cn("flex flex-wrap items-center gap-2", feature.soon && "text-muted-foreground")}>
+                {feature.label}
+                {feature.soon && <SoonBadge />}
+              </span>
             </li>
           ))}
           <li className="flex items-start gap-2 text-sm">

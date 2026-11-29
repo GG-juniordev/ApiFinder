@@ -1,3 +1,4 @@
+import { cache } from "react"
 import { cookies } from "next/headers"
 
 import {
@@ -9,8 +10,11 @@ import { createClient } from "@/lib/supabase/server"
 
 const PLAN_IDS = new Set<PlanId>(["explorer", "pro", "team"])
 
-/** The signed-in user's plan. A missing row (or any error) means Explorer. */
-export async function getUserPlan(): Promise<PlanId> {
+/**
+ * The signed-in user's plan. A missing row (or any error) means Explorer.
+ * Cached per request: the app shell (navbar) and the page share one query.
+ */
+export const getUserPlan = cache(async function getUserPlan(): Promise<PlanId> {
   const supabase = createClient(await cookies())
   const { data, error } = await supabase
     .from("user_plans")
@@ -19,7 +23,7 @@ export async function getUserPlan(): Promise<PlanId> {
   if (error || !data) return "explorer"
   const plan = (data as { plan: string }).plan as PlanId
   return PLAN_IDS.has(plan) ? plan : "explorer"
-}
+})
 
 export function isLimited(plan: PlanId) {
   return plan === "explorer"
@@ -69,7 +73,9 @@ export async function getUsage(plan: PlanId): Promise<Usage> {
       limit: limited ? EXPLORER_DAILY_MESSAGES : null,
       used,
       remaining: limited ? Math.max(0, EXPLORER_DAILY_MESSAGES - used) : null,
-      resetAt: oldest ? new Date(new Date(oldest).getTime() + DAY_MS).toISOString() : null,
+      resetAt: oldest
+        ? new Date(new Date(oldest).getTime() + DAY_MS).toISOString()
+        : null,
     },
   }
 }
@@ -96,12 +102,12 @@ export async function consumeAiMessage(
   if (error) {
     console.error("[ai] consume_ai_message failed", error)
     // PGRST202: function not found (migration 20261124000400 not applied).
-    if (error.code === "PGRST202" || !isLimited(plan)) return { ok: true, used: 0 }
+    if (error.code === "PGRST202" || !isLimited(plan))
+      return { ok: true, used: 0 }
     return { ok: false, used: 0, resetAt: null, unavailable: true }
   }
   const row = (Array.isArray(data) ? data[0] : data) as
-    | { allowed: boolean; used: number; reset_at: string | null }
-    | undefined
+    { allowed: boolean; used: number; reset_at: string | null } | undefined
   if (!row || row.allowed) return { ok: true, used: row?.used ?? 0 }
   return { ok: false, used: row.used, resetAt: row.reset_at }
 }

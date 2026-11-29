@@ -22,7 +22,7 @@ export const PROTECTED_ROUTES = [
   "/submit",
   "/settings",
   "/profile",
-  "/checkout", // paid plan checkout (not built yet)
+  "/checkout", // paid plan checkout (Stripe)
   "/account",
   "/reset-password",
 ] as const
@@ -32,7 +32,11 @@ export const PROTECTED_ROUTES = [
  * themselves (401 JSON) instead of being redirected to /login, which would
  * hand a `fetch` an HTML page.
  */
-export const SELF_AUTHENTICATED_ROUTES = ["/api/chat", "/api/agent-prompt"] as const
+export const SELF_AUTHENTICATED_ROUTES = [
+  "/api/chat",
+  "/api/agent-prompt",
+  "/api/webhooks", // Stripe: authenticated by its signature, not a session
+] as const
 
 /** Signed-out only. Signed-in users are sent to the app (or their `next`). */
 export const GUEST_ONLY_ROUTES = [
@@ -46,7 +50,7 @@ export const GUEST_ONLY_ROUTES = [
  * Open to everyone, never redirected. Listed for documentation; any path
  * not in the two lists above is shared too.
  */
-export const SHARED_ROUTES = ["/pricing", "/auth"] as const
+export const SHARED_ROUTES = ["/pricing", "/privacy", "/terms", "/auth"] as const
 
 export function matchesRoute(pathname: string, routes: readonly string[]) {
   return routes.some((route) =>

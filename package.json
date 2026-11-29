@@ -11,7 +11,8 @@
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "db:seed:generate": "node scripts/generate-seed-sql.mjs",
-    "logos:fetch": "node scripts/fetch-logos.mjs"
+    "logos:fetch": "node scripts/fetch-logos.mjs",
+    "stripe:setup": "node scripts/stripe-setup.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.107",
