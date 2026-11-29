@@ -3,12 +3,21 @@ import Link from "next/link"
 
 import { AuthDivider, OAuthButtons } from "@/components/auth/oauth-buttons"
 import { SignupForm } from "@/components/auth/signup-form"
+import { safeRedirectPath } from "@/lib/auth/routes"
 
 export const metadata: Metadata = {
   title: "Sign up — API Finder",
 }
 
-export default function SignUpPage() {
+export default async function SignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>
+}) {
+  const { next: rawNext } = await searchParams
+  // Destination after signup (e.g. checkout for a chosen paid plan).
+  const next = rawNext ? safeRedirectPath(rawNext) : undefined
+
   return (
     <>
       <header className="space-y-2">
@@ -22,15 +31,15 @@ export default function SignUpPage() {
       </header>
 
       <div className="space-y-6">
-        <OAuthButtons />
+        <OAuthButtons next={next} />
         <AuthDivider />
-        <SignupForm />
+        <SignupForm next={next} />
       </div>
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link
-          href="/login"
+          href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
           className="font-medium text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
         >
           Log in

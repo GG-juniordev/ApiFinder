@@ -4,6 +4,7 @@ import { ArrowUpRight, BookOpen, KeyRound, ShieldCheck, Terminal, WandSparkles }
 
 import { CopyButton } from "@/components/api-detail/copy-button"
 import { keyLabel } from "@/lib/apis/credentials"
+import { envFileLines, envVarsFor } from "@/lib/apis/env-vars"
 import type { ApiDetails } from "@/lib/apis/types"
 import { cn } from "@/lib/utils"
 
@@ -17,20 +18,7 @@ function hostname(url: string) {
   }
 }
 
-/** Conventional env var names for this API's credentials. */
-function envLines(api: ApiDetails): string[] {
-  const prefix = api.slug.toUpperCase().replace(/[^A-Z0-9]+/g, "_")
-  switch (api.authType) {
-    case "OAuth2":
-      return [`${prefix}_CLIENT_ID=your_client_id`, `${prefix}_CLIENT_SECRET=your_client_secret`]
-    case "Bearer":
-      return [`${prefix}_TOKEN=your_token`]
-    case "None":
-      return []
-    default:
-      return [`${prefix}_API_KEY=your_api_key`]
-  }
-}
+const inlineCode = "rounded bg-muted px-1 py-0.5 font-display text-xs text-foreground"
 
 function Step({
   index,
@@ -79,12 +67,36 @@ function CodeLine({ value, label }: { value: string; label: string }) {
   )
 }
 
+/** A ready-to-paste `.env` block; `#` comment lines are dimmed. */
+function EnvBlock({ lines }: { lines: string[] }) {
+  return (
+    <div className="mt-2.5 flex items-start gap-1 rounded-lg bg-zinc-950 py-1 pr-1 pl-3 ring-1 ring-white/10">
+      <pre className="min-w-0 flex-1 overflow-x-auto py-1.5 font-display text-[13px] leading-relaxed">
+        <code>
+          {lines.map((line, i) => (
+            <span
+              key={i}
+              className={cn("block min-h-lh", line.startsWith("#") ? "text-zinc-500" : "text-zinc-100")}
+            >
+              {line}
+            </span>
+          ))}
+        </code>
+      </pre>
+      <CopyButton value={lines.join("\n")} label="Copy .env lines" tone="onDark" />
+    </div>
+  )
+}
+
 /**
  * "Start building": the path from nothing to a first working call, for every
  * API: credentials, safe storage, first request, then AI-generated code.
  */
 export function GetStarted({ api }: { api: ApiDetails }) {
-  const env = envLines(api)
+  const envVars = envVarsFor(api.slug, api.authType)
+  const env = envFileLines(envVars)
+  const hasPublic = envVars.some((v) => v.scope === "public")
+  const several = envVars.length > 1
   const needsAuth = api.authType !== "None"
   let step = 0
 
@@ -141,14 +153,24 @@ export function GetStarted({ api }: { api: ApiDetails }) {
 
         {/* 2. Store it safely */}
         {env.length > 0 && (
-          <Step index={++step} icon={ShieldCheck} title="Keep it out of your code">
+          <Step
+            index={++step}
+            icon={ShieldCheck}
+            title={several ? `Add your ${envVars.length} ${api.name} variables` : "Keep it out of your code"}
+          >
             <p>
-              Put it in your <code className="rounded bg-muted px-1 py-0.5 font-display text-xs text-foreground">.env</code>{" "}
-              file and read it at runtime. Never commit it: add{" "}
-              <code className="rounded bg-muted px-1 py-0.5 font-display text-xs text-foreground">.env</code> to{" "}
-              <code className="rounded bg-muted px-1 py-0.5 font-display text-xs text-foreground">.gitignore</code>.
+              {several ? "Paste these into" : "Put it in"} your <code className={inlineCode}>.env</code> file
+              and read {several ? "them" : "it"} at runtime. Never commit {several ? "them" : "it"}: add{" "}
+              <code className={inlineCode}>.env</code> to <code className={inlineCode}>.gitignore</code>.
             </p>
-            <CodeLine value={env.join("\n")} label="Copy .env lines" />
+            <EnvBlock lines={env} />
+            {hasPublic && (
+              <p className="mt-2.5 text-xs">
+                Public values can be used in frontend code, which needs your framework&apos;s prefix:{" "}
+                <code className={inlineCode}>NEXT_PUBLIC_</code>, <code className={inlineCode}>VITE_</code> or{" "}
+                <code className={inlineCode}>EXPO_PUBLIC_</code>.
+              </p>
+            )}
           </Step>
         )}
 

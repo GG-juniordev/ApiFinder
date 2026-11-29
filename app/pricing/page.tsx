@@ -5,13 +5,14 @@ import { ArrowRight } from "lucide-react"
 import { ComparisonTable } from "@/components/pricing/comparison-table"
 import { PricingFaq } from "@/components/pricing/pricing-faq"
 import { PricingPlans } from "@/components/pricing/pricing-plans"
+import { getUserPlan } from "@/lib/ai/plan"
 import { getCurrentUser } from "@/lib/auth/dal"
 import type { BillingCycle } from "@/lib/pricing"
 
 export const metadata: Metadata = {
   title: "Pricing — API Finder",
   description:
-    "Simple pricing for every developer. Start free with Explorer, or unlock an unlimited AI workspace with Pro. Save 20% with yearly billing.",
+    "Start free with Explorer: 250+ curated APIs, direct API key links and a daily AI allowance. Pro unlocks unlimited AI project chats on Claude Sonnet for $12/month, or $9/month billed yearly.",
 }
 
 export default async function PricingPage({
@@ -25,6 +26,7 @@ export default async function PricingPage({
   ])
   const cycle: BillingCycle = billing === "yearly" ? "yearly" : "monthly"
   const signedIn = Boolean(user)
+  const currentPlan = user ? await getUserPlan() : null
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-16 pb-24 sm:px-6 sm:pt-20">
@@ -33,16 +35,16 @@ export default async function PricingPage({
           Pricing
         </p>
         <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-          Simple pricing that scales with you
+          Fair pricing for shipping faster
         </h1>
         <p className="mt-4 text-base text-pretty text-muted-foreground sm:text-lg">
-          Start free. Upgrade when the AI workspace becomes part of your daily
-          flow. Cancel anytime.
+          Start free and stay free as long as you like. Upgrade when the AI
+          architect becomes part of your daily flow. Cancel anytime.
         </p>
       </header>
 
       <div className="mt-10">
-        <PricingPlans initialCycle={cycle} signedIn={signedIn} />
+        <PricingPlans initialCycle={cycle} signedIn={signedIn} currentPlan={currentPlan} />
       </div>
 
       <ComparisonTable />

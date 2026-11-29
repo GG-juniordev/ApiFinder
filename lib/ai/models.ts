@@ -1,7 +1,7 @@
 import { anthropic, type AnthropicLanguageModelOptions } from "@ai-sdk/anthropic"
 import type { StopCondition, ToolSet } from "ai"
 
-import type { PlanId } from "@/lib/pricing"
+import { AI_MODEL_LABELS, type PlanId } from "@/lib/pricing"
 
 /**
  * Which Claude model answers for each plan, and the guardrails around it.
@@ -14,9 +14,9 @@ import type { PlanId } from "@/lib/pricing"
 export type ModelInfo = { id: string; label: string }
 
 export const MODEL_BY_PLAN: Record<PlanId, ModelInfo> = {
-  explorer: { id: "claude-haiku-5-5", label: "Haiku 5.5" },
-  pro: { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
-  team: { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
+  explorer: { id: "claude-haiku-5-5", label: AI_MODEL_LABELS.free },
+  pro: { id: "claude-sonnet-5-5", label: AI_MODEL_LABELS.paid },
+  team: { id: "claude-sonnet-5-5", label: AI_MODEL_LABELS.paid },
 }
 
 /** Cheap model for chat titles, whatever the plan. */

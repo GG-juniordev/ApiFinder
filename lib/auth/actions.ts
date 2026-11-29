@@ -139,6 +139,7 @@ export async function signup(
   const name = getText(formData, "name")
   const email = getText(formData, "email")
   const password = getPassword(formData)
+  const next = safeRedirectPath(formData.get("next"))
 
   const fieldErrors: AuthFormState["fieldErrors"] = {}
   if (name.length < 2) fieldErrors.name = "Enter your name."
@@ -157,7 +158,7 @@ export async function signup(
     options: {
       data: { full_name: name },
       // The confirmation link lands here and is exchanged for a session.
-      emailRedirectTo: callbackUrl(await getOrigin(), AFTER_LOGIN_PATH),
+      emailRedirectTo: callbackUrl(await getOrigin(), next),
     },
   })
 
@@ -177,7 +178,7 @@ export async function signup(
   if (data.session) {
     await flagWelcome("new")
     revalidatePath("/", "layout")
-    redirect(AFTER_LOGIN_PATH)
+    redirect(next)
   }
 
   return {

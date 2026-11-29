@@ -83,22 +83,22 @@
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
+    --background: oklch(0.2 0 0);
     --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
+    --card: oklch(0.235 0 0);
     --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
+    --popover: oklch(0.245 0 0);
     --popover-foreground: oklch(0.985 0 0);
     --primary: oklch(0.922 0 0);
     --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
+    --secondary: oklch(0.29 0 0);
     --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
+    --muted: oklch(0.29 0 0);
     --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
+    --accent: oklch(0.29 0 0);
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
+    --border: oklch(1 0 0 / 11%);
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.556 0 0);
     --chart-1: oklch(0.87 0 0);
@@ -106,13 +106,13 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
+    --sidebar: oklch(0.225 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.488 0.243 264.376);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent: oklch(0.29 0 0);
     --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-border: oklch(1 0 0 / 11%);
     --sidebar-ring: oklch(0.556 0 0);
 }
 
@@ -150,6 +150,16 @@
 @theme {
   --animate-float: float 7s ease-in-out infinite;
   --animate-shimmer: shimmer 1.8s ease-in-out infinite;
+  --animate-marquee: marquee 50s linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
 
   @keyframes shimmer {
     from {
@@ -237,5 +247,33 @@
   }
   .ai-prose tr:last-child td {
     @apply border-b-0;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Legal documents (/privacy, /terms) on the dark marketing surface            */
+/* -------------------------------------------------------------------------- */
+
+@layer components {
+  .legal-prose {
+    @apply text-[15px] leading-7 text-pretty text-zinc-300;
+  }
+  .legal-prose > * + * {
+    @apply mt-4;
+  }
+  .legal-prose h3 {
+    @apply mt-6 font-display text-sm font-semibold text-zinc-100;
+  }
+  .legal-prose ul {
+    @apply list-disc space-y-2 pl-5 marker:text-sky-500;
+  }
+  .legal-prose strong {
+    @apply font-semibold text-zinc-100;
+  }
+  .legal-prose a {
+    @apply font-medium text-zinc-100 underline underline-offset-4 hover:text-sky-300;
+  }
+  .legal-prose code {
+    @apply rounded bg-zinc-800/80 px-1.5 py-0.5 font-display text-[13px] text-zinc-200;
   }
 }

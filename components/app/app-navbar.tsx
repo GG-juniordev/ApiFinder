@@ -2,13 +2,24 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { Menu } from "@base-ui/react/menu"
 import {
   motion,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
 } from "motion/react"
-import { Crown, Search, WandSparkles } from "lucide-react"
+import {
+  Bookmark,
+  Compass,
+  LayoutDashboard,
+  Menu as MenuIcon,
+  Plus,
+  Search,
+  Send,
+  Sparkles,
+} from "lucide-react"
 
 import Icon from "@/components/ui/Icon"
 import { useAppChrome } from "@/components/app/app-chrome"
@@ -17,6 +28,8 @@ import { ProfileMenu } from "@/components/app/profile-menu"
 import { SavedMenu } from "@/components/app/saved-menu"
 import { useModifierKey } from "@/hooks/use-modifier-key"
 import type { CurrentUser } from "@/lib/auth/dal"
+import { marketingFonts } from "@/lib/marketing/fonts"
+import type { PlanId } from "@/lib/pricing"
 import { cn } from "@/lib/utils"
 
 /** Pixels of scroll before the navbar is allowed to hide. */
@@ -24,18 +37,60 @@ const HIDE_AFTER = 80
 /** Ignore tiny scroll jitters (trackpads) below this delta. */
 const SCROLL_DELTA = 6
 
+type NavItem = {
+  href: string
+  label: string
+  icon: typeof Compass
+  /** Path prefixes that count as this section (API detail pages = Explore). */
+  match: string[]
+}
+
+const PRIMARY: NavItem[] = [
+  {
+    href: "/explore",
+    label: "Explore",
+    icon: Compass,
+    match: ["/explore", "/api/"],
+  },
+  { href: "/ai", label: "AI Architect", icon: Sparkles, match: ["/ai"] },
+  {
+    href: "/dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    match: ["/dashboard"],
+  },
+]
+
+/** Extra destinations in the mobile menu (desktop has them elsewhere). */
+const MOBILE_EXTRA: NavItem[] = [
+  { href: "/saved", label: "Saved APIs", icon: Bookmark, match: ["/saved"] },
+  { href: "/submit", label: "Submit an API", icon: Send, match: ["/submit"] },
+]
+
+function isActive(item: NavItem, pathname: string) {
+  return item.match.some((prefix) =>
+    prefix.endsWith("/")
+      ? pathname.startsWith(prefix)
+      : pathname === prefix || pathname.startsWith(`${prefix}/`)
+  )
+}
+
 export function AppNavbar({
   user,
   apiCount,
+  plan,
 }: {
   user: CurrentUser
   apiCount: number
+  plan: PlanId
 }) {
   const { navHidden, setNavHidden, searchOpen, openSearch } = useAppChrome()
   const [scrolled, setScrolled] = useState(false)
   const { scrollY } = useScroll()
   const reduceMotion = useReducedMotion()
+  const pathname = usePathname()
   const mod = useModifierKey()
+  const free = plan === "explorer"
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     const delta = latest - (scrollY.getPrevious() ?? 0)
@@ -58,82 +113,188 @@ export function AppNavbar({
       // Keyboard users must never tab into a hidden bar.
       onFocusCapture={() => setNavHidden(false)}
       className={cn(
-        "fixed inset-x-0 top-0 z-50 h-16 border-b backdrop-blur-xl backdrop-saturate-150 transition-[background-color,border-color,box-shadow] duration-300",
+        "fixed inset-x-0 top-0 z-50 h-16 border-b backdrop-blur-xl backdrop-saturate-150 transition-[background-color,border-color] duration-200",
         scrolled
-          ? "border-border bg-background/80 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.25)]"
-          : "border-transparent bg-background/60"
+          ? "border-border bg-background/85"
+          : "border-border/60 bg-background/70"
       )}
     >
       <nav
         aria-label="App"
-        className="mx-auto flex h-full max-w-[96rem] items-center gap-3 px-4 sm:gap-4 sm:px-6"
+        className="mx-auto flex h-full max-w-[96rem] items-center gap-2 px-4 sm:px-6"
       >
+        <MobileNavMenu pathname={pathname} free={free} />
+
         {/* Brand */}
         <Link
           href="/explore"
-          aria-label="API Finder — Explore"
-          className="group flex shrink-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          aria-label="API Finder home"
+          className="flex shrink-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
         >
-          <Icon
-            eager
-            className="size-8 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-rotate-6"
-          />
-          <span className="hidden font-display text-[15px] font-semibold tracking-tight lg:inline">
+          <Icon eager className="size-8" />
+          <span className="hidden text-[15px] font-semibold tracking-tight sm:inline">
             API Finder
           </span>
         </Link>
 
-        {/* Search trigger (opens the ⌘K palette) */}
-        <button
-          type="button"
-          onClick={openSearch}
-          onPointerEnter={prefetchSearchIndex}
-          onFocus={prefetchSearchIndex}
-          aria-label="Search APIs"
-          aria-keyshortcuts="Meta+K Control+K"
-          className="group mx-auto flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-muted/40 px-3 text-sm text-muted-foreground shadow-xs transition-[background-color,border-color,box-shadow] outline-none hover:border-foreground/20 hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-sky-500 sm:max-w-md lg:max-w-xl"
-        >
-          <Search
-            aria-hidden="true"
-            className="size-4 shrink-0 transition-colors group-hover:text-sky-500"
-          />
-          <span className="truncate">
-            <span className="sm:hidden">Search APIs…</span>
-            <span className="hidden sm:inline">
-              Search {apiCount}+ APIs, endpoints, languages…
-            </span>
-          </span>
-          <kbd className="ml-auto hidden shrink-0 items-center gap-0.5 rounded-md border border-border bg-background px-1.5 py-0.5 font-display text-[11px] text-muted-foreground sm:inline-flex">
-            {mod}
-            <span>K</span>
-          </kbd>
-        </button>
+        {/* Primary sections */}
+        <ul className="ml-4 hidden items-center gap-0.5 md:flex">
+          {PRIMARY.map((item) => {
+            const active = isActive(item, pathname)
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex h-8 items-center rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
+                    active
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="app-nav-active"
+                      transition={
+                        reduceMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 500, damping: 40 }
+                      }
+                      className="absolute inset-0 rounded-md bg-muted"
+                    />
+                  )}
+                  <span className="relative">{item.label}</span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
 
         {/* Actions */}
-        <div className="flex shrink-0 items-center gap-2">
-          <Link
-            href="/pricing"
-            className="hidden h-8 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold text-foreground transition-colors outline-none hover:border-sky-500/50 hover:bg-sky-500/5 focus-visible:ring-2 focus-visible:ring-sky-500 md:inline-flex"
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Search: compact field on desktop, icon on mobile (opens ⌘K) */}
+          <button
+            type="button"
+            onClick={openSearch}
+            onPointerEnter={prefetchSearchIndex}
+            onFocus={prefetchSearchIndex}
+            aria-label={`Search ${apiCount} APIs`}
+            aria-keyshortcuts="Meta+K Control+K"
+            className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 lg:h-9 lg:w-64 lg:justify-start lg:gap-2 lg:border lg:border-border lg:px-3 lg:hover:border-foreground/15 lg:hover:bg-muted/50"
           >
-            <Crown aria-hidden="true" className="size-3.5 text-sky-500" />
-            Upgrade to Pro
-          </Link>
+            <Search aria-hidden="true" className="size-4 shrink-0" />
+            <span className="hidden text-sm lg:inline">Search APIs</span>
+            <kbd className="ml-auto hidden items-center gap-0.5 rounded border border-border px-1.5 text-[11px] text-muted-foreground lg:inline-flex">
+              {mod}
+              <span>K</span>
+            </kbd>
+          </button>
+
+          {free && (
+            <Link
+              href="/pricing"
+              className="hidden h-9 items-center rounded-lg px-3 text-sm font-medium text-sky-600 transition-colors outline-none hover:bg-sky-500/10 focus-visible:ring-2 focus-visible:ring-sky-500 md:flex dark:text-sky-400"
+            >
+              Upgrade
+            </Link>
+          )}
 
           {/* Quick access to favorites (also in the profile menu). */}
           <SavedMenu className="hidden sm:flex" />
 
           <Link
             href="/ai"
-            className="flex h-9 items-center gap-1.5 rounded-lg bg-sky-500 px-3 text-sm font-semibold text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-[background-color,translate] outline-none hover:bg-sky-400 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:active:translate-y-px"
+            className="flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3 text-sm font-medium text-background transition-[opacity,translate] outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:active:translate-y-px"
           >
-            <WandSparkles aria-hidden="true" className="size-4" />
-            <span className="hidden sm:inline">Create</span>
-            <span className="sr-only sm:hidden">Create in AI Workspace</span>
+            <Plus aria-hidden="true" className="size-4" />
+            <span className="hidden sm:inline">New project</span>
+            <span className="sr-only sm:hidden">New project</span>
           </Link>
+
+          <span
+            aria-hidden="true"
+            className="mx-1 hidden h-5 w-px bg-border sm:block"
+          />
 
           <ProfileMenu user={user} />
         </div>
       </nav>
     </motion.header>
+  )
+}
+
+const menuItem =
+  "flex h-10 cursor-pointer items-center gap-3 rounded-md px-2.5 text-sm text-foreground outline-none select-none data-highlighted:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
+
+/** Below md: every section in one menu. */
+function MobileNavMenu({
+  pathname,
+  free,
+}: {
+  pathname: string
+  free: boolean
+}) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        aria-label="Open navigation menu"
+        className="-ml-1.5 flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 data-popup-open:bg-muted data-popup-open:text-foreground md:hidden"
+      >
+        <MenuIcon aria-hidden="true" className="size-5" />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner
+          side="bottom"
+          align="start"
+          sideOffset={12}
+          className="z-60"
+        >
+          <Menu.Popup
+            className={cn(
+              marketingFonts,
+              "w-64 origin-(--transform-origin) rounded-xl border bg-popover p-1.5 font-text text-popover-foreground shadow-[0_20px_50px_-12px_rgb(0_0_0/0.35)] transition-[opacity,scale] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
+            )}
+          >
+            {[...PRIMARY, ...MOBILE_EXTRA].map((item) => {
+              const active = isActive(item, pathname)
+              return (
+                <Menu.LinkItem
+                  key={item.href}
+                  render={
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                    />
+                  }
+                  className={cn(
+                    menuItem,
+                    active && "bg-muted font-medium [&_svg]:text-sky-500"
+                  )}
+                >
+                  <item.icon aria-hidden="true" />
+                  {item.label}
+                </Menu.LinkItem>
+              )
+            })}
+            {free && (
+              <>
+                <Menu.Separator className="my-1 h-px bg-border" />
+                <Menu.LinkItem
+                  render={<Link href="/pricing" />}
+                  className={cn(
+                    menuItem,
+                    "text-sky-600 dark:text-sky-400 [&_svg]:text-sky-500"
+                  )}
+                >
+                  <Sparkles aria-hidden="true" />
+                  Upgrade to Pro
+                </Menu.LinkItem>
+              </>
+            )}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   )
 }

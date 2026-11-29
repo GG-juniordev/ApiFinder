@@ -5,7 +5,9 @@ import { AppFrame } from "@/components/app/app-frame"
 import { AppNavbar } from "@/components/app/app-navbar"
 import { CommandPalette } from "@/components/app/command-palette"
 import { AppToaster } from "@/components/app/app-toaster"
+import { CookieBanner } from "@/components/legal/cookie-banner"
 import { getProfile, withProfile } from "@/lib/account/queries"
+import { getUserPlan } from "@/lib/ai/plan"
 import { getApiCount } from "@/lib/apis/queries"
 import type { CurrentUser } from "@/lib/auth/dal"
 import { marketingFonts } from "@/lib/marketing/fonts"
@@ -22,7 +24,11 @@ export async function AppShell({
   user: CurrentUser
   children: ReactNode
 }) {
-  const [apiCount, profile] = await Promise.all([getApiCount(), getProfile()])
+  const [apiCount, profile, plan] = await Promise.all([
+    getApiCount(),
+    getProfile(),
+    getUserPlan(), // cached: shared with pages that read the plan too
+  ])
   // Name and avatar from the editable profile (Settings) win over auth metadata.
   const viewer = withProfile(user, profile)
 
@@ -34,11 +40,14 @@ export async function AppShell({
           "min-h-svh bg-background font-text text-foreground antialiased selection:bg-sky-500/25"
         )}
       >
-        <AppFrame navbar={<AppNavbar user={viewer} apiCount={apiCount} />}>
+        <AppFrame
+          navbar={<AppNavbar user={viewer} apiCount={apiCount} plan={plan} />}
+        >
           {children}
         </AppFrame>
         <CommandPalette />
         <AppToaster />
+        <CookieBanner />
       </div>
     </AppChromeProvider>
   )

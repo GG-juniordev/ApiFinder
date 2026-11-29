@@ -279,7 +279,7 @@ export function CommandPalette() {
           </Dialog.Description>
 
           {/* Query */}
-          <div className="flex items-center gap-3 border-b border-border px-4">
+          <div className="flex shrink-0 items-center gap-3 border-b border-border px-4">
             <Search
               aria-hidden="true"
               className="size-5 shrink-0 text-sky-500"
@@ -313,7 +313,7 @@ export function CommandPalette() {
           <div
             role="group"
             aria-label="Quick filters"
-            className="flex scrollbar-none gap-1.5 overflow-x-auto border-b border-border px-4 py-2.5"
+            className="flex shrink-0 scrollbar-none gap-1.5 overflow-x-auto border-b border-border px-4 py-2.5"
           >
             {savedSlugs.length > 0 && (
               <button
@@ -321,7 +321,7 @@ export function CommandPalette() {
                 aria-pressed={quick.has(SAVED_FILTER)}
                 onClick={() => toggleQuick(SAVED_FILTER)}
                 className={cn(
-                  "flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
+                  "flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
                   quick.has(SAVED_FILTER)
                     ? "border-sky-500/50 bg-sky-500/15 text-sky-700 dark:text-sky-300"
                     : "border-border text-muted-foreground hover:border-foreground/20 hover:text-foreground"
@@ -343,7 +343,7 @@ export function CommandPalette() {
                   aria-pressed={on}
                   onClick={() => toggleQuick(filter.id)}
                   className={cn(
-                    "shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
+                    "flex h-7 shrink-0 items-center rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
                     on
                       ? "border-sky-500/50 bg-sky-500/15 text-sky-700 dark:text-sky-300"
                       : "border-border text-muted-foreground hover:border-foreground/20 hover:text-foreground"

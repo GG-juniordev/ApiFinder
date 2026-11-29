@@ -15,7 +15,7 @@ import { useFocusFirstError } from "@/hooks/use-focus-first-error"
 
 const initialState: AuthFormState = {}
 
-export function SignupForm() {
+export function SignupForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState(signup, initialState)
   const formRef = useFocusFirstError(state)
   // The success screen belongs to one specific result; dismissing it shows
@@ -54,6 +54,7 @@ export function SignupForm() {
 
   return (
     <form ref={formRef} action={formAction} noValidate className="space-y-5">
+      {next && <input type="hidden" name="next" value={next} />}
       <FormAlert error={state.error} />
 
       <FormField
