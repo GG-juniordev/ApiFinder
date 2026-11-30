@@ -34,6 +34,7 @@ import { ContextSelectors } from "@/components/ai/context-picker"
 import { EmptyState } from "@/components/ai/empty-state"
 import { ChatMessage, ThinkingIndicator, type MessageActions } from "@/components/ai/message"
 import { ProjectStackDrawer } from "@/components/ai/project-stack-drawer"
+import { SkillsBundleDialog, useSkillsBundle } from "@/components/ai/skills-bundle-dialog"
 import type { AddToStack } from "@/components/ai/recommendation-card"
 import type { UpgradeReason } from "@/components/ai/upgrade-dialog"
 import { ApiLogo } from "@/components/app/api-logo"
@@ -192,6 +193,7 @@ export function ChatView({
   const [stack, setStack] = useState<StackItem[]>(initialStack)
   const [stackOpen, setStackOpen] = useState(false)
   const [agentOpen, setAgentOpen] = useState(false)
+  const [skillsOpen, setSkillsOpen] = useState(false)
   /** Set when the server reports the daily limit (counter may be stale). */
   const [limitHit, setLimitHit] = useState<{ resetAt: string | null } | null>(null)
   const persistedRef = useRef(persisted)
@@ -331,6 +333,35 @@ export function ChatView({
       }
       void agent.generate(context)
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Agent Skills bundle (.zip)
+  // ---------------------------------------------------------------------------
+  const onSkillsLimit = useCallback(
+    (resetAt: string | null) => {
+      setLimitHit({ resetAt })
+      setSkillsOpen(false)
+      onUpgrade("messages", resetAt)
+    },
+    [onUpgrade]
+  )
+  const skills = useSkillsBundle({ chatId, onLimit: onSkillsLimit, onGenerated: onTurnFinished })
+  const stackKey = stack.map((item) => item.id).join(",")
+  const skillsSignature = `${stackKey}|${context.language}|${context.packageManager}|${context.budget}`
+
+  function openSkillsBundle() {
+    setStackOpen(false)
+    setSkillsOpen(true)
+  }
+
+  async function generateSkills() {
+    if (dailyExhausted) {
+      setSkillsOpen(false)
+      onUpgrade("messages", dailyResetAt)
+      return null
+    }
+    return skills.generate(context, skillsSignature)
   }
 
   function regenerateAgentPrompt() {
@@ -670,6 +701,7 @@ export function ChatView({
         items={stack}
         onRemove={onRemove}
         onGenerateAgentPrompt={openAgentPrompt}
+        onDownloadSkills={openSkillsBundle}
       />
       <AgentPromptDialog
         open={agentOpen}
@@ -679,6 +711,18 @@ export function ChatView({
         canGenerate={canGenerateAgent}
         context={context}
         stackCount={stack.length}
+        chatId={chatId}
+        stackKey={stackKey}
+      />
+      <SkillsBundleDialog
+        open={skillsOpen}
+        onOpenChange={setSkillsOpen}
+        state={skills.state}
+        onGenerate={generateSkills}
+        canGenerate={canGenerateAgent}
+        context={context}
+        stackNames={stack.map((item) => item.name)}
+        signature={skillsSignature}
       />
     </div>
   )

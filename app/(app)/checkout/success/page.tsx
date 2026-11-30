@@ -11,7 +11,7 @@ import { syncSubscription } from "@/lib/billing/sync"
 import { PLANS } from "@/lib/pricing"
 import { cn } from "@/lib/utils"
 
-export const metadata: Metadata = { title: "Welcome aboard — API Finder" }
+export const metadata: Metadata = { title: "Welcome aboard" }
 
 const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background"

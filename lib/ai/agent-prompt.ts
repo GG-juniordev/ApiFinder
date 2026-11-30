@@ -1,5 +1,5 @@
 import type { ChatContext } from "@/lib/ai/context"
-import type { ChatUIMessage } from "@/lib/ai/schemas"
+import type { ChatUIMessage, EnrichedOption } from "@/lib/ai/schemas"
 import { describeContext } from "@/lib/ai/system-prompt"
 import type { StackItem } from "@/lib/ai/types"
 
@@ -17,7 +17,7 @@ function clip(text: string, max: number) {
   return text.length > max ? `${text.slice(0, max)}…` : text
 }
 
-function transcript(messages: ChatUIMessage[]) {
+export function transcript(messages: ChatUIMessage[]) {
   const lines: string[] = []
   for (const message of messages) {
     for (const part of message.parts) {
@@ -56,16 +56,53 @@ function stackSection(stack: StackItem[]) {
     .join("\n")
 }
 
+/**
+ * APIs whose official MCP servers / Agent Skills belong in the prompt: the
+ * Project Stack, or (when it's empty) every API recommended in the chat; the
+ * model then keeps only the ones for the APIs it picks.
+ */
+export function toolingCandidates(messages: ChatUIMessage[], stack: StackItem[]) {
+  if (stack.length) return stack
+  return recommendedOptions(messages).map((o) => ({
+    slug: o.slug,
+    domain: o.domain ?? null,
+    name: o.name,
+    logoUrl: o.logoUrl,
+  }))
+}
+
+/**
+ * Every API recommended in the chat, with the requirement it was offered
+ * for, deduped by catalog slug or name (the latest recommendation wins).
+ */
+export function recommendedOptions(messages: ChatUIMessage[]) {
+  const byKey = new Map<string, EnrichedOption & { requirement: string }>()
+  for (const message of messages) {
+    for (const part of message.parts) {
+      if (part.type !== "tool-recommendApis" || part.state !== "output-available") continue
+      for (const option of part.output.options) {
+        const key = option.slug ?? option.name.trim().toLowerCase()
+        byKey.delete(key)
+        byKey.set(key, { ...option, requirement: part.output.requirement })
+      }
+    }
+  }
+  return [...byKey.values()]
+}
+
 export function buildAgentPromptRequest({
   messages,
   stack,
   context,
   seedContext,
+  tooling,
 }: {
   messages: ChatUIMessage[]
   stack: StackItem[]
   context: ChatContext
   seedContext: string | null
+  /** Official MCP servers & Agent Skills (paid plans); see agent-tooling-config. */
+  tooling?: string
 }) {
   const parts = [`# Developer constraints\n${describeContext(context)}`]
 
@@ -79,6 +116,11 @@ export function buildAgentPromptRequest({
     )
   }
 
+  if (tooling) {
+    parts.push(
+      `# Agent tooling (detected)\n${stack.length ? "" : "Include only the entries for APIs you put in the stack.\n"}${tooling}`
+    )
+  }
   if (seedContext) parts.push(`# Chat started from this API\n${seedContext}`)
   parts.push(`# Conversation\n${transcript(messages)}`)
   parts.push(

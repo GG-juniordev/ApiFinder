@@ -1,18 +1,23 @@
 import Link from "next/link"
-import { Plus } from "lucide-react"
 
 import Icon from "@/components/ui/Icon"
 import { CtaLink } from "@/components/marketing/cta-link"
+import { MarketingHeader } from "@/components/marketing/marketing-header"
 import { MobileNav } from "@/components/marketing/mobile-nav"
-import { navLinks } from "@/lib/marketing/nav-links"
-import { cn } from "@/lib/utils"
+import { NavLinksList } from "@/components/marketing/nav-links-list"
 
+/**
+ * Marketing navbar. Breakpoints: the full link row needs ~1024px, so links
+ * show from `lg`; Log in / Sign up from `md`; the menu button below `lg`.
+ * Slides away while scrolling down (MarketingHeader), like the app navbar.
+ * The public catalog uses the app navbar itself (components/app/visitor-shell).
+ */
 export function Navbar() {
   return (
-    <header className="sticky top-0 z-50 border-b border-zinc-800 bg-zinc-950/70 backdrop-blur-md backdrop-saturate-150">
+    <MarketingHeader>
       <nav
         aria-label="Main"
-        className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 md:grid-cols-[1fr_auto_1fr]"
+        className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr]"
       >
         <Link
           href="/"
@@ -23,46 +28,25 @@ export function Navbar() {
             eager
             className="size-9 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-rotate-6"
           />
-          <span className="hidden font-display text-[15px] font-semibold tracking-tight whitespace-nowrap text-zinc-50 md:inline">
+          <span className="hidden font-display text-[15px] font-semibold tracking-tight whitespace-nowrap text-slate-950 sm:inline">
             API Finder
           </span>
         </Link>
 
-        {/* Desktop links */}
-        <ul className="hidden items-center gap-1 md:flex">
-          {navLinks.map((link) => (
-            <li key={link.href}>
-              <Link
-                href={link.href}
-                className={cn(
-                  "flex items-center gap-1 rounded-md px-2.5 py-2 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500 lg:px-3",
-                  link.accent
-                    ? "font-medium text-sky-400 hover:bg-sky-500/10 hover:text-sky-300"
-                    : "text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-50"
-                )}
-              >
-                {link.accent && (
-                  <Plus aria-hidden="true" className="size-3.5" />
-                )}
-                {link.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <NavLinksList />
 
         <div className="flex items-center gap-2 justify-self-end">
-          {/* Desktop actions */}
           <div className="hidden items-center gap-2 md:flex">
             <CtaLink href="/login" variant="ghost">
               Log in
             </CtaLink>
-            <CtaLink href="/signup">Sign up</CtaLink>
+            <CtaLink href="/signup">Sign up free</CtaLink>
           </div>
 
-          {/* Mobile hamburger + sheet */}
+          {/* Menu button + sheet below lg */}
           <MobileNav />
         </div>
       </nav>
-    </header>
+    </MarketingHeader>
   )
 }

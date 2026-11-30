@@ -1,186 +1,122 @@
-import { CheckCircle2, Sparkles, Zap } from "lucide-react"
+import { Check, Download, FolderArchive, KeyRound, Layers, Sparkles } from "lucide-react"
 
-import { ApiLogo } from "@/components/marketing/api-logo"
-import {
-  apiCatalog,
-  methodStyles,
-  type ApiEntry,
-} from "@/lib/marketing/api-catalog"
-import { LanguageBadges } from "@/components/marketing/languages"
+import { ApiLogo } from "@/components/app/api-logo"
+import { CATALOG_SIZE_LABEL, showcaseApi } from "@/lib/marketing/showcase"
 import { cn } from "@/lib/utils"
 
-const highlights = [
-  "10,000+ endpoints in one searchable index",
-  "Clean, auto-generated docs for every API",
-  "AI integration code in Python, Go, Rust & more",
+const HIGHLIGHTS = [
+  `${CATALOG_SIZE_LABEL} curated APIs with direct key links`,
+  "AI Solutions Architect for your language, package manager and budget",
+  "1-click Cursor & Claude Code Skills, with MCP configs",
 ]
 
-/** Mobbin-style mini listing card used in the background of the stack. */
-function MiniApiCard({
-  api,
-  className,
-}: {
-  api: ApiEntry
-  className?: string
-}) {
-  return (
-    <div
-      className={cn(
-        "w-64 rounded-xl border border-white/10 bg-zinc-900/80 p-4 shadow-2xl shadow-black/50 backdrop-blur-md",
-        className
-      )}
-    >
-      <div className="flex items-center gap-3">
-        <ApiLogo api={api} className="size-9 text-sm" />
-        <div className="min-w-0">
-          <p className="truncate font-display text-sm font-semibold text-zinc-50">
-            {api.name}
-          </p>
-          <p className="text-xs text-zinc-400">{api.category}</p>
-        </div>
-      </div>
-      <div className="mt-3 flex items-center gap-2 rounded-md border border-white/10 bg-black/30 px-2 py-1.5 font-display text-[11px]">
-        <span
-          className={cn(
-            "rounded px-1.5 py-px text-[10px] font-semibold",
-            methodStyles[api.sample.method]
-          )}
-        >
-          {api.sample.method}
-        </span>
-        <span className="truncate text-zinc-300">{api.sample.path}</span>
-      </div>
-    </div>
-  )
-}
+const STACK = [
+  { slug: "supabase", tier: "Free", why: "Auth + Postgres" },
+  { slug: "resend", tier: "Free", why: "Transactional email" },
+  { slug: "stripe", tier: "Best value", why: "Payments" },
+] as const
 
-/** Front card: request + AI-generated code. */
-function AiCard() {
-  return (
-    <div className="w-[22rem] overflow-hidden rounded-xl border border-white/10 bg-zinc-950/85 shadow-2xl ring-1 shadow-black/60 ring-white/5 backdrop-blur-xl">
-      <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-        <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-display text-[11px] font-semibold text-sky-300">
-          GET
-        </span>
-        <span className="truncate font-display text-xs text-zinc-300">
-          api.weather.dev/v1/forecast
-        </span>
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 font-display text-[10px] text-emerald-300">
-          <span className="size-1.5 rounded-full bg-emerald-400" />
-          200 OK
-        </span>
-      </div>
-
-      <div className="space-y-3 p-4">
-        <div className="ml-auto w-fit rounded-lg rounded-br-sm bg-blue-600 px-3 py-2 text-xs text-white">
-          Write a Python client for this endpoint
-        </div>
-        <div className="flex gap-2.5">
-          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-sky-300">
-            <Sparkles className="size-3.5" />
-          </span>
-          <pre className="min-w-0 flex-1 overflow-hidden rounded-md border border-white/10 bg-black/40 p-3 font-display text-[11px] leading-5 text-zinc-300">
-            <span className="text-violet-300">def</span>{" "}
-            <span className="text-blue-300">get_forecast</span>(city):
-            {"\n"}
-            {"    "}res = requests.<span className="text-blue-300">get</span>(
-            {"\n"}
-            {"        "}
-            <span className="text-sky-300">URL</span>, params={"{"}
-            <span className="text-sky-300">&quot;city&quot;</span>: city{"}"})
-            {"\n"}
-            {"    "}
-            <span className="text-violet-300">return</span> res.
-            <span className="text-blue-300">json</span>()
-            <span className="ml-0.5 inline-block h-3 w-1.5 translate-y-0.5 bg-sky-400 motion-safe:animate-caret-blink" />
-          </pre>
-        </div>
-        <LanguageBadges limit={4} active="Python" />
-      </div>
-    </div>
-  )
-}
+const TREE = [
+  { path: ".claude/skills/", note: "3 skills" },
+  { path: ".cursor/rules/", note: "3 rules" },
+  { path: ".mcp.json", note: "Stripe, Supabase" },
+  { path: ".env.example", note: "4 keys" },
+] as const
 
 /**
- * Decorative brand panel for the auth pages: a composed product visual
- * (layered API cards, AI preview, floating stats) over a blueprint grid,
- * followed by the headline and key benefits.
+ * Right-hand panel on /login and /signup: a still of the product's core
+ * outcome (a Project Stack exported as an Agent Skills .zip) and three
+ * plain reasons to sign up. Light slate/azure, decorative visuals hidden
+ * from assistive tech; the highlights are real text.
  */
 export function AuthShowcase() {
-  const stripe = apiCatalog.find((api) => api.name === "Stripe")!
-  const supabase = apiCatalog.find((api) => api.name === "Supabase")!
-
   return (
-    <div className="relative isolate flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 p-10 xl:p-14">
-      {/* Backdrop: subtle blueprint grid */}
+    <div className="relative isolate flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-slate-50 p-10 xl:p-14">
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.05)_1px,transparent_1px)] mask-[radial-gradient(ellipse_75%_65%_at_50%_40%,black_30%,transparent_100%)] bg-size-[40px_40px]"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(203_213_225/0.45)_1px,transparent_1px),linear-gradient(to_bottom,rgb(203_213_225/0.45)_1px,transparent_1px)] mask-[radial-gradient(ellipse_75%_60%_at_60%_35%,black,transparent)] bg-size-[40px_40px]"
       />
+      <div aria-hidden="true" className="absolute top-1/4 left-1/2 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-sky-300/35 blur-3xl" />
 
-      {/* Top: status pill */}
-      <p className="inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pr-3 pl-1 text-xs text-zinc-300 backdrop-blur">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-2 py-0.5 font-display font-medium text-sky-300">
-          <span className="size-1.5 rounded-full bg-sky-400" />
-          Live
-        </span>
-        New APIs indexed every day
-      </p>
-
-      {/* Middle: layered product visual */}
-      <div
-        aria-hidden="true"
-        className="relative flex min-h-80 flex-1 items-center justify-center py-6 xl:min-h-96 xl:py-8"
-      >
-        <div className="relative">
-          <MiniApiCard
-            api={stripe}
-            className="absolute -top-16 -left-28 hidden -rotate-6 opacity-80 xl:[@media(min-height:52rem)]:block"
-          />
-          <MiniApiCard
-            api={supabase}
-            className="absolute -right-24 -bottom-14 hidden rotate-[5deg] opacity-80 xl:[@media(min-height:52rem)]:block"
-          />
-
-          <div className="relative motion-safe:animate-in motion-safe:duration-700 motion-safe:zoom-in-95 motion-safe:fade-in">
-            <AiCard />
+      {/* Product still */}
+      <div aria-hidden="true" className="flex flex-1 items-center justify-center py-6">
+        <div className="relative w-full max-w-md">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_24px_60px_-30px_rgb(15_23_42/0.35)]">
+            <div className="flex items-center justify-between">
+              <p className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900">
+                <Layers className="size-3.5 text-sky-500" />
+                Project Stack
+              </p>
+              <span className="flex items-center gap-1 text-[11px] text-slate-500">
+                <Sparkles className="size-3 text-sky-500" />
+                AI Architect
+              </span>
+            </div>
+            <ul className="mt-3 space-y-2">
+              {STACK.map((pick) => {
+                const api = showcaseApi(pick.slug)
+                return (
+                  <li
+                    key={pick.slug}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-lg border px-2.5 py-2",
+                      pick.tier === "Best value" ? "border-sky-300 bg-sky-50/50" : "border-slate-200/80"
+                    )}
+                  >
+                    <ApiLogo name={api.name} logoUrl={api.logoUrl} className="size-7" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold text-slate-900">{api.name}</span>
+                      <span className="block truncate text-[11px] text-slate-500">{pick.why}</span>
+                    </span>
+                    <span
+                      className={cn(
+                        "text-[11px] font-semibold",
+                        pick.tier === "Free" ? "text-emerald-700" : "text-sky-700"
+                      )}
+                    >
+                      {pick.tier}
+                    </span>
+                    <span className="inline-flex h-6 items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 text-[10px] font-medium text-slate-600">
+                      <KeyRound className="size-2.5" />
+                      Get Key
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="mt-3 flex h-9 items-center justify-center gap-2 rounded-lg bg-sky-500 text-xs font-semibold text-slate-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]">
+              <Download className="size-3.5" />
+              Download Agent Skills (.zip)
+            </div>
           </div>
 
-          {/* Floating stat chips */}
-          <div className="absolute -top-8 -right-16 flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-900/80 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md motion-safe:animate-float">
-            <Zap className="size-3.5 text-sky-400" />
-            <span className="text-[11px] text-zinc-400">Median latency</span>
-            <span className="font-display text-sm font-semibold text-zinc-50">
-              84ms
-            </span>
-          </div>
-          <div className="absolute -bottom-6 -left-12 flex items-center gap-2.5 rounded-xl border border-white/10 bg-zinc-900/80 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md">
-            <span className="flex size-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
-              <CheckCircle2 className="size-3.5" />
-            </span>
-            <span className="text-xs font-medium text-zinc-100">
-              Integration ready
-            </span>
+          <div className="relative -mt-3 ml-auto w-[86%] translate-x-4 rounded-xl bg-zinc-950 px-4 py-3 font-display text-[11px] leading-[1.8] shadow-[0_24px_50px_-24px_rgb(15_23_42/0.6)] ring-1 ring-black/5">
+            <p className="flex items-center gap-1.5 text-zinc-300">
+              <FolderArchive className="size-3 text-violet-400" />
+              apifinder-stack-skills.zip
+            </p>
+            {TREE.map((row, i) => (
+              <p key={row.path} className="flex gap-2 whitespace-nowrap">
+                <span className="text-zinc-600">{i === TREE.length - 1 ? "└─" : "├─"}</span>
+                <span className="text-sky-300">{row.path}</span>
+                <span className="truncate text-zinc-500">{row.note}</span>
+              </p>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Bottom: message */}
+      {/* Copy */}
       <div className="max-w-md">
-        <p className="font-display text-3xl leading-tight font-semibold tracking-tight text-white xl:text-4xl">
-          Discover and integrate APIs,{" "}
-          <span className="text-sky-400">at the speed of thought.</span>
+        <p className="font-display text-2xl leading-[1.2] font-semibold tracking-[-0.03em] text-balance text-slate-950 xl:text-[1.75rem]">
+          Pick your APIs. Hand your coding agent the skills to use them.
         </p>
-        <ul className="mt-6 space-y-2.5">
-          {highlights.map((item) => (
-            <li
-              key={item}
-              className="flex items-center gap-2.5 text-sm text-zinc-300"
-            >
-              <CheckCircle2
-                aria-hidden="true"
-                className="size-4 shrink-0 text-sky-400"
-              />
+        <ul className="mt-6 space-y-3">
+          {HIGHLIGHTS.map((item) => (
+            <li key={item} className="flex items-start gap-3 text-sm text-slate-700">
+              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-sky-700">
+                <Check aria-hidden="true" className="size-3" />
+              </span>
               {item}
             </li>
           ))}

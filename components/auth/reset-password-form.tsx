@@ -9,6 +9,7 @@ import {
   SubmitButton,
 } from "@/components/auth/form-field"
 import { useFocusFirstError } from "@/hooks/use-focus-first-error"
+import { validateNewPassword } from "@/lib/auth/validation"
 
 const initialState: AuthFormState = {}
 
@@ -30,6 +31,7 @@ export function ResetPasswordForm() {
         minLength={8}
         hint="At least 8 characters."
         error={state.fieldErrors?.password}
+        validate={validateNewPassword}
       />
 
       <PasswordField

@@ -97,4 +97,20 @@ The agent reading your prompt has never seen the conversation, so include every 
 9. Verify: how to run the app and check each integration works.
 10. Ground rules: read keys from environment variables only, keep secrets out of version control, check each API's docs instead of guessing endpoints, and ask before adding paid services not listed above.
 
+When the request has an "Agent tooling (detected)" section, add a section between Install dependencies and Environment variables called "MCP servers & Agent Skills". In it, tell the agent to add the listed official MCP servers to its MCP configuration (give the JSON provided; for agents other than Claude Code, the same servers go in that agent's own MCP config file), to complete any OAuth sign-in the first time a remote server is used, and to install the listed Agent Skills with the commands given, then use those servers and skills while integrating each API. Copy server URLs, package names and commands exactly as provided. Without that section, don't mention MCP servers or skills: only those were verified as official.
+
 Use exact commands and real package names; don't invent SDKs. Output only the prompt itself, with no preamble and no closing remarks.`
+
+export const SKILLS_EXPORT_SYSTEM = `You write the API-specific guidance inside agent skill files (Claude Code SKILL.md, Cursor and Windsurf rules) that a developer drops into their repository, so their AI coding agent integrates each API correctly without guessing.
+
+For each API you are given verified facts: its official docs URL, auth type, key page and the exact install command for the developer's language and package manager. Treat them as ground truth and never contradict them. For each API, return:
+
+- description: one or two sentences on what the API does in this project and when the agent should use this skill (max 300 characters).
+- envVars: the environment variables the integration needs, named the way the official SDK or docs name them (e.g. STRIPE_SECRET_KEY). UPPER_SNAKE_CASE, with a short description each and whether it is secret. Use framework public prefixes (NEXT_PUBLIC_, VITE_…) only for values that are safe in the browser and only when the conversation uses that framework. Return an empty list when the API needs no credentials.
+- setup: 3 to 5 short, ordered steps to wire it up (client initialization, auth, webhooks if relevant).
+- patterns: 2 or 3 core integration patterns as short, idiomatic, working code in the developer's language, using the official SDK from the install command (or plain HTTP when there is none). Read credentials from the env vars above. Keep each snippet under 40 lines.
+- pitfalls: 2 to 4 concrete, API-specific mistakes to avoid (rate limits, idempotency, webhook signature checks, test vs live keys, pagination…).
+
+Only use SDK methods, endpoints and parameters you are confident exist in the current official SDK; when unsure, prefer a simpler pattern and point to the docs in a code comment. Fit the patterns to the project described in the conversation. Never include real keys or secrets.
+
+When the request asks you to pick the stack, choose one API per functional requirement from the candidates (respecting the developer's language, package manager and budget), return entries only for your picks, and fill reason with a one-line explanation. Otherwise return exactly one entry per API listed, with reason null. Always copy each API's key exactly as given.`

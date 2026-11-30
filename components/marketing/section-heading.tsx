@@ -27,12 +27,12 @@ export function SectionHeading({
     >
       <h2
         id={titleId}
-        className="text-3xl font-semibold tracking-[-0.025em] text-balance text-zinc-50 sm:text-[2.5rem] sm:leading-[1.1]"
+        className="font-display text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.035em] text-balance text-slate-950 sm:text-[2.375rem] sm:leading-[1.1]"
       >
         {title}
       </h2>
       {description && (
-        <p className="mt-4 text-base leading-relaxed text-pretty text-zinc-400 sm:text-lg">
+        <p className="mt-4 text-base leading-relaxed text-pretty text-slate-600 sm:text-lg">
           {description}
         </p>
       )}

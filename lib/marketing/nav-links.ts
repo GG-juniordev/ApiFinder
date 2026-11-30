@@ -6,8 +6,10 @@ export type NavLink = {
 }
 
 export const navLinks: NavLink[] = [
+  { label: "Explore", href: "/explore" },
+  // Protected: visitors are sent through /login?next=/ai.
+  { label: "AI Architect", href: "/ai" },
   { label: "Features", href: "/#features" },
-  { label: "How it works", href: "/#how-it-works" },
   { label: "Pricing", href: "/pricing" },
   // Protected: visitors are sent through /login?next=/submit.
   { label: "Submit API", href: "/submit", accent: true },

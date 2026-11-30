@@ -10,22 +10,58 @@ import { SaveButton } from "@/components/api-detail/save-button"
 import { SimilarApis } from "@/components/api-detail/similar-apis"
 import { ApiLogo } from "@/components/app/api-logo"
 import { PricingBadge } from "@/components/explore/api-card"
+import { JsonLd } from "@/components/seo/json-ld"
 import { DEFAULT_FILTERS, exploreHref } from "@/lib/apis/filters"
 import {
   getApiBySlug,
   getSavedApiIds,
   getSimilarApis,
 } from "@/lib/apis/queries"
+import type { ApiDetails } from "@/lib/apis/types"
+import { absoluteUrl, shareMetadata, SITE_NAME } from "@/lib/site"
 
 type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const api = await getApiBySlug(slug)
-  if (!api) return { title: "API not found — API Finder" }
+  if (!api) return { title: "API not found", robots: { index: false } }
+  const title = `${api.name} API: Docs, SDKs & API Key`
+  const description = `${api.tagline.replace(/[.\s]+$/, "")}. Compare ${api.name} pricing, SDKs for ${api.languages.slice(0, 4).join(", ") || "every language"}, install commands and the direct link to get your ${api.name} API key.`
+  const path = `/api/${api.slug}`
+  return { title, description, ...shareMetadata({ path, title, description }) }
+}
+
+/** WebAPI + breadcrumb structured data for one catalog entry. */
+function apiStructuredData(api: ApiDetails) {
+  const url = absoluteUrl(`/api/${api.slug}`)
   return {
-    title: `${api.name} API — API Finder`,
-    description: api.tagline,
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebAPI",
+        "@id": `${url}#api`,
+        name: `${api.name} API`,
+        description: api.description || api.tagline,
+        url,
+        documentation: api.docsUrl,
+        ...(api.logoUrl ? { image: absoluteUrl(api.logoUrl) } : {}),
+        provider: {
+          "@type": "Organization",
+          name: api.name,
+          ...(api.websiteUrl ? { url: api.websiteUrl } : {}),
+        },
+        ...(api.languages.length ? { keywords: api.languages.join(", ") } : {}),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: SITE_NAME, item: absoluteUrl("/") },
+          { "@type": "ListItem", position: 2, name: "Explore APIs", item: absoluteUrl("/explore") },
+          { "@type": "ListItem", position: 3, name: `${api.name} API`, item: url },
+        ],
+      },
+    ],
   }
 }
 
@@ -42,6 +78,7 @@ export default async function ApiDetailPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
+      <JsonLd data={apiStructuredData(api)} />
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="pt-6">
         <ol className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">

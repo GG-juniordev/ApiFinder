@@ -94,4 +94,6 @@ export type ExploreFilters = {
   pricing: Pricing | null
   /** Only show APIs the current user saved. */
   saved: boolean
+  /** Free-text search over name and tagline (sanitized, see filters.ts). */
+  q: string | null
 }

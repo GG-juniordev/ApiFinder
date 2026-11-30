@@ -6,7 +6,10 @@ import { SignupForm } from "@/components/auth/signup-form"
 import { safeRedirectPath } from "@/lib/auth/routes"
 
 export const metadata: Metadata = {
-  title: "Sign up — API Finder",
+  title: "Sign up free",
+  description:
+    "Create a free API Finder account: browse curated APIs with direct key links, get AI stack recommendations and export Agent Skills for Cursor and Claude Code.",
+  alternates: { canonical: "/signup" },
 }
 
 export default async function SignUpPage({
@@ -22,11 +25,10 @@ export default async function SignUpPage({
     <>
       <header className="space-y-2">
         <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-          Create your account
+          Create your API Finder account
         </h1>
         <p className="text-sm text-muted-foreground">
-          Start free. Discover APIs and generate integration code in any
-          language.
+          Free forever tier. No credit card required.
         </p>
       </header>
 
@@ -40,7 +42,7 @@ export default async function SignUpPage({
         Already have an account?{" "}
         <Link
           href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-          className="font-medium text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
+          className="rounded-sm font-medium text-sky-700 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-500"
         >
           Log in
         </Link>

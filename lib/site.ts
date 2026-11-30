@@ -1,0 +1,80 @@
+import { CATALOG_SIZE_LABEL } from "@/lib/marketing/showcase"
+
+/**
+ * Site identity for metadata, canonical URLs, the sitemap and structured
+ * data. `NEXT_PUBLIC_SITE_URL` wins (also used by Stripe redirects); the
+ * production domain is the fallback so canonical URLs are never localhost
+ * in a build that forgot the env var.
+ */
+
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://apifinder.dev").replace(
+  /\/+$/,
+  ""
+)
+
+export const SITE_NAME = "API Finder"
+
+/** Default <title> for the home page (subpages use "%s | API Finder"). */
+export const SITE_TITLE = "API Finder — Find the Best APIs & Build Your Stack with AI"
+
+export const SITE_DESCRIPTION = `API Finder is the developer API directory: compare ${CATALOG_SIZE_LABEL} curated APIs, jump straight to direct API key links, and export AI coding agent skills & MCPs for Cursor and Claude Code.`
+
+export const SITE_KEYWORDS = [
+  "api finder",
+  "find APIs for developers",
+  "developer API directory",
+  "AI API discovery",
+  "API directory",
+  "API key links",
+  "MCP servers",
+  "Claude Code skills",
+  "Cursor rules",
+  "AI coding agent",
+]
+
+/** Absolute URL for a site path ("/explore" → "https://apifinder.dev/explore"). */
+export function absoluteUrl(path = "/") {
+  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`
+}
+
+const SHARE_IMAGE_ALT = "API Finder: find the right APIs and build your stack with AI"
+
+/**
+ * Canonical + complete Open Graph / Twitter tags for a page. Next.js
+ * replaces (doesn't merge) a parent's `openGraph` / `twitter` objects when a
+ * page sets its own, so every page that sets a URL must carry the whole set,
+ * share images included (app/opengraph-image.tsx, app/twitter-image.tsx).
+ *
+ * `title` is the page title without the " | API Finder" suffix (added here
+ * for social cards; the <title> template adds it for the document).
+ */
+export function shareMetadata({
+  path,
+  title,
+  description,
+}: {
+  path: string
+  title?: string
+  description?: string
+}) {
+  const shareTitle = title ? `${title} | ${SITE_NAME}` : SITE_TITLE
+  const shareDescription = description ?? SITE_DESCRIPTION
+  return {
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website" as const,
+      siteName: SITE_NAME,
+      locale: "en_US",
+      url: path,
+      title: shareTitle,
+      description: shareDescription,
+      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: SHARE_IMAGE_ALT }],
+    },
+    twitter: {
+      card: "summary_large_image" as const,
+      title: shareTitle,
+      description: shareDescription,
+      images: [{ url: "/twitter-image", alt: SHARE_IMAGE_ALT }],
+    },
+  }
+}

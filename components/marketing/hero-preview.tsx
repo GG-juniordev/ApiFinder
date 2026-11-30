@@ -1,19 +1,24 @@
 "use client"
 
-import { useRef, useState } from "react"
-import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { Check, Copy, Search } from "lucide-react"
+import { useEffect, useRef, useState, type RefObject } from "react"
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
+import {
+  Check,
+  Download,
+  FolderArchive,
+  KeyRound,
+  Layers,
+  Loader2,
+  RotateCcw,
+  Search,
+  Sparkles,
+} from "lucide-react"
 
 import { ApiLogo } from "@/components/app/api-logo"
 import { BrowserFrame } from "@/components/marketing/browser-frame"
 import { MiniApiCard } from "@/components/marketing/mini-api-card"
 import { EASE_OUT } from "@/components/marketing/reveal"
-import { AI_MODEL_LABELS } from "@/lib/pricing"
-import {
-  CATALOG_SIZE_LABEL,
-  SHOWCASE_APIS,
-  showcaseApi,
-} from "@/lib/marketing/showcase"
+import { CATALOG_SIZE_LABEL, SHOWCASE_APIS, showcaseApi } from "@/lib/marketing/showcase"
 import { cn } from "@/lib/utils"
 
 const FILTERS = [
@@ -35,190 +40,365 @@ function filtered(filter: FilterId) {
   return list.slice(0, GRID_SIZE)
 }
 
-const AGENT_PROMPT = [
-  "You are setting up a TypeScript SaaS (pnpm).",
-  "Install: pnpm add @supabase/supabase-js stripe resend",
-  "1. Supabase: auth + Postgres. Env: SUPABASE_URL, SUPABASE_ANON_KEY",
-  "2. Stripe: Checkout + webhooks. Env: STRIPE_SECRET_KEY",
-  "3. Resend: transactional email. Env: RESEND_API_KEY",
-].join("\n")
+/* -------------------------------------------------------------------------- */
+/* Timeline                                                                    */
+/* -------------------------------------------------------------------------- */
+
+const STACK = [
+  { slug: "supabase", tier: "Free", why: "Auth + Postgres" },
+  { slug: "resend", tier: "Free", why: "Transactional email" },
+  { slug: "stripe", tier: "Best value", why: "Payments" },
+] as const
+
+const PROMPT = "SaaS with auth, email and payments. TypeScript, pnpm, Strictly Free."
+
+const TREE = [
+  { path: ".claude/skills/", note: "supabase · resend · stripe" },
+  { path: ".cursor/rules/", note: "3 rules" },
+  { path: ".mcp.json", note: "2 MCP servers" },
+  { path: ".env.example", note: "4 keys" },
+] as const
 
 /**
- * Interactive mini version of the app: an Explore grid with working
- * filters, and the AI Architect's answer beside it. Motion only answers
- * clicks (filtering, copying).
+ * 0 idle · 1 prompt typed · 2 thinking · 3..5 picks land (and light up their
+ * cards in the grid) · 6 building the .zip · 7 done
+ */
+type Stage = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
+const TIMELINE: [Stage, number][] = [
+  [1, 250],
+  [2, 1300],
+  [3, 2000],
+  [4, 2450],
+  [5, 2900],
+  [6, 3700],
+  [7, 5200],
+]
+const BUILD_MS = 5200 - 3700
+
+/** Plays once when the preview is mostly in view; `replay` restarts it. */
+function useStackTimeline(root: RefObject<HTMLElement | null>) {
+  const reduceMotion = useReducedMotion()
+  const inView = useInView(root, { once: true, amount: 0.45 })
+  const [stage, setStage] = useState<Stage>(0)
+  const [run, setRun] = useState(0)
+
+  useEffect(() => {
+    if (!inView) return
+    const timers = reduceMotion
+      ? [setTimeout(() => setStage(7), 0)]
+      : [
+          setTimeout(() => setStage(0), 0),
+          ...TIMELINE.map(([next, at]) => setTimeout(() => setStage(next), at)),
+        ]
+    return () => timers.forEach(clearTimeout)
+  }, [inView, reduceMotion, run])
+
+  return { stage, replay: () => setRun((n) => n + 1) }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Preview                                                                     */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A miniature of the real product. The Explore grid's filters work; the AI
+ * Architect drawer plays the core flow once (prompt → picks → Agent Skills
+ * .zip), and each pick lights up its card in the grid so both halves read
+ * as one product.
  */
 export function HeroPreview() {
   const reduceMotion = useReducedMotion()
+  const root = useRef<HTMLDivElement>(null)
+  const { stage, replay } = useStackTimeline(root)
   const [filter, setFilter] = useState<FilterId>("all")
   const apis = filtered(filter)
+  const picks = Math.max(0, Math.min(3, stage - 2))
+  const inStack = new Set<string>(STACK.slice(0, picks).map((p) => p.slug))
 
   return (
-    <BrowserFrame url="apifinder.dev/explore">
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
-        {/* Explore */}
-        <div className="p-3 sm:p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-zinc-800 px-3 text-xs text-zinc-500 sm:max-w-xs">
-              <Search aria-hidden="true" className="size-3.5" />
-              Search {CATALOG_SIZE_LABEL} APIs
-              <kbd className="ml-auto text-[11px] text-zinc-600">⌘K</kbd>
+    <div ref={root}>
+      <BrowserFrame url="apifinder.dev/explore">
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_330px]">
+          {/* Explore */}
+          <div className="p-3 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-slate-200/80 bg-white px-3 text-xs text-slate-500 sm:max-w-xs">
+                <Search aria-hidden="true" className="size-3.5" />
+                Search {CATALOG_SIZE_LABEL} APIs
+                <kbd className="ml-auto rounded border border-slate-200 px-1 font-display text-[10px] text-slate-400">
+                  ⌘K
+                </kbd>
+              </div>
+              <div role="group" aria-label="Filter preview by pricing" className="flex gap-1">
+                {FILTERS.map(({ id, label }) => {
+                  const active = filter === id
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setFilter(id)}
+                      className={cn(
+                        "relative h-8 rounded-md px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
+                        active ? "text-slate-950" : "text-slate-500 hover:text-slate-900"
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="hero-filter"
+                          transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                          className="absolute inset-0 rounded-md bg-slate-100 ring-1 ring-slate-200/80"
+                        />
+                      )}
+                      <span className="relative">{label}</span>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-            <div
-              role="group"
-              aria-label="Filter preview by pricing"
-              className="flex gap-1"
-            >
-              {FILTERS.map(({ id, label }) => {
-                const active = filter === id
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setFilter(id)}
-                    className={cn(
-                      "relative h-8 rounded-md px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
-                      active
-                        ? "text-zinc-50"
-                        : "text-zinc-500 hover:text-zinc-200"
-                    )}
+
+            <ul className="mt-4 grid min-h-[300px] grid-cols-2 content-start gap-3 sm:mt-5 sm:grid-cols-3 sm:gap-4">
+              <AnimatePresence mode="popLayout" initial={false}>
+                {apis.map((api, i) => (
+                  <motion.li
+                    key={api.slug}
+                    layout={!reduceMotion}
+                    initial={reduceMotion ? false : { opacity: 0, scale: 0.97 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, scale: 0.97 }}
+                    transition={{ duration: 0.25, ease: EASE_OUT }}
+                    className={cn(i >= 4 && "max-sm:hidden")}
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="hero-filter"
-                        transition={{
-                          type: "spring",
-                          stiffness: 500,
-                          damping: 40,
-                        }}
-                        className="absolute inset-0 rounded-md bg-zinc-800"
-                      />
-                    )}
-                    <span className="relative">{label}</span>
-                  </button>
-                )
-              })}
-            </div>
+                    <MiniApiCard api={api} priority={i < 3} keyBadge selected={inStack.has(api.slug)} />
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </ul>
           </div>
 
-          <ul className="mt-4 grid grid-cols-2 gap-3 sm:mt-5 sm:grid-cols-3 sm:gap-4">
-            <AnimatePresence mode="popLayout" initial={false}>
-              {apis.map((api, i) => (
-                <motion.li
-                  key={api.slug}
-                  layout={!reduceMotion}
-                  initial={reduceMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={reduceMotion ? undefined : { opacity: 0 }}
-                  transition={{ duration: 0.25, ease: EASE_OUT }}
-                  className={cn(i >= 4 && "max-sm:hidden")}
-                >
-                  <MiniApiCard api={api} priority={i < 3} />
-                </motion.li>
-              ))}
-            </AnimatePresence>
-          </ul>
+          {/* AI Architect drawer */}
+          <div className="border-t border-slate-200/80 bg-slate-50/60 p-3 sm:p-5 lg:border-t-0 lg:border-l">
+            <ArchitectDrawer stage={stage} picks={picks} onReplay={replay} />
+          </div>
         </div>
-
-        {/* AI Architect */}
-        <div className="border-t border-zinc-800 p-3 sm:p-5 lg:border-t-0 lg:border-l">
-          <ArchitectPanel />
-        </div>
-      </div>
-    </BrowserFrame>
+      </BrowserFrame>
+    </div>
   )
 }
 
-const RECS = [
-  { slug: "supabase", name: "Supabase", tier: "Free", source: "our catalog" },
-  { slug: null, name: "Loops", tier: "Free", source: "the web" },
-  { slug: "stripe", name: "Stripe", tier: "Best value", source: "our catalog" },
-] as const
+/* -------------------------------------------------------------------------- */
+/* AI Architect drawer                                                         */
+/* -------------------------------------------------------------------------- */
 
-function ArchitectPanel() {
-  const [copied, setCopied] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+const WORDS = PROMPT.split(" ")
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(AGENT_PROMPT)
-      setCopied(true)
-      clearTimeout(timer.current)
-      timer.current = setTimeout(() => setCopied(false), 1800)
-    } catch {
-      /* clipboard blocked: nothing to do in a preview */
-    }
-  }
+function ArchitectDrawer({
+  stage,
+  picks,
+  onReplay,
+}: {
+  stage: Stage
+  picks: number
+  onReplay: () => void
+}) {
+  const reduceMotion = useReducedMotion()
+  const thinking = stage === 2
+  const building = stage === 6
+  const done = stage === 7
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-[430px] flex-col">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-medium text-zinc-100">AI Architect</p>
-        <span className="text-[11px] text-zinc-500">
-          Claude {AI_MODEL_LABELS.paid}
+        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900">
+          <Sparkles
+            aria-hidden="true"
+            className={cn("size-3.5 text-sky-500", thinking && "motion-safe:animate-pulse")}
+          />
+          AI Architect
+        </p>
+        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-white px-2 py-0.5 text-[11px] text-slate-600 tabular-nums">
+          <Layers aria-hidden="true" className="size-3 text-sky-500" />
+          Stack ·{" "}
+          <motion.span
+            key={picks}
+            initial={reduceMotion || picks === 0 ? false : { y: -6, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 500, damping: 26 }}
+            className="inline-block"
+          >
+            {picks}
+          </motion.span>
         </span>
       </div>
 
-      <p className="mt-4 ml-auto w-fit max-w-[90%] rounded-lg bg-zinc-800 px-3 py-2 text-xs text-zinc-200">
-        SaaS with auth, payments and email. TypeScript, pnpm.
+      {/* The prompt, typed in word by word; the full text reserves its space. */}
+      <p className="mt-4 ml-auto w-fit max-w-[92%] rounded-lg rounded-br-sm bg-slate-900 px-3 py-2 text-xs text-slate-100">
+        {WORDS.map((word, i) => (
+          <motion.span
+            key={i}
+            initial={false}
+            animate={{ opacity: stage >= 1 ? 1 : 0 }}
+            transition={{ duration: 0.12, delay: stage >= 1 && !reduceMotion ? i * 0.07 : 0 }}
+          >
+            {word}
+            {i < WORDS.length - 1 ? " " : ""}
+          </motion.span>
+        ))}
       </p>
 
-      <ul className="mt-4 divide-y divide-zinc-800 rounded-lg border border-zinc-800">
-        {RECS.map((rec) => {
-          const api = rec.slug ? showcaseApi(rec.slug) : null
+      <ul className="mt-3 space-y-2" aria-label="Recommended stack">
+        {STACK.map((pick, i) => {
+          const api = showcaseApi(pick.slug)
+          const shown = i < picks
+          const pending = !shown && stage >= 2 && stage < 6
           return (
-            <li
-              key={rec.name}
-              className="flex items-center gap-2.5 px-2.5 py-2"
-            >
-              <ApiLogo
-                name={rec.name}
-                logoUrl={api?.logoUrl ?? null}
-                className="size-7"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-medium text-zinc-100">
-                  {rec.name}
-                </span>
-                <span className="block text-[11px] text-zinc-500">
-                  From {rec.source}
-                </span>
-              </span>
-              <span
+            <li key={pick.slug} className="relative h-12">
+              {/* Thinking: a shimmer holds each slot until its pick lands. */}
+              <div
                 className={cn(
-                  "text-[11px] font-medium",
-                  rec.tier === "Free" ? "text-emerald-400" : "text-amber-300"
+                  "absolute inset-0 overflow-hidden rounded-lg bg-slate-100 transition-opacity duration-200",
+                  pending ? "opacity-100" : "opacity-0"
                 )}
               >
-                {rec.tier}
-              </span>
+                <div className="absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/90 to-transparent motion-safe:animate-shimmer" />
+              </div>
+              <div
+                className={cn(
+                  "absolute inset-0 flex items-center gap-2.5 rounded-lg border bg-white px-2.5 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  shown ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0",
+                  pick.tier === "Best value" ? "border-sky-300" : "border-slate-200/80"
+                )}
+              >
+                <ApiLogo name={api.name} logoUrl={api.logoUrl} className="size-7" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold text-slate-900">{api.name}</span>
+                  <span className="block truncate text-[11px] text-slate-500">{pick.why}</span>
+                </span>
+                <span className="flex shrink-0 flex-col items-end gap-0.5">
+                  <span
+                    className={cn(
+                      "text-[11px] font-semibold",
+                      pick.tier === "Free" ? "text-emerald-700" : "text-sky-700"
+                    )}
+                  >
+                    {pick.tier}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 text-[10px] text-slate-500">
+                    <KeyRound aria-hidden="true" className="size-2.5" />
+                    Get Key
+                  </span>
+                </span>
+              </div>
             </li>
           )
         })}
       </ul>
 
+      {/* Export */}
       <div className="mt-auto pt-4">
+        <div
+          className={cn(
+            "relative flex h-9 w-full items-center justify-center gap-2 overflow-hidden rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow,opacity] duration-300",
+            done
+              ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+              : "bg-sky-500 text-slate-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]",
+            stage < 5 && "opacity-55"
+          )}
+        >
+          {/* Build progress, filling the button while the .zip is written. */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "absolute inset-y-0 left-0 w-full origin-left bg-white/30 ease-linear",
+              building ? "scale-x-100 transition-transform" : "scale-x-0"
+            )}
+            style={building ? { transitionDuration: `${BUILD_MS - 150}ms` } : undefined}
+          />
+          <span className="relative flex items-center gap-2">
+            {building ? (
+              <>
+                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                Building skills for 3 APIs…
+              </>
+            ) : done ? (
+              <>
+                <Check aria-hidden="true" className="size-3.5" />
+                apifinder-stack-skills.zip
+              </>
+            ) : (
+              <>
+                <Download aria-hidden="true" className="size-3.5" />
+                Download Agent Skills (.zip)
+              </>
+            )}
+          </span>
+        </div>
+
+        <div className="mt-2.5 h-[132px] overflow-hidden rounded-lg bg-zinc-950 px-3 py-2.5 font-display text-[11px] leading-[1.75] ring-1 ring-black/5">
+          <AnimatePresence mode="wait" initial={false}>
+            {done ? (
+              <motion.ul
+                key="tree"
+                initial="hidden"
+                animate="show"
+                variants={{ show: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } } }}
+              >
+                <motion.li
+                  variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}
+                  className="flex items-center gap-1.5 text-zinc-300"
+                >
+                  <FolderArchive aria-hidden="true" className="size-3 text-violet-400" />
+                  apifinder-stack-skills.zip
+                </motion.li>
+                {TREE.map((row, i) => (
+                  <motion.li
+                    key={row.path}
+                    variants={{
+                      hidden: { opacity: 0, x: -6 },
+                      show: { opacity: 1, x: 0, transition: { duration: 0.28, ease: EASE_OUT } },
+                    }}
+                    className="flex items-baseline gap-2 whitespace-nowrap"
+                  >
+                    <span className="text-zinc-600">{i === TREE.length - 1 ? "└─" : "├─"}</span>
+                    <span className="text-sky-300">{row.path}</span>
+                    <span className="truncate text-zinc-500">{row.note}</span>
+                  </motion.li>
+                ))}
+              </motion.ul>
+            ) : (
+              <motion.div
+                key={building ? "building" : "waiting"}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="flex h-full items-center justify-center gap-2 text-zinc-500"
+              >
+                {building ? (
+                  <>
+                    <span className="size-1.5 rounded-full bg-sky-400 motion-safe:animate-pulse" />
+                    Writing SKILL.md, rules and MCP config…
+                  </>
+                ) : (
+                  "Skills, rules and MCP config"
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
         <button
           type="button"
-          onClick={copy}
-          className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-zinc-50 text-xs font-semibold text-zinc-950 transition-colors outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+          onClick={onReplay}
+          disabled={!done}
+          className="mt-2 ml-auto flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-slate-500 transition-colors outline-none hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-sky-500 disabled:invisible"
         >
-          {copied ? (
-            <>
-              <Check aria-hidden="true" className="size-3.5" />
-              Copied
-            </>
-          ) : (
-            <>
-              <Copy aria-hidden="true" className="size-3.5" />
-              Copy agent prompt
-            </>
-          )}
+          <RotateCcw aria-hidden="true" className="size-3" />
+          Replay
         </button>
       </div>
       <span className="sr-only" aria-live="polite">
-        {copied ? "Agent prompt copied" : ""}
+        {done ? "Agent Skills bundle ready: apifinder-stack-skills.zip" : ""}
       </span>
     </div>
   )

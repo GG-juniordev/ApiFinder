@@ -1,0 +1,3051 @@
+{
+  "generatedAt": "2026-11-29T18:39:26.754Z",
+  "apis": {
+    "airtable": {
+      "domain": "airtable.com",
+      "mcp": [
+        {
+          "id": "com.airtable/mcp",
+          "title": null,
+          "description": "Official Airtable MCP server — database and operations layer for agents.",
+          "version": "0.1.0",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.airtable.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": [
+        {
+          "repo": "Airtable/skills",
+          "url": "https://github.com/Airtable/skills",
+          "stars": 55,
+          "skills": [
+            {
+              "name": "agent-activity-log",
+              "description": "Scaffold and operate an opt-in `Agent activity log` table that records what the agent did, decided, and got blocked on across a long-running or multi-session Airtable workflow. Use whenever a workflow skill (product-ops, sales-ops, marketin"
+            },
+            {
+              "name": "airtable-cli",
+              "description": "Lists bases, reads and writes records, manages tables and fields, filters and searches data in Airtable via the `airtable-mcp` CLI. Use when the task involves Airtable data or the user mentions airtable-mcp, bases, tables, records, or field"
+            },
+            {
+              "name": "airtable-filters",
+              "description": "Builds Airtable filters parameters for the MCP tools that list or display records — field-type-aware comparison operators, choice and collaborator IDs, date ranges, and nested AND/OR logic. Use when the user wants to find, filter, narrow do"
+            },
+            {
+              "name": "airtable-overview",
+              "description": "Explains what Airtable is and how data is structured — bases, tables, fields, records, views, automations, and interfaces. Use when you need context about the Airtable data model."
+            },
+            {
+              "name": "marketing-ops",
+              "description": "Set up and run Airtable-based marketing operations workflows — request intake, campaign orchestration, creative production, content calendars, brand and compliance review, events, localization, budgets and ROI, capacity planning. Use when t"
+            },
+            {
+              "name": "product-ops",
+              "description": "Set up and run Airtable-based product operations workflows — roadmap management, customer feedback synthesis, launch coordination, OKR cascading, sprint planning, release tracking. Use when the user wants to track product work, manage featu"
+            },
+            {
+              "name": "sales-ops",
+              "description": "Set up and run Airtable-based sales operations and CRM workflows — pipeline management, account and renewal management, deal desk, RFP / tender pipelines, partner CRMs, sales forecasting, vertical CRMs (real estate, mortgage, brokerage, cap"
+            },
+            {
+              "name": "show-airtable-link",
+              "description": "Provides a clickable Airtable link whenever the agent has touched user-visible Airtable content. Use after every MCP call that creates, updates, lists, searches, or returns records, schema, or interface pages — bases, tables, fields, record"
+            }
+          ]
+        }
+      ]
+    },
+    "alchemy": {
+      "domain": "alchemy.com",
+      "mcp": [
+        {
+          "id": "com.alchemy/mcp",
+          "title": "Alchemy MCP Server",
+          "description": "Blockchain data across 100+ chains: token prices, NFTs, transfers, simulation, traces, Solana DAS",
+          "version": "0.9.7",
+          "repository": "https://github.com/alchemyplatform/alchemy-mcp-server",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.alchemy.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "algolia": {
+      "domain": "algolia.com",
+      "mcp": [
+        {
+          "id": "io.github.algolia/algolia-productivity",
+          "title": "Algolia Productivity",
+          "description": "Connect LLM tools to your Algolia account with user-scoped access for internal workflows.",
+          "version": "1.56.2",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.algolia.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": [
+        {
+          "repo": "algolia/skills",
+          "url": "https://github.com/algolia/skills",
+          "stars": 12,
+          "skills": [
+            {
+              "name": "agent-studio-evaluations",
+              "description": ">-"
+            },
+            {
+              "name": "algobot-cli",
+              "description": ">-"
+            },
+            {
+              "name": "algolia-agent-studio",
+              "description": ">"
+            },
+            {
+              "name": "algolia-audit",
+              "description": ">"
+            },
+            {
+              "name": "algolia-autocomplete",
+              "description": ">"
+            },
+            {
+              "name": "algolia-cli",
+              "description": ">-"
+            },
+            {
+              "name": "algolia-crawler",
+              "description": ">-"
+            },
+            {
+              "name": "algolia-data-modeling",
+              "description": ">"
+            },
+            {
+              "name": "algolia-discovery-planning",
+              "description": ">"
+            },
+            {
+              "name": "algolia-events-insights",
+              "description": ">"
+            },
+            {
+              "name": "algolia-index-configuration",
+              "description": ">"
+            },
+            {
+              "name": "algolia-instantsearch-ui",
+              "description": ">"
+            },
+            {
+              "name": "algolia-mcp",
+              "description": "Search Algolia indices via the Algolia MCP server, retrieve analytics (top searches, no-result rates, click positions, user counts), and get product recommendations (bought-together, related, trending). Triggers on search, indexing, analyti"
+            },
+            {
+              "name": "algolia-migration",
+              "description": ">-"
+            },
+            {
+              "name": "algolia-neuralsearch",
+              "description": ">"
+            },
+            {
+              "name": "algolia-quickstart",
+              "description": ">-"
+            },
+            {
+              "name": "algolia-release-qa",
+              "description": ">"
+            },
+            {
+              "name": "algolia-search-implementation",
+              "description": ">"
+            },
+            {
+              "name": "algolia-ui-libraries",
+              "description": ">"
+            },
+            {
+              "name": "algolia-vercel",
+              "description": ">-"
+            },
+            {
+              "name": "instantsearch",
+              "description": ">-"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic": {
+      "domain": "anthropic.com",
+      "mcp": [],
+      "skills": [
+        {
+          "repo": "anthropics/skills",
+          "url": "https://github.com/anthropics/skills",
+          "stars": 202241,
+          "skills": [
+            {
+              "name": "academy-guide",
+              "description": ">"
+            },
+            {
+              "name": "algorithmic-art",
+              "description": "Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration. Use this when users request creating art using code, generative art, algorithmic art, flow fields, or particle systems. Create original algor"
+            },
+            {
+              "name": "brand-guidelines",
+              "description": "Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having Anthropic's look-and-feel. Use it when brand colors or style guidelines, visual formatting, or company design standards apply."
+            },
+            {
+              "name": "canvas-design",
+              "description": "Create beautiful visual art in .png and .pdf documents using design philosophy. You should use this skill when the user asks to create a poster, piece of art, design, or other static piece. Create original visual designs, never copying exis"
+            },
+            {
+              "name": "claude-api",
+              "description": "|-"
+            },
+            {
+              "name": "discernment-nudge",
+              "description": ">"
+            },
+            {
+              "name": "doc-coauthoring",
+              "description": "Guide users through a structured workflow for co-authoring documentation. Use when user wants to write documentation, proposals, technical specs, decision docs, or similar structured content. This workflow helps users efficiently transfer c"
+            },
+            {
+              "name": "docx",
+              "description": "Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files) or Word templates (.dotx files). Triggers include: any mention of 'Word doc', 'word document', '.docx', '.dotx', or requests to produce"
+            },
+            {
+              "name": "frontend-design",
+              "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults."
+            },
+            {
+              "name": "internal-comms",
+              "description": "A set of resources to help me write all kinds of internal communications, using the formats that my company likes to use. Claude should use this skill whenever asked to write some sort of internal communications (status reports, leadership "
+            },
+            {
+              "name": "mcp-builder",
+              "description": "Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (F"
+            },
+            {
+              "name": "pdf",
+              "description": "Use this skill whenever the user wants to do anything with PDF files. This includes reading or extracting text/tables from PDFs, combining or merging multiple PDFs into one, splitting PDFs apart, rotating pages, adding watermarks, creating "
+            },
+            {
+              "name": "pptx",
+              "description": "Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both. This includes: creating slide decks, pitch decks, or presentations; reading, parsing, or extracting text from any .pptx or .potx file (even if"
+            },
+            {
+              "name": "skill-creator",
+              "description": "Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with varia"
+            },
+            {
+              "name": "slack-gif-creator",
+              "description": "Knowledge and utilities for creating animated GIFs optimized for Slack. Provides constraints, validation tools, and animation concepts. Use when users request animated GIFs for Slack like \"make me a GIF of X doing Y for Slack."
+            },
+            {
+              "name": "template-skill",
+              "description": "Replace with description of the skill and when Claude should use it."
+            },
+            {
+              "name": "theme-factory",
+              "description": "Toolkit for styling artifacts with a theme. These artifacts can be slides, docs, reportings, HTML landing pages, etc. There are 10 pre-set themes with colors/fonts that you can apply to any artifact that has been creating, or can generate a"
+            },
+            {
+              "name": "web-artifacts-builder",
+              "description": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web technologies (React, Tailwind CSS, shadcn/ui). Use for complex artifacts requiring state management, routing, or shadcn/ui components "
+            },
+            {
+              "name": "webapp-testing",
+              "description": "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs."
+            },
+            {
+              "name": "xlsx",
+              "description": "Use this skill any time a spreadsheet file is the primary input or output. This means any task where the user wants to: open, read, edit, or fix an existing .xlsx, .xlsm, .xltx, .csv, or .tsv file (e.g., adding columns, computing formulas, "
+            }
+          ]
+        }
+      ]
+    },
+    "apify": {
+      "domain": "apify.com",
+      "mcp": [
+        {
+          "id": "com.apify/apify-mcp-server",
+          "title": "Apify",
+          "description": "Extract data from any website with thousands of scrapers, crawlers, and automations on Apify Store ⚡",
+          "version": "0.23.0",
+          "repository": "https://github.com/apify/apify-mcp-server",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.apify.com/",
+            "headers": [
+              {
+                "name": "Authorization",
+                "secret": true,
+                "description": "Apify API token, for example 'Bearer <apify-api-token>'. An account with a subscription is the recommended way to authenticate. Agents without an account can instead buy a prepaid, spend-capped token with agentic payments (x402, MPP, or Skyfire) at https://agi.apify.com."
+              }
+            ]
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "assemblyai": {
+      "domain": "assemblyai.com",
+      "mcp": [
+        {
+          "id": "com.assemblyai/mcp",
+          "title": "AssemblyAI",
+          "description": "Transcribe, summarize and analyze audio with AssemblyAI speech-to-text and Speech Understanding.",
+          "version": "1.0.0",
+          "repository": "https://github.com/AssemblyAI/assemblyai-mcp",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.assemblyai.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "auth0": {
+      "domain": "auth0.com",
+      "mcp": [
+        {
+          "id": "com.auth0/mcp",
+          "title": "Auth0 MCP Server",
+          "description": "Auth0 MCP Server: Manage Auth0 applications, APIs, actions, logs, and forms using natural language",
+          "version": "0.1.0-beta.10",
+          "repository": "https://github.com/auth0/auth0-mcp-server",
+          "remote": null,
+          "local": {
+            "registryType": "npm",
+            "identifier": "@auth0/auth0-mcp-server",
+            "runtimeArgs": [
+              "-y"
+            ],
+            "args": [
+              "run"
+            ],
+            "env": []
+          }
+        }
+      ],
+      "skills": [
+        {
+          "repo": "auth0/agent-skills",
+          "url": "https://github.com/auth0/agent-skills",
+          "stars": 59,
+          "skills": [
+            {
+              "name": "auth0",
+              "description": "Use when adding, fixing, or improving how an app authenticates users or protects an API, or when using or configuring any Auth0 feature — signing users in and out, sessions and tokens, guarding routes and endpoints, MFA, passwordless passke"
+            }
+          ]
+        }
+      ]
+    },
+    "binance": {
+      "domain": "binance.com",
+      "mcp": [],
+      "skills": [
+        {
+          "repo": "binance/binance-skills-hub",
+          "url": "https://github.com/binance/binance-skills-hub",
+          "stars": 1233,
+          "skills": [
+            {
+              "name": "academy-skill",
+              "description": ">"
+            },
+            {
+              "name": "binance",
+              "description": "Use binance-cli for Binance Spot, Futures (USD-S), and Convert. Requires auth."
+            },
+            {
+              "name": "binance-agentic-wallet",
+              "description": "|"
+            },
+            {
+              "name": "binance-leaderboard",
+              "description": "|"
+            },
+            {
+              "name": "binance-onchain-copy-trader",
+              "description": "|"
+            },
+            {
+              "name": "binance-prediction-updown",
+              "description": "|"
+            },
+            {
+              "name": "binance-sports-ai-analyzer",
+              "description": "|"
+            },
+            {
+              "name": "binance-tokenized-securities-info",
+              "description": "|"
+            },
+            {
+              "name": "binance-trading-signal",
+              "description": "|"
+            },
+            {
+              "name": "binance-wallet-tracker",
+              "description": "|"
+            },
+            {
+              "name": "crypto-market-rank",
+              "description": "|"
+            },
+            {
+              "name": "fiat",
+              "description": "Query Binance fiat payment capabilities — supported countries, currencies, payment methods, limits, and crypto prices — via public APIs, plus authenticated order/payment history lookup. Use whenever users ask about buying or selling crypto "
+            },
+            {
+              "name": "meme-rush",
+              "description": "|"
+            },
+            {
+              "name": "onchain-pay-open-api",
+              "description": "|"
+            },
+            {
+              "name": "p2p",
+              "description": "|"
+            },
+            {
+              "name": "payment-assistant",
+              "description": ">"
+            },
+            {
+              "name": "query-address-info",
+              "description": "|"
+            },
+            {
+              "name": "query-token-audit",
+              "description": "|"
+            },
+            {
+              "name": "query-token-info",
+              "description": "|"
+            },
+            {
+              "name": "square-post",
+              "description": "|"
+            },
+            {
+              "name": "trading-signal",
+              "description": "|"
+            }
+          ]
+        }
+      ]
+    },
+    "circleci": {
+      "domain": "circleci.com",
+      "mcp": [
+        {
+          "id": "com.circleci/mcp",
+          "title": "CircleCI",
+          "description": "CircleCI's MCP server: inspect projects, runs, workflows, jobs, logs, tests, and artifacts.",
+          "version": "1.0.0",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.circleci.com/v1/mcp",
+            "headers": [
+              {
+                "name": "Authorization",
+                "secret": true,
+                "description": "OAuth 2.0 Bearer token"
+              }
+            ]
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "clerk": {
+      "domain": "clerk.com",
+      "mcp": [
+        {
+          "id": "com.clerk/mcp",
+          "title": "Clerk",
+          "description": "Manage Clerk applications, users, and production domains, and get Clerk SDK code snippets.",
+          "version": "1.0.0",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.clerk.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": [
+        {
+          "repo": "clerk/skills",
+          "url": "https://github.com/clerk/skills",
+          "stars": 95,
+          "skills": [
+            {
+              "name": "audit-clerk-skill",
+              "description": "Audits the bundled `clerk-cli` skill against the Clerk CLI source tree and proposes or applies updates. Use when the user says \"audit the clerk-cli skill\", \"update the clerk-cli skill\", \"check clerk-cli against the CLI source\", \"resync cler"
+            },
+            {
+              "name": "audit-expo-skill",
+              "description": "Audits the bundled `clerk-expo` skill against the @clerk/expo SDK source and clerk-docs, then proposes or applies updates. Use when the user says \"audit the expo skill\", \"update the clerk-expo skill\", \"check clerk-expo against the SDK\", \"re"
+            },
+            {
+              "name": "clerk",
+              "description": "Clerk authentication router. Use when user asks about Clerk CLI operations, adding authentication, setting up Clerk, custom sign-in flows, Swift or native iOS auth, native Android auth, Next.js patterns, React patterns, Vue patterns, Nuxt p"
+            },
+            {
+              "name": "clerk-android",
+              "description": "Implement Clerk authentication for native Android apps using Kotlin and Jetpack Compose with clerk-android source-guided patterns. Use for prebuilt AuthView/UserButton or custom API-driven auth flows. Do not use for Expo or React Native pro"
+            },
+            {
+              "name": "clerk-astro-patterns",
+              "description": "Astro patterns with Clerk — middleware, SSR pages, island components, API routes, static vs SSR rendering. Triggers on: astro clerk, clerk astro middleware, astro protected page, clerk island component, astro API route auth, clerk astro SSR"
+            },
+            {
+              "name": "clerk-backend-api",
+              "description": "Clerk Backend REST API explorer and executor. Browse tags, inspect endpoint schemas, and execute authenticated requests. Use when listing users, managing organizations, or calling any Clerk API endpoint."
+            },
+            {
+              "name": "clerk-billing",
+              "description": "Clerk Billing for subscription management - render Clerk's PricingTable and in-app checkout drawer, configure subscription plans, seat-limit plans for B2B, feature entitlements with has(), and billing webhooks. Use for SaaS monetization, pl"
+            },
+            {
+              "name": "clerk-chrome-extension-patterns",
+              "description": "Chrome Extension auth with @clerk/chrome-extension -- popup/sidepanel setup, syncHost for OAuth/SAML via web app, createClerkClient for service workers and headless extensions, stable CRX ID. Triggers on: Chrome extension auth, Plasmo clerk"
+            },
+            {
+              "name": "clerk-cli",
+              "description": ">-"
+            },
+            {
+              "name": "clerk-custom-ui",
+              "description": "Custom authentication flows and component appearance - hooks (useSignIn, useSignUp), themes, colors, fonts, CSS. Use for custom sign-in/sign-up flows, appearance styling, visual customization, branding."
+            },
+            {
+              "name": "clerk-expo",
+              "description": "Add Clerk authentication to Expo and React Native apps using @clerk/expo. Use for Expo setup, prebuilt native components (AuthView, UserButton), custom sign-in/sign-up flows (email, password, SMS/phone OTP, MFA), OAuth/SSO, native Google/Ap"
+            },
+            {
+              "name": "clerk-migrate",
+              "description": ">-"
+            },
+            {
+              "name": "clerk-nextjs-patterns",
+              "description": "Advanced Next.js patterns - middleware, Server Actions, caching with Clerk."
+            },
+            {
+              "name": "clerk-nuxt-patterns",
+              "description": "Nuxt 3 auth patterns with @clerk/nuxt - middleware, composables, server API routes, SSR. Triggers on: Nuxt auth, useAuth composable, clerkMiddleware Nuxt, server API Clerk, Nuxt route protection."
+            },
+            {
+              "name": "clerk-orgs",
+              "description": "Clerk Organizations for B2B and multi-tenant apps - org switching, roles and permissions, verified domains, and enterprise SSO. Use for team workspaces, RBAC, org-scoped routing, member management. Also load this when a project treats teams"
+            },
+            {
+              "name": "clerk-react-patterns",
+              "description": "React SPA auth patterns with @clerk/react for Vite/CRA - ClerkProvider setup, useAuth/useUser/useClerk hooks, React Router protected routes, custom sign-in flows. Triggers on: Vite Clerk setup, React Router auth, useAuth hook, protected rou"
+            },
+            {
+              "name": "clerk-react-router-patterns",
+              "description": "React Router v7/v8 patterns with Clerk — rootAuthLoader, getAuth in loaders, clerkMiddleware, protected routes, SSR user data, org switching. Triggers on: react-router auth, rootAuthLoader, getAuth loader, react-router protected route, load"
+            },
+            {
+              "name": "clerk-setup",
+              "description": "Set up Clerk authentication in any project with the Clerk plugin, the Clerk CLI, and official framework quickstarts. Use when adding Clerk, initializing Clerk, scaffolding a new app with Clerk, or migrating an existing authentication system"
+            },
+            {
+              "name": "clerk-swift",
+              "description": "Implement Clerk authentication UI in native Swift apps on iOS and macOS with ClerkKitUI prebuilt views or custom ClerkKit flows. Set up Clerk first with the iOS setup prompt, which uses the Clerk CLI. Do not use for Expo or React Native pro"
+            },
+            {
+              "name": "clerk-tanstack-patterns",
+              "description": "TanStack React Start auth patterns with @clerk/tanstack-react-start - createServerFn, beforeLoad guards, loaders, Vite plugin, server middleware. Triggers on: TanStack auth, createServerFn clerk, beforeLoad protection, TanStack Start middle"
+            },
+            {
+              "name": "clerk-testing",
+              "description": "E2E testing for Clerk apps. Use with Playwright or Cypress for auth flow tests."
+            },
+            {
+              "name": "clerk-vue-patterns",
+              "description": "Vue 3 patterns with Clerk — composables (useAuth, useUser, useClerk, useOrganization), Vue Router guards, Pinia auth store integration. Triggers on: vue clerk, useAuth vue, clerk composables, vue router clerk guard, pinia auth clerk. For Nu"
+            },
+            {
+              "name": "clerk-webhooks",
+              "description": "Clerk webhooks for real-time events and data syncing. Verify with verifyWebhook from the framework-specific package. Handle user, session, organization, billing, and payment events. Build event-driven features like database sync, notificati"
+            }
+          ]
+        }
+      ]
+    },
+    "cloudflare": {
+      "domain": "cloudflare.com",
+      "mcp": [
+        {
+          "id": "com.cloudflare.mcp/mcp",
+          "title": null,
+          "description": "Cloudflare MCP servers",
+          "version": "1.0.0",
+          "repository": "https://github.com/cloudflare/mcp-server-cloudflare",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://docs.mcp.cloudflare.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": [
+        {
+          "repo": "cloudflare/skills",
+          "url": "https://github.com/cloudflare/skills",
+          "stars": 3516,
+          "skills": [
+            {
+              "name": "agents-sdk",
+              "description": "Build, debug, or review Cloudflare Agents SDK applications using the agents package."
+            },
+            {
+              "name": "artifacts",
+              "description": "Build, debug, or review code that uses Cloudflare Artifacts, Git-compatible versioned storage, from Workers, the REST API, or Git clients. Use for the env.ARTIFACTS binding, creating, forking, or importing repositories, repo-scoped tokens, "
+            },
+            {
+              "name": "basin",
+              "description": "Build and troubleshoot Cloudflare Basin analytics workflows with Basin Pipelines, Basin Catalog, and Basin SQL. Use for streaming data into R2 Iceberg tables, managing catalogs, or querying those tables; also use for requests using the form"
+            },
+            {
+              "name": "cf-cli",
+              "description": "Cloudflare's official cf CLI (beta) for the public Cloudflare API and Workers projects. Use for finding and running Cloudflare commands from the terminal — sign-in and profiles, cf cli search, cf schema, cf deploy/dev/build, resource comman"
+            },
+            {
+              "name": "cloudflare",
+              "description": "Discover and choose Cloudflare products for apps, APIs, AI agents, storage, networking, and security. Use for architecture and product selection, including when the user describes a need without naming a Cloudflare product; then find the re"
+            },
+            {
+              "name": "cloudflare-app-bootstrap",
+              "description": "Get a Cloudflare Workers app to a working local request by connecting its bindings, secrets, and initial data, then verifying real application behavior. Use for app setup or onboarding after the project exists; use frameworks-on-cloudflare "
+            },
+            {
+              "name": "cloudflare-email-service",
+              "description": "Implement or troubleshoot Cloudflare Email Sending and Email Routing integrations and their delivery configuration."
+            },
+            {
+              "name": "cloudflare-one",
+              "description": "Design, configure, troubleshoot, or review Cloudflare One Zero Trust and SASE deployments. Use cloudflare-one-migrations for migration planning from other vendors. Also use when an agent, script, crawler, or other non-browser client needs t"
+            },
+            {
+              "name": "cloudflare-one-migrations",
+              "description": "Assess and plan migrations from existing VPN, SWG, or SASE platforms to Cloudflare One, including policy mapping, parity gaps, and rollout."
+            },
+            {
+              "name": "durable-objects",
+              "description": "Build, debug, or review Cloudflare Durable Objects code for persistent state and coordination."
+            },
+            {
+              "name": "flagship",
+              "description": "Build, debug, or review code that uses Cloudflare Flagship feature flags from Workers, OpenFeature SDKs, the evaluation API, or Wrangler. Use for the Flagship binding, targeting rules, percentage rollouts and A/B splits, kill switches, loca"
+            },
+            {
+              "name": "frameworks-on-cloudflare",
+              "description": "Build, migrate, and deploy web-framework applications on Cloudflare Workers. Use when a framework project such as Astro, SvelteKit, React Router, TanStack Start, Nuxt, Hono, or a React or Vue SPA targets Cloudflare, or when a framework repo"
+            },
+            {
+              "name": "gateway-workers",
+              "description": "Build, debug, or review Cloudflare Workers invoked by the Forward action in Gateway HTTP policies, including the GatewayMiddleware entrypoint, Gateway types, context, and continuation."
+            },
+            {
+              "name": "k2",
+              "description": "Build and troubleshoot Cloudflare K2 or K2 Streams durable logs. Use for stream setup, producing from Workers or HTTP, configuring retention and inputs, and consuming through subscriptions."
+            },
+            {
+              "name": "nextjs-on-cloudflare",
+              "description": "Build, migrate, and deploy Next.js apps on Cloudflare Workers with vinext. Use when starting a Next.js project on Cloudflare, moving an existing app to Workers, choosing between vinext and OpenNext, or setting up vinext for Workers. For set"
+            },
+            {
+              "name": "sandbox-migrate-to-next",
+              "description": "Migrate Cloudflare Sandbox apps from stable @cloudflare/sandbox to @cloudflare/sandbox@next (SDK 1.0 preview). Use sandbox-next for apps already on the preview."
+            },
+            {
+              "name": "sandbox-next",
+              "description": "Build or maintain Cloudflare Sandbox apps on @cloudflare/sandbox@next (SDK 1.0 preview). Use sandbox-migrate-to-next when porting a stable app."
+            },
+            {
+              "name": "sandbox-stable",
+              "description": "Build or maintain Cloudflare Sandbox apps on the stable @cloudflare/sandbox package. Use sandbox-next for preview apps and sandbox-migrate-to-next for stable-to-preview migrations."
+            },
+            {
+              "name": "turnstile-spin",
+              "description": "Set up, repair, or migrate to Cloudflare Turnstile bot verification in an existing frontend and backend, including server-side Siteverify."
+            },
+            {
+              "name": "web-perf",
+              "description": "Audit, diagnose, or optimize website loading and interaction performance, Core Web Vitals, and Lighthouse performance scores."
+            },
+            {
+              "name": "workers-best-practices",
+              "description": "Cloudflare Workers best practices for production applications. Use when writing, reviewing, or configuring Workers."
+            },
+            {
+              "name": "workers-development",
+              "description": "Run, inspect, and debug Cloudflare Workers during local development with cf dev, wrangler dev, or the Cloudflare Vite plugin, using Local Explorer to read and seed binding data and query local traces and logs. Also routes production debuggi"
+            },
+            {
+              "name": "workers-profiling",
+              "description": "Profile or debug CPU usage and memory allocation in deployed Cloudflare Workers and Durable Objects. Then use this information to optimize your code."
+            },
+            {
+              "name": "wrangler",
+              "description": "Run or troubleshoot Wrangler CLI commands in projects that have a wrangler.jsonc, wrangler.json, or wrangler.toml file, including local development, Previews, deployment, and resource management. For new projects and projects without a Wran"
+            }
+          ]
+        }
+      ]
+    },
+    "cloudinary": {
+      "domain": "cloudinary.com",
+      "mcp": [
+        {
+          "id": "com.cloudinary/analysis-mcp",
+          "title": "Cloudinary Analysis",
+          "description": "Run AI-powered analysis on images including moderation, captioning, tagging, and more.",
+          "version": "0.5.3",
+          "repository": "https://github.com/cloudinary/analysis-mcp",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://analysis.mcp.cloudinary.com/mcp",
+            "headers": []
+          },
+          "local": {
+            "registryType": "npm",
+            "identifier": "@cloudinary/analysis-mcp",
+            "runtimeArgs": [],
+            "args": [],
+            "env": [
+              {
+                "name": "CLOUDINARY_CLOUD_NAME",
+                "secret": false,
+                "description": "Your Cloudinary cloud name. Find it in your Cloudinary Dashboard."
+              },
+              {
+                "name": "CLOUDINARY_API_KEY",
+                "secret": false,
+                "description": "Your Cloudinary API key. Found in Dashboard > Settings > Access Keys."
+              },
+              {
+                "name": "CLOUDINARY_API_SECRET",
+                "secret": true,
+                "description": "Your Cloudinary API secret. Found in Dashboard > Settings > Access Keys."
+              }
+            ]
+          }
+        },
+        {
+          "id": "com.cloudinary/asset-management-mcp",
+          "title": "Cloudinary Asset Management",
+          "description": "Upload, generate, organize, search, and transform images, videos, and files with AI-powered tools.",
+          "version": "0.11.9",
+          "repository": "https://github.com/cloudinary/asset-management-mcp",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://asset-management.mcp.cloudinary.com/mcp",
+            "headers": []
+          },
+          "local": {
+            "registryType": "npm",
+            "identifier": "@cloudinary/asset-management-mcp",
+            "runtimeArgs": [],
+            "args": [],
+            "env": [
+              {
+                "name": "CLOUDINARY_CLOUD_NAME",
+                "secret": false,
+                "description": "Your Cloudinary cloud name. Find it in your Cloudinary Dashboard."
+              },
+              {
+                "name": "CLOUDINARY_API_KEY",
+                "secret": false,
+                "description": "Your Cloudinary API key. Found in Dashboard > Settings > Access Keys."
+              },
+              {
+                "name": "CLOUDINARY_API_SECRET",
+                "secret": true,
+                "description": "Your Cloudinary API secret. Found in Dashboard > Settings > Access Keys."
+              }
+            ]
+          }
+        },
+        {
+          "id": "com.cloudinary/environment-config-mcp",
+          "title": "Cloudinary Environment Config",
+          "description": "Manage Cloudinary upload presets, named transformations, mappings, triggers, and streaming profiles.",
+          "version": "0.7.0",
+          "repository": "https://github.com/cloudinary/environment-config-mcp",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://environment-config.mcp.cloudinary.com/mcp",
+            "headers": []
+          },
+          "local": {
+            "registryType": "npm",
+            "identifier": "@cloudinary/environment-config-mcp",
+            "runtimeArgs": [],
+            "args": [],
+            "env": [
+              {
+                "name": "CLOUDINARY_CLOUD_NAME",
+                "secret": false,
+                "description": "Your Cloudinary cloud name. Find it in your Cloudinary Dashboard."
+              },
+              {
+                "name": "CLOUDINARY_API_KEY",
+                "secret": false,
+                "description": "Your Cloudinary API key. Found in Dashboard > Settings > Access Keys."
+              },
+              {
+                "name": "CLOUDINARY_API_SECRET",
+                "secret": true,
+                "description": "Your Cloudinary API secret. Found in Dashboard > Settings > Access Keys."
+              }
+            ]
+          }
+        },
+        {
+          "id": "com.cloudinary/structured-metadata-mcp",
+          "title": "Cloudinary Structured Metadata",
+          "description": "Create and manage Cloudinary structured metadata fields, datasources, and rules.",
+          "version": "0.6.2",
+          "repository": "https://github.com/cloudinary/structured-metadata-mcp",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://structured-metadata.mcp.cloudinary.com/mcp",
+            "headers": []
+          },
+          "local": {
+            "registryType": "npm",
+            "identifier": "@cloudinary/structured-metadata-mcp",
+            "runtimeArgs": [],
+            "args": [],
+            "env": [
+              {
+                "name": "CLOUDINARY_CLOUD_NAME",
+                "secret": false,
+                "description": "Your Cloudinary cloud name. Find it in your Cloudinary Dashboard."
+              },
+              {
+                "name": "CLOUDINARY_API_KEY",
+                "secret": false,
+                "description": "Your Cloudinary API key. Found in Dashboard > Settings > Access Keys."
+              },
+              {
+                "name": "CLOUDINARY_API_SECRET",
+                "secret": true,
+                "description": "Your Cloudinary API secret. Found in Dashboard > Settings > Access Keys."
+              }
+            ]
+          }
+        }
+      ],
+      "skills": []
+    },
+    "coinbase": {
+      "domain": "coinbase.com",
+      "mcp": [],
+      "skills": [
+        {
+          "repo": "coinbase/agentic-wallet-skills",
+          "url": "https://github.com/coinbase/agentic-wallet-skills",
+          "stars": 129,
+          "skills": [
+            {
+              "name": "agentic-wallet",
+              "description": ">-"
+            }
+          ]
+        }
+      ]
+    },
+    "coingecko": {
+      "domain": "coingecko.com",
+      "mcp": [],
+      "skills": [
+        {
+          "repo": "coingecko/skills",
+          "url": "https://github.com/coingecko/skills",
+          "stars": 38,
+          "skills": [
+            {
+              "name": "coingecko",
+              "description": ">"
+            }
+          ]
+        }
+      ]
+    },
+    "digitalocean": {
+      "domain": "digitalocean.com",
+      "mcp": [
+        {
+          "id": "com.digitalocean/mcp",
+          "title": "DigitalOcean",
+          "description": "Build, deploy, manage, and troubleshoot applications and infrastructure on DigitalOcean.",
+          "version": "0.1.1",
+          "repository": "https://github.com/digitalocean-labs/mcp-digitalocean",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.digitalocean.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "elevenlabs": {
+      "domain": "elevenlabs.io",
+      "mcp": [
+        {
+          "id": "io.elevenlabs/mcp",
+          "title": "ElevenLabs",
+          "description": "Manage ElevenLabs voice agents and generate speech, music, sound effects, images, and video.",
+          "version": "1.0.0",
+          "repository": "https://github.com/elevenlabs/plugin",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://api.us.elevenlabs.io/v1/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": [
+        {
+          "repo": "elevenlabs/skills",
+          "url": "https://github.com/elevenlabs/skills",
+          "stars": 600,
+          "skills": [
+            {
+              "name": "agents",
+              "description": "Build voice AI agents with ElevenLabs. Use when creating voice assistants, customer service bots, interactive voice characters, or any real-time voice conversation experience, and when configuring an agent's tools, workflows, or procedures,"
+            },
+            {
+              "name": "dubbing",
+              "description": "Dub audio and video into other languages using the ElevenLabs Dubbing API (dubbing_v2), preserving the original speakers' voices. Use when translating videos, podcasts, or recordings into other languages, localizing media content, reviewing"
+            },
+            {
+              "name": "music",
+              "description": "Generate music using ElevenLabs Music API. Use when creating instrumental tracks, songs with lyrics, background music, jingles, or any AI-generated music composition. Supports prompt-based generation, composition plans for granular control,"
+            },
+            {
+              "name": "onboarding",
+              "description": "Add ElevenLabs to a project from scratch. Use when the user wants to start using ElevenLabs, add text to speech, speech to text, voice agents, real-time voice for their own agent runtime (Speech Engine), sound effects, music, voice changing"
+            },
+            {
+              "name": "realtime",
+              "description": "Use ElevenLabs Realtime models (`eleven_realtime_v1_mini`, `eleven_realtime_v1_max`), the low-latency models built for voice conversation. Use when the user wants to create an ElevenAgents agent on a Realtime model or switch an existing age"
+            },
+            {
+              "name": "setup-api-key",
+              "description": "Fix or hand-configure an existing ElevenLabs API key. Use when a key stopped working (401 or invalid_api_key), when an administrator issued the key, when the user's role cannot create keys, or when the user already has a key and needs it in"
+            },
+            {
+              "name": "sound-effects",
+              "description": "Generate sound effects from text descriptions using ElevenLabs. Use when creating sound effects, generating audio textures, producing ambient sounds, cinematic impacts, UI sounds, or any audio that isn't speech. Supports looping, duration c"
+            },
+            {
+              "name": "speech-engine",
+              "description": "Add real-time voice conversations to a custom agent runtime with ElevenLabs Speech Engine. Use when building Speech Engine servers, WebSocket handlers, WebRTC browser clients, conversation token endpoints, interruption-aware streaming respo"
+            },
+            {
+              "name": "speech-to-text",
+              "description": "Transcribe audio to text using ElevenLabs Scribe v3. Use when converting audio/video to text, generating subtitles, transcribing meetings, or processing spoken content."
+            },
+            {
+              "name": "text-to-speech",
+              "description": "Convert text to speech using ElevenLabs voice AI. Use when generating audio from text, creating voiceovers, building voice apps, or synthesizing speech in 90+ languages."
+            },
+            {
+              "name": "update-skills-from-changelog",
+              "description": ">"
+            },
+            {
+              "name": "voice-changer",
+              "description": "Transform the voice in an audio recording into a different target voice while preserving emotion, timing, and delivery using the ElevenLabs Voice Changer (speech-to-speech) API. Use when converting one voice to another, changing the speaker"
+            },
+            {
+              "name": "voice-isolator",
+              "description": "Remove background noise and isolate vocals/speech from audio using ElevenLabs Voice Isolator (audio isolation) API. Use when cleaning up noisy recordings, removing music or background ambience from dialogue, isolating speech from field reco"
+            }
+          ]
+        }
+      ]
+    },
+    "etherscan": {
+      "domain": "etherscan.io",
+      "mcp": [
+        {
+          "id": "io.etherscan/etherscan-mcp",
+          "title": "Etherscan",
+          "description": "Read-only Etherscan V2 blockchain data: balances, transactions, transfers, tokens, contracts, logs.",
+          "version": "2.3.0",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp-keyless.etherscan.io/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "exa": {
+      "domain": "exa.ai",
+      "mcp": [
+        {
+          "id": "ai.exa/exa",
+          "title": "Exa",
+          "description": "Official Exa MCP for web search, content fetching, and multi-step research.",
+          "version": "3.5.1",
+          "repository": "https://github.com/exa-labs/exa-mcp-server",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.exa.ai/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "figma": {
+      "domain": "figma.com",
+      "mcp": [
+        {
+          "id": "com.figma.mcp/mcp",
+          "title": "Figma MCP Server",
+          "description": "The Figma MCP server brings Figma design context directly into your AI workflow.",
+          "version": "1.0.3",
+          "repository": "https://github.com/figma/mcp-server-guide",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.figma.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "firebase": {
+      "domain": "firebase.google.com",
+      "mcp": [
+        {
+          "id": "io.github.firebase/firebase-mcp",
+          "title": null,
+          "description": "Gives AI development tools Firebase-specific capabilities and expertise.",
+          "version": "0.3.0",
+          "repository": "https://github.com/firebase/firebase-tools",
+          "remote": null,
+          "local": {
+            "registryType": "npm",
+            "identifier": "firebase-tools",
+            "runtimeArgs": [],
+            "args": [
+              "mcp"
+            ],
+            "env": []
+          }
+        }
+      ],
+      "skills": [
+        {
+          "repo": "firebase/agent-skills",
+          "url": "https://github.com/firebase/agent-skills",
+          "stars": 533,
+          "skills": [
+            {
+              "name": "extension-to-functions-codebase",
+              "description": "Skill for converting an installed Firebase Extension (or extension source) into a standalone Cloud Functions for Firebase codebase or publishable npm package, including V1 to V2 trigger upgrades, lifecycle hooks, and declarative security"
+            },
+            {
+              "name": "firebase-ai-logic-basics",
+              "description": ">-"
+            },
+            {
+              "name": "firebase-analytics",
+              "description": ">-"
+            },
+            {
+              "name": "firebase-app-hosting-basics",
+              "description": ">-"
+            },
+            {
+              "name": "firebase-auth-basics",
+              "description": "Guide for setting up and using Firebase Authentication. Use this skill when the user's app requires user sign-in, user management, or secure data access using auth rules."
+            },
+            {
+              "name": "firebase-basics",
+              "description": ">-"
+            },
+            {
+              "name": "firebase-crashlytics",
+              "description": "Comprehensive guide for Firebase Crashlytics, including provisioning and SDK usage. Use this skill when the user needs help setting up Crashlytics, adding crash reporting, or using the Crashlytics SDK in their application."
+            },
+            {
+              "name": "firebase-data-connect",
+              "description": "Builds and deploys Firebase SQL Connect (aka Firebase Data Connect) backends with PostgreSQL securely. Use when designing schemas with tables and relations, writing authorized queries and mutations, configuring real-time data updates, or ge"
+            },
+            {
+              "name": "firebase-firestore",
+              "description": ">-"
+            },
+            {
+              "name": "firebase-hosting-basics",
+              "description": ">-"
+            },
+            {
+              "name": "firebase-remote-config-basics",
+              "description": ">-"
+            },
+            {
+              "name": "firebase-security-rules-auditor",
+              "description": ">-"
+            },
+            {
+              "name": "firestore-rules-creation",
+              "description": ">-"
+            },
+            {
+              "name": "xcode-project-setup",
+              "description": "Safely modifies Xcode projects (.pbxproj) to add Swift Packages and link files. Use this skill whenever an iOS project needs dependencies installed (e.g. Firebase, Alamofire)."
+            }
+          ]
+        }
+      ]
+    },
+    "fly-io": {
+      "domain": "fly.io",
+      "mcp": [
+        {
+          "id": "io.fly/fly-mcp",
+          "title": "Fly MCP",
+          "description": "Manage Fly.io apps, Machines, volumes, secrets, Managed Postgres, and Sprites with OAuth.",
+          "version": "0.1.0",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.fly.io",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "fusionauth": {
+      "domain": "fusionauth.io",
+      "mcp": [
+        {
+          "id": "io.fusionauth/mcp-docs",
+          "title": null,
+          "description": "FusionAuth Documentation MCP server",
+          "version": "1.0.0",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://ai.fusionauth.dev/mcp/docs",
+            "headers": []
+          },
+          "local": null
+        },
+        {
+          "id": "io.fusionauth/mcp-api",
+          "title": null,
+          "description": "Preview release of FusionAuth API MCP server",
+          "version": "0.1.14",
+          "repository": "https://github.com/FusionAuth/fusionauth-mcp-api",
+          "remote": null,
+          "local": {
+            "registryType": "npm",
+            "identifier": "@fusionauth/mcp-api",
+            "runtimeArgs": [],
+            "args": [],
+            "env": [
+              {
+                "name": "API_KEY_APIKEYAUTH",
+                "secret": true,
+                "description": "Your API key for FusionAuth instance"
+              },
+              {
+                "name": "API_BASE_URL",
+                "secret": false,
+                "description": "The URL for your FusionAuth instance"
+              }
+            ]
+          }
+        }
+      ],
+      "skills": []
+    },
+    "github": {
+      "domain": "github.com",
+      "mcp": [
+        {
+          "id": "io.github.github/github-mcp-server",
+          "title": "GitHub",
+          "description": "Connect AI assistants to GitHub - manage repos, issues, PRs, and workflows through natural language.",
+          "version": "2.3.0",
+          "repository": "https://github.com/github/github-mcp-server",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://api.githubcopilot.com/mcp/",
+            "headers": []
+          },
+          "local": {
+            "registryType": "oci",
+            "identifier": "ghcr.io/github/github-mcp-server:2.3.0",
+            "runtimeArgs": [],
+            "args": [],
+            "env": []
+          }
+        }
+      ],
+      "skills": []
+    },
+    "gitlab": {
+      "domain": "gitlab.com",
+      "mcp": [
+        {
+          "id": "com.gitlab/mcp",
+          "title": null,
+          "description": "Official GitLab MCP Server",
+          "version": "0.0.1",
+          "repository": "https://gitlab.com/gitlab-org/gitlab",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://gitlab.com/api/v4/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "gocardless": {
+      "domain": "gocardless.com",
+      "mcp": [
+        {
+          "id": "com.gocardless/gc-mcp",
+          "title": "GoCardless MCP Server",
+          "description": "Manage GoCardless payments, mandates, subscriptions, refunds and payouts via AI assistants.",
+          "version": "1.0.0",
+          "repository": "https://github.com/gocardless/gc-mcp",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.gocardless.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "google-gemini": {
+      "domain": "gemini.google.com",
+      "mcp": [],
+      "skills": [
+        {
+          "repo": "google-gemini/gemini-skills",
+          "url": "https://github.com/google-gemini/gemini-skills",
+          "stars": 4907,
+          "skills": [
+            {
+              "name": "gemini-api-cli",
+              "description": "Call the Gemini API from the shell with gemini-api. Use for media generation (images, TTS, music, video), file and YouTube analysis, audio/video transcription, Deep Research, and sandboxed agents."
+            },
+            {
+              "name": "gemini-api-dev",
+              "description": "Use this skill when writing code that calls the Gemini API for text generation, multi-turn chat, multimodal understanding, image generation, video generation, speech generation (TTS), voice design, voice replication, streaming responses, ba"
+            },
+            {
+              "name": "gemini-live-api-dev",
+              "description": "Use this skill when building real-time, bidirectional streaming applications with the Gemini Live API, or migrating legacy Live models (2.0/2.5/3.1) to Gemini 3.8 Live. Covers WebSocket-based audio/video/text streaming, voice activity detec"
+            },
+            {
+              "name": "gemini-omni-flash-api",
+              "description": "Use this skill for generative video editing, text-to-video, image- and video-referenced video generation, first-frame-to-video, first-and-last-frame transitions, and video extensions using Gemini Omni 1.2 Flash (gemini-omni-1.2-flash) via t"
+            }
+          ]
+        }
+      ]
+    },
+    "google-maps": {
+      "domain": "maps.google.com",
+      "mcp": [],
+      "skills": [
+        {
+          "repo": "googlemaps/agent-skills",
+          "url": "https://github.com/googlemaps/agent-skills",
+          "stars": 77,
+          "skills": [
+            {
+              "name": "google-maps-platform",
+              "description": ">-"
+            },
+            {
+              "name": "migrating-navsdk-7x-to-8x-android",
+              "description": ">-"
+            }
+          ]
+        }
+      ]
+    },
+    "hugging-face": {
+      "domain": "huggingface.co",
+      "mcp": [
+        {
+          "id": "co.huggingface/hf-mcp-server",
+          "title": "Hugging Face",
+          "description": "Connect to Hugging Face Hub and thousands of Gradio AI Applications",
+          "version": "0.2.33",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://huggingface.co/mcp?login",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": [
+        {
+          "repo": "huggingface/skills",
+          "url": "https://github.com/huggingface/skills",
+          "stars": 11417,
+          "skills": [
+            {
+              "name": "hf-cli",
+              "description": "Hugging Face Hub CLI (`hf`) for downloading, uploading, and managing models, datasets, spaces, buckets, repos, papers, jobs, and more on the Hugging Face Hub. Use when: handling authentication; managing local cache; managing Hugging Face Bu"
+            },
+            {
+              "name": "hf-cloud-aws-context-discovery",
+              "description": "Discover the user's local AWS context (active profile, region, account ID, caller identity) at the start of any AWS task. Use this skill before any other AWS work — deploying to SageMaker, creating resources, calling AWS APIs, or anything t"
+            },
+            {
+              "name": "hf-cloud-python-env-setup",
+              "description": "Set up an isolated Python environment for SageMaker / AWS work, with the right Python version and current boto3. Use this skill whenever Python code will be executed for a SageMaker deployment, training job, or any AWS automation — includin"
+            },
+            {
+              "name": "hf-cloud-sagemaker-deployment-planner",
+              "description": "Plan and coordinate the deployment of a model to Amazon SageMaker AI. Use this skill whenever the user wants to deploy, host, serve, or expose a model on SageMaker or AWS — including phrases like \"deploy a model\", \"host this LLM on AWS\", \"s"
+            },
+            {
+              "name": "hf-cloud-sagemaker-iam-preflight",
+              "description": "Ensure a usable SageMaker execution role exists before deploying or training. Use this skill whenever about to create a SageMaker endpoint, model, training job, or any resource that requires an execution role. Use it especially when the use"
+            },
+            {
+              "name": "hf-cloud-sagemaker-production-defaults",
+              "description": "Create a SageMaker endpoint (real-time, real-time scale-to-zero, or async) with autoscaling, CloudWatch alarms, and tagging enabled by default. Use this skill whenever about to create a SageMaker endpoint, write deployment code that calls `"
+            },
+            {
+              "name": "hf-cloud-serving-image-selection",
+              "description": "Pick the right serving container for a SageMaker model deployment and find its current image URI. Use this skill whenever about to deploy a model to a SageMaker endpoint and an image URI needs to be chosen — including when the user says \"de"
+            },
+            {
+              "name": "hf-mem",
+              "description": "Estimate the GPU memory needed to run a Hugging Face model (weights, KV cache and inference overhead) and whether it fits on given GPUs, without downloading it. Use when asked how much VRAM a model needs, whether it fits on a GPU, the longe"
+            },
+            {
+              "name": "huggingface-best",
+              "description": ">-"
+            },
+            {
+              "name": "huggingface-datasets",
+              "description": "Use this skill for Hugging Face Dataset Viewer API workflows that fetch subset/split metadata, paginate rows, search text, apply filters, download parquet URLs, and read size or statistics."
+            },
+            {
+              "name": "huggingface-gradio",
+              "description": "Build Gradio web UIs and demos in Python. Use when creating, modifying, debugging, or answering questions about Gradio and its capabilities, components, event listeners, or layouts."
+            },
+            {
+              "name": "huggingface-lora-space-builder",
+              "description": "Build and publish a Gradio demo on Hugging Face Spaces for a user-provided LoRA. Use when someone asks to create, generate, ship, or publish a Space, demo, Gradio app, or playground for a LoRA — including LoRAs for Qwen-Image, Qwen-Image-Ed"
+            },
+            {
+              "name": "huggingface-papers",
+              "description": "Look up and read Hugging Face paper pages in markdown, and use the papers API for structured metadata such as authors, linked models/datasets/spaces, Github repo and project page. Use when the user shares a Hugging Face paper page URL, an a"
+            },
+            {
+              "name": "huggingface-spaces",
+              "description": "Build, deploy, and maintain applications on Hugging Face Spaces — Gradio / Docker / Static SDKs, ZeroGPU and dedicated hardware, model loading, debugging, buckets, inference providers, community grants. Use whenever the user asks to create "
+            },
+            {
+              "name": "huggingface-trackio",
+              "description": "Track and visualize ML training experiments with Trackio. Use when logging metrics during training (Python API), firing alerts for training diagnostics, or retrieving/analyzing logged metrics (CLI). Supports real-time dashboard visualizatio"
+            },
+            {
+              "name": "huggingface-vision-trainer",
+              "description": "Trains and fine-tunes vision models for object detection (D-FINE, RT-DETR v2, DETR, YOLOS), image classification (timm models — MobileNetV3, MobileViT, ResNet, ViT/DINOv3 — plus any Transformers classifier), and SAM/SAM2 segmentation using "
+            },
+            {
+              "name": "huggingface-zerogpu",
+              "description": "AI demos and GPU compute with Gradio Spaces and Hugging Face Spaces ZeroGPU. Use when writing or reviewing code that uses `@spaces.GPU`, configuring `python_version` or `requirements.txt` for a ZeroGPU Space, or handling ZeroGPU-specific co"
+            },
+            {
+              "name": "train-sentence-transformers",
+              "description": "Train or fine-tune sentence-transformers models across `SentenceTransformer` (bi-encoder, dense or static embedding model for retrieval, similarity, clustering, classification, paraphrase mining, dedup, multimodal), `CrossEncoder` (reranker"
+            },
+            {
+              "name": "transformers-js",
+              "description": "Use Transformers.js to run state-of-the-art machine learning models directly in JavaScript/TypeScript. Supports NLP (text classification, translation, summarization), computer vision (image classification, object detection), audio (speech r"
+            },
+            {
+              "name": "trl-training",
+              "description": "Post-train LLMs with TRL (Transformers Reinforcement Learning) — SFT, DPO, GRPO, KTO, and reward-model training. Use when writing or debugging training code with the TRL Python API or the trl CLI."
+            }
+          ]
+        }
+      ]
+    },
+    "imagekit": {
+      "domain": "imagekit.io",
+      "mcp": [
+        {
+          "id": "io.imagekit/admin",
+          "title": "ImageKit Admin",
+          "description": "Official ImageKit admin server: manage origins, URL endpoints, account usage and usage analytics.",
+          "version": "1.0.0",
+          "repository": "https://github.com/imagekit-developer/skills",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://imagekit.io/mcp/admin",
+            "headers": []
+          },
+          "local": null
+        },
+        {
+          "id": "io.imagekit/dam",
+          "title": "ImageKit DAM",
+          "description": "Official ImageKit media library server: search, upload, organize, tag, share and manage assets.",
+          "version": "1.0.0",
+          "repository": "https://github.com/imagekit-developer/skills",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://imagekit.io/mcp/dam",
+            "headers": []
+          },
+          "local": null
+        },
+        {
+          "id": "io.imagekit/devtools",
+          "title": "ImageKit DevTools",
+          "description": "Official ImageKit developer server: search the docs and build transformation URLs. No sign-in.",
+          "version": "1.0.0",
+          "repository": "https://github.com/imagekit-developer/skills",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://devtools-mcp.imagekit.io/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "jira": {
+      "domain": "jira.atlassian.com",
+      "mcp": [
+        {
+          "id": "com.atlassian/atlassian-mcp-server",
+          "title": "Atlassian Rovo MCP Server",
+          "description": "Connect to Atlassian Jira, Confluence, Loom, and more to search, create, and manage your work.",
+          "version": "2.0.0",
+          "repository": "https://github.com/atlassian/atlassian-mcp-server",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.atlassian.com/v2/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": [
+        {
+          "repo": "atlassian/forge-skills",
+          "url": "https://github.com/atlassian/forge-skills",
+          "stars": 34,
+          "skills": [
+            {
+              "name": "forge-app-builder",
+              "description": "Plan, build, scaffold, or safely extend Atlassian Forge apps using current official documentation. Use for fresh Forge apps, existing-app feature work, module and manifest changes, UI Kit or Custom UI implementation, backend functions and e"
+            },
+            {
+              "name": "forge-app-review",
+              "description": ">"
+            },
+            {
+              "name": "forge-connector",
+              "description": ">"
+            },
+            {
+              "name": "forge-cost-optimizer",
+              "description": ">"
+            },
+            {
+              "name": "forge-debugger",
+              "description": "Diagnoses and fixes issues in Atlassian Forge apps. Use this skill whenever a Forge app has errors, crashes, shows blank UI, fails to deploy, doesn't appear after installation, has permission issues, or produces unexpected output. Trigger o"
+            },
+            {
+              "name": "forge-onboarding",
+              "description": "Guide a first-time Forge builder through building Forge Guru, a Rovo Agent that answers Forge questions. Use for Forge onboarding, a first Forge or Rovo app, or resuming this tutorial. Route unrelated existing-app changes, debugging, review"
+            },
+            {
+              "name": "forge-security-review",
+              "description": ">"
+            }
+          ]
+        }
+      ]
+    },
+    "linear": {
+      "domain": "linear.app",
+      "mcp": [
+        {
+          "id": "app.linear/linear",
+          "title": "Linear",
+          "description": "Find and manage issues, projects, and documents in your Linear workspace.",
+          "version": "1.0.2",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.linear.app/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "mapbox": {
+      "domain": "mapbox.com",
+      "mcp": [
+        {
+          "id": "io.github.mapbox/mcp-devkit-server",
+          "title": null,
+          "description": "Provides AI assistants with direct access to Mapbox developer APIs and documentation.",
+          "version": "0.10.0",
+          "repository": "https://github.com/mapbox/mcp-devkit-server",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp-devkit.mapbox.com/mcp",
+            "headers": []
+          },
+          "local": {
+            "registryType": "npm",
+            "identifier": "@mapbox/mcp-devkit-server",
+            "runtimeArgs": [],
+            "args": [],
+            "env": [
+              {
+                "name": "MAPBOX_ACCESS_TOKEN",
+                "secret": true,
+                "description": "Your Mapbox access token. See docs for required scopes."
+              }
+            ]
+          }
+        },
+        {
+          "id": "io.github.mapbox/mcp-docs-server",
+          "title": null,
+          "description": "AI access to Mapbox docs, API references, style specs, and guides. No token required.",
+          "version": "0.4.0",
+          "repository": "https://github.com/mapbox/mcp-docs-server",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp-docs.mapbox.com/mcp",
+            "headers": []
+          },
+          "local": {
+            "registryType": "npm",
+            "identifier": "@mapbox/mcp-docs-server",
+            "runtimeArgs": [],
+            "args": [],
+            "env": []
+          }
+        },
+        {
+          "id": "io.github.mapbox/mcp-server",
+          "title": null,
+          "description": "Geospatial intelligence with Mapbox APIs like geocoding, POI search, directions, isochrones, etc.",
+          "version": "0.18.1",
+          "repository": "https://github.com/mapbox/mcp-server",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.mapbox.com/mcp",
+            "headers": []
+          },
+          "local": {
+            "registryType": "npm",
+            "identifier": "@mapbox/mcp-server",
+            "runtimeArgs": [],
+            "args": [],
+            "env": [
+              {
+                "name": "MAPBOX_ACCESS_TOKEN",
+                "secret": true,
+                "description": "Your Mapbox access token"
+              }
+            ]
+          }
+        }
+      ],
+      "skills": [
+        {
+          "repo": "mapbox/mapbox-agent-skills",
+          "url": "https://github.com/mapbox/mapbox-agent-skills",
+          "stars": 88,
+          "skills": [
+            {
+              "name": "mapbox-android-compose-migration",
+              "description": "Move Android Mapbox map and navigation screens from the View system (XML MapView, AndroidView-wrapped MapView, fragments) to Jetpack Compose with a coding agent. Covers the Mapbox parts of the screen (MapboxMap composable, viewport state, s"
+            },
+            {
+              "name": "mapbox-android-maps-v10-to-v11-migration",
+              "description": "Migrate an Android app from Mapbox Maps SDK v10 to v11 with a coding agent. Inventories v10 usage, plans the work by area with effort and blockers, migrates one area at a time to the current recommended v11 APIs (Featureset Interactions, Fe"
+            },
+            {
+              "name": "mapbox-android-navigation-v2-to-v3-migration",
+              "description": "Migrate an Android app from Mapbox Navigation SDK v2 to v3 with a coding agent. Inventories v2 usage, plans the work by area with effort and blockers, migrates one area at a time, and surfaces every behavior change (reroute control, arrival"
+            },
+            {
+              "name": "mapbox-android-patterns",
+              "description": "Official integration patterns for Mapbox Maps SDK on Android. Covers installation, adding markers, user location, custom data, styles, camera control, and featureset interactions. Based on official Mapbox documentation."
+            },
+            {
+              "name": "mapbox-android-sdk-inventory",
+              "description": "Produce a factual inventory of what an Android app currently uses from the Mapbox SDKs, with a coding agent. Reports the resolved version of every Mapbox dependency, the modules used, every Mapbox class, function, overload and constant the "
+            },
+            {
+              "name": "mapbox-cartography",
+              "description": "Expert guidance on map design principles, color theory, visual hierarchy, typography, and cartographic best practices for creating effective and beautiful maps with Mapbox. Use when designing map styles, choosing colors, or making cartograp"
+            },
+            {
+              "name": "mapbox-data-visualization-patterns",
+              "description": "Patterns for visualizing data on maps including choropleth maps, heat maps, 3D visualizations, data-driven styling, and animated data. Covers layer types, color scales, and performance optimization."
+            },
+            {
+              "name": "mapbox-flutter-patterns",
+              "description": "Official integration patterns for the Mapbox Maps Flutter SDK. Covers installation, iOS/Android platform setup, access token configuration, MapWidget initialization, camera control, annotations with tap handling, user location, and loading "
+            },
+            {
+              "name": "mapbox-geospatial-operations",
+              "description": "Expert guidance on choosing the right geospatial tool based on problem type, accuracy requirements, and performance needs"
+            },
+            {
+              "name": "mapbox-google-maps-migration",
+              "description": "Migration guide for developers moving from Google Maps Platform to Mapbox GL JS, covering API equivalents, pattern translations, and key differences"
+            },
+            {
+              "name": "mapbox-ios-maps-v10-to-v11-migration",
+              "description": "Migrate an iOS app from Mapbox Maps SDK v10 to v11 with a coding agent. Inventories v10 usage, plans the work by area with effort and blockers, migrates one area at a time to the current recommended v11 APIs (Featureset Interactions, Featur"
+            },
+            {
+              "name": "mapbox-ios-navigation-v2-to-v3-migration",
+              "description": "Migrate an iOS app from Mapbox Navigation SDK v2 to v3 with a coding agent. Inventories v2 usage, plans the work by area with effort and blockers, migrates one area at a time, and surfaces every behavior change (reroute veto, arrival callba"
+            },
+            {
+              "name": "mapbox-ios-patterns",
+              "description": "Official integration patterns for Mapbox Maps SDK on iOS. Covers installation, adding markers, user location, custom data, styles, camera control, and featureset interactions. Based on official Mapbox documentation."
+            },
+            {
+              "name": "mapbox-ios-swiftui-migration",
+              "description": "Move iOS Mapbox map and navigation screens from UIKit (MapView in a view controller, storyboards, or UIViewRepresentable wrappers) to SwiftUI with a coding agent. Covers the Mapbox parts of the screen (the SwiftUI Map view, Viewport, map co"
+            },
+            {
+              "name": "mapbox-location-grounding",
+              "description": "Compose Mapbox MCP tools to produce grounded, cited location-aware responses from live data instead of training data"
+            },
+            {
+              "name": "mapbox-maplibre-migration",
+              "description": "Guide for migrating from MapLibre GL JS to Mapbox GL JS, covering API compatibility, token setup, style configuration, and the benefits of Mapbox's official support and ecosystem"
+            },
+            {
+              "name": "mapbox-mcp-devkit-patterns",
+              "description": "Integration patterns for Mapbox MCP DevKit Server in AI coding assistants. Covers setup, style management, token management, validation workflows, and documentation access through MCP. Use when building Mapbox applications with AI coding as"
+            },
+            {
+              "name": "mapbox-mcp-runtime-patterns",
+              "description": "Integration patterns for Mapbox MCP Server in AI applications and agent frameworks. Covers runtime integration with pydantic-ai, mastra, LangChain, and custom agents. Use when building AI-powered applications that need geospatial capabiliti"
+            },
+            {
+              "name": "mapbox-navigation-patterns",
+              "description": "Navigation implementation patterns for turn-by-turn directions, route optimization, real-time traffic, multi-stop routing, and voice guidance across web, iOS, and Android platforms"
+            },
+            {
+              "name": "mapbox-search-integration",
+              "description": "Complete workflow for implementing Mapbox search in applications - from discovery questions to production-ready integration with best practices"
+            },
+            {
+              "name": "mapbox-search-patterns",
+              "description": "Expert guidance on choosing the right Mapbox search tool and parameters for geocoding, POI search, and location discovery"
+            },
+            {
+              "name": "mapbox-store-locator-patterns",
+              "description": "Common patterns for building store locators, restaurant finders, and location-based search applications with Mapbox. Covers marker display, filtering, distance calculation, and interactive lists."
+            },
+            {
+              "name": "mapbox-style-patterns",
+              "description": "Common style patterns, layer configurations, and recipes for typical mapping scenarios including restaurant finders, real estate, data visualization, navigation, delivery/logistics, and more. Use when implementing specific map use cases or "
+            },
+            {
+              "name": "mapbox-style-quality",
+              "description": "Expert guidance on validating, optimizing, and ensuring quality of Mapbox styles through validation, accessibility checks, and optimization. Use when preparing styles for production, debugging issues, or ensuring map quality standards."
+            },
+            {
+              "name": "mapbox-token-security",
+              "description": "Security best practices for Mapbox access tokens, including scope management, URL restrictions, rotation strategies, and protecting sensitive data. Use when creating, managing, or advising on Mapbox token security."
+            },
+            {
+              "name": "mapbox-web-integration-patterns",
+              "description": "Official integration patterns for Mapbox GL JS across popular web frameworks (React, Vue, Svelte, Angular). Covers setup, lifecycle management, token handling, search integration, and common pitfalls. Based on Mapbox's create-web-app scaffo"
+            },
+            {
+              "name": "mapbox-web-performance-patterns",
+              "description": "Performance optimization patterns for Mapbox GL JS web applications. Covers initialization waterfalls, bundle size, rendering performance, memory management, and web optimization. Prioritized by impact on user experience."
+            }
+          ]
+        }
+      ]
+    },
+    "monday": {
+      "domain": "monday.com",
+      "mcp": [
+        {
+          "id": "com.monday/monday.com",
+          "title": null,
+          "description": "MCP server for monday.com integration.",
+          "version": "0.0.1",
+          "repository": "https://github.com/mondaycom/mcp",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.monday.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "mongodb-atlas": {
+      "domain": "mongodb.com",
+      "mcp": [
+        {
+          "id": "io.github.mongodb-js/mongodb-mcp-server",
+          "title": null,
+          "description": "Official MongoDB MCP server: let AI agents search and manage databases and the Atlas data platform",
+          "version": "3.4.0",
+          "repository": "https://github.com/mongodb-js/mongodb-mcp-server",
+          "remote": null,
+          "local": {
+            "registryType": "npm",
+            "identifier": "mongodb-mcp-server",
+            "runtimeArgs": [],
+            "args": [],
+            "env": []
+          }
+        }
+      ],
+      "skills": []
+    },
+    "mux": {
+      "domain": "mux.com",
+      "mcp": [
+        {
+          "id": "com.mux/mcp",
+          "title": null,
+          "description": "The official MCP Server for the Mux API",
+          "version": "12.8.0",
+          "repository": "https://github.com/muxinc/mux-node-sdk",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.mux.com",
+            "headers": []
+          },
+          "local": {
+            "registryType": "npm",
+            "identifier": "@mux/mcp",
+            "runtimeArgs": [],
+            "args": [],
+            "env": [
+              {
+                "name": "MUX_TOKEN_ID",
+                "secret": true,
+                "description": "Your Mux access token ID"
+              },
+              {
+                "name": "MUX_TOKEN_SECRET",
+                "secret": true,
+                "description": "Your Mux access token secret"
+              }
+            ]
+          }
+        }
+      ],
+      "skills": []
+    },
+    "neon": {
+      "domain": "neon.com",
+      "mcp": [
+        {
+          "id": "com.neon/mcp",
+          "title": "Neon",
+          "description": "Official Neon MCP server for managing Neon projects and Lakebase Postgres databases.",
+          "version": "2.0.0",
+          "repository": "https://github.com/neondatabase/mcp-server-neon",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.neon.tech/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "new-relic": {
+      "domain": "newrelic.com",
+      "mcp": [
+        {
+          "id": "com.newrelic/mcp-server",
+          "title": "New Relic MCP Server",
+          "description": "Access New Relic observability data through MCP - query metrics, logs, traces, entities, and more",
+          "version": "0.1.0",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.newrelic.com/mcp",
+            "headers": [
+              {
+                "name": "api-key",
+                "secret": true,
+                "description": "New Relic API Key (User Key starting with NRAK-)"
+              }
+            ]
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "notion": {
+      "domain": "notion.so",
+      "mcp": [
+        {
+          "id": "com.notion/mcp",
+          "title": null,
+          "description": "Official Notion MCP server",
+          "version": "1.0.1",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.notion.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": [
+        {
+          "repo": "makenotion/skills",
+          "url": "https://github.com/makenotion/skills",
+          "stars": 186,
+          "skills": [
+            {
+              "name": "notion-apps",
+              "description": "Set up and scaffold Notion Apps with the Notion Apps SDK and `ntn`; use when starting a Notion App project."
+            },
+            {
+              "name": "notion-cli",
+              "description": ">-"
+            }
+          ]
+        }
+      ]
+    },
+    "openai": {
+      "domain": "openai.com",
+      "mcp": [],
+      "skills": [
+        {
+          "repo": "openai/skills",
+          "url": "https://github.com/openai/skills",
+          "stars": 29213,
+          "skills": [
+            {
+              "name": "aspnet-core",
+              "description": "Build, review, refactor, or architect ASP.NET Core web applications using current official guidance for .NET web development. Use when working on Blazor Web Apps, Razor Pages, MVC, Minimal APIs, controller-based Web APIs, SignalR, gRPC, mid"
+            },
+            {
+              "name": "chatgpt-apps",
+              "description": "Build, scaffold, refactor, and troubleshoot ChatGPT Apps SDK applications that combine an MCP server and widget UI. Use when Codex needs to design tools, register UI resources, wire the MCP Apps bridge or ChatGPT compatibility APIs, apply A"
+            },
+            {
+              "name": "cli-creator",
+              "description": "Build a composable CLI for Codex from API docs, an OpenAPI spec, existing curl examples, an SDK, a web app, an admin tool, or a local script. Use when the user wants Codex to create a command-line tool that can run from any repo, expose com"
+            },
+            {
+              "name": "cloudflare-deploy",
+              "description": "Deploy applications and infrastructure to Cloudflare using Workers, Pages, and related platform services. Use when the user asks to deploy, host, publish, or set up a project on Cloudflare."
+            },
+            {
+              "name": "define-goal",
+              "description": "Help the user define a concrete, measurable goal before starting work, especially when they ask to use the goal tool, create a goal, set an objective, clarify success criteria, or turn a fuzzy intention into a quantitative outcome. Use this"
+            },
+            {
+              "name": "figma",
+              "description": "Use the Figma MCP server to fetch design context, screenshots, variables, and assets from Figma, and to translate Figma nodes into production code. Trigger when a task involves Figma URLs, node IDs, design-to-code implementation, or Figma M"
+            },
+            {
+              "name": "figma-code-connect-components",
+              "description": "Connects Figma design components to code components using Code Connect mapping tools. Use when user says \"code connect\", \"connect this component to code\", \"map this component\", \"link component to code\", \"create code connect mapping\", or wan"
+            },
+            {
+              "name": "figma-create-design-system-rules",
+              "description": "Generates custom design system rules for the user's codebase. Use when user says \"create design system rules\", \"generate rules for my project\", \"set up design rules\", \"customize design system guidelines\", or wants to establish project-speci"
+            },
+            {
+              "name": "figma-create-new-file",
+              "description": "Create a new blank Figma file. Use when the user wants to create a new Figma design or FigJam file, or when you need a new file before calling use_figma. Handles plan resolution via whoami if needed. Usage — /figma-create-new-file [editorTy"
+            },
+            {
+              "name": "figma-generate-design",
+              "description": "Use this skill alongside figma-use when the task involves translating an application page, view, or multi-section layout into Figma. Triggers: 'write to Figma', 'create in Figma from code', 'push page to Figma', 'take this app/page and buil"
+            },
+            {
+              "name": "figma-generate-library",
+              "description": "Build or update a professional-grade design system in Figma from a codebase. Use when the user wants to create variables/tokens, build component libraries, set up theming (light/dark modes), document foundations, or reconcile gaps between c"
+            },
+            {
+              "name": "figma-implement-design",
+              "description": "Translates Figma designs into production-ready application code with 1:1 visual fidelity. Use when implementing UI code from Figma files, when user mentions \"implement design\", \"generate code\", \"implement component\", provides Figma URLs, or"
+            },
+            {
+              "name": "figma-use",
+              "description": "**MANDATORY prerequisite** — you MUST invoke this skill BEFORE every `use_figma` tool call. NEVER call `use_figma` directly without loading this skill first. Skipping it causes common, hard-to-debug failures. Trigger whenever the user wants"
+            },
+            {
+              "name": "gh-address-comments",
+              "description": "Help address review/issue comments on the open GitHub PR for the current branch using gh CLI; verify gh auth first and prompt the user to authenticate if not logged in."
+            },
+            {
+              "name": "gh-fix-ci",
+              "description": "Use when a user asks to debug or fix failing GitHub PR checks that run in GitHub Actions; use `gh` to inspect checks and logs, summarize failure context, draft a fix plan, and implement only after explicit approval. Treat external providers"
+            },
+            {
+              "name": "hatch-pet",
+              "description": "Create, repair, validate, visually QA, and package Codex-compatible animated pets and pet spritesheets from character art, generated images, company or prospect brand cues, or visual references. Use when a user wants a lightweight-worker Co"
+            },
+            {
+              "name": "imagegen",
+              "description": "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an "
+            },
+            {
+              "name": "jupyter-notebook",
+              "description": "Use when the user asks to create, scaffold, or edit Jupyter notebooks (`.ipynb`) for experiments, explorations, or tutorials; prefer the bundled templates and run the helper script `new_notebook.py` to generate a clean starting notebook."
+            },
+            {
+              "name": "linear",
+              "description": "Manage issues, projects & team workflows in Linear. Use when the user wants to read, create or updates tickets in Linear."
+            },
+            {
+              "name": "migrate-to-codex",
+              "description": "Migrate supported instruction files, skills, agents, and MCP config into Codex project and global files."
+            },
+            {
+              "name": "netlify-deploy",
+              "description": "Deploy web projects to Netlify using the Netlify CLI (`npx netlify`). Use when the user asks to deploy, host, publish, or link a site/repo on Netlify, including preview and production deploys."
+            },
+            {
+              "name": "notion-knowledge-capture",
+              "description": "Capture conversations and decisions into structured Notion pages; use when turning chats/notes into wiki entries, how-tos, decisions, or FAQs with proper linking."
+            },
+            {
+              "name": "notion-meeting-intelligence",
+              "description": "Prepare meeting materials with Notion context and Codex research; use when gathering context, drafting agendas/pre-reads, and tailoring materials to attendees."
+            },
+            {
+              "name": "notion-research-documentation",
+              "description": "Research across Notion and synthesize into structured documentation; use when gathering info from multiple Notion sources to produce briefs, comparisons, or reports with citations."
+            },
+            {
+              "name": "notion-spec-to-implementation",
+              "description": "Turn Notion specs into implementation plans, tasks, and progress tracking; use when implementing PRDs/feature specs and creating Notion plans + tasks from them."
+            },
+            {
+              "name": "openai-docs",
+              "description": "Use when the user asks how to build with OpenAI products or APIs, asks about Codex itself or choosing Codex surfaces, needs up-to-date official documentation with citations, help choosing the latest model for a use case, or model upgrade an"
+            },
+            {
+              "name": "pdf",
+              "description": "Use when tasks involve reading, creating, or reviewing PDF files where rendering and layout matter; prefer visual checks by rendering pages (Poppler) and use Python tools such as `reportlab`, `pdfplumber`, and `pypdf` for generation and ext"
+            },
+            {
+              "name": "playwright",
+              "description": "Use when the task requires automating a real browser from the terminal (navigation, form filling, snapshots, screenshots, data extraction, UI-flow debugging) via `playwright-cli` or the bundled wrapper script."
+            },
+            {
+              "name": "playwright-interactive",
+              "description": "Persistent browser and Electron interaction through `js_repl` for fast iterative UI debugging."
+            },
+            {
+              "name": "render-deploy",
+              "description": "Deploy applications to Render by analyzing codebases, generating render.yaml Blueprints, and providing Dashboard deeplinks. Use when the user wants to deploy, host, publish, or set up their application on Render's cloud platform."
+            },
+            {
+              "name": "screenshot",
+              "description": "Use when the user explicitly asks for a desktop or system screenshot (full screen, specific app or window, or a pixel region), or when tool-specific capture capabilities are unavailable and an OS-level capture is needed."
+            },
+            {
+              "name": "security-best-practices",
+              "description": "Perform language and framework specific security best-practice reviews and suggest improvements. Trigger only when the user explicitly requests security best practices guidance, a security review/report, or secure-by-default coding help. Tr"
+            },
+            {
+              "name": "security-ownership-map",
+              "description": "Analyze git repositories to build a security ownership topology (people-to-file), compute bus factor and sensitive-code ownership, and export CSV/JSON for graph databases and visualization. Trigger only when the user explicitly wants a secu"
+            },
+            {
+              "name": "security-threat-model",
+              "description": "Repository-grounded threat modeling that enumerates trust boundaries, assets, attacker capabilities, abuse paths, and mitigations, and writes a concise Markdown threat model. Trigger only when the user explicitly asks to threat model a code"
+            },
+            {
+              "name": "sentry",
+              "description": "Use when the user asks to inspect Sentry issues or events, summarize recent production errors, or pull basic Sentry health data via the Sentry CLI; perform read-only queries using the `sentry` command."
+            },
+            {
+              "name": "speech",
+              "description": "Use when the user asks for text-to-speech narration or voiceover, accessibility reads, audio prompts, or batch speech generation via the OpenAI Audio API; run the bundled CLI (`scripts/text_to_speech.py`) with built-in voices and require `O"
+            },
+            {
+              "name": "transcribe",
+              "description": "Transcribe audio files to text with optional diarization and known-speaker hints. Use when a user asks to transcribe speech from audio/video, extract text from recordings, or label speakers in interviews or meetings."
+            },
+            {
+              "name": "vercel-deploy",
+              "description": "Deploy applications and websites to Vercel. Use when the user requests deployment actions like \"deploy my app\", \"deploy and give me the link\", \"push this live\", or \"create a preview deployment\"."
+            },
+            {
+              "name": "winui-app",
+              "description": "Bootstrap, develop, and design modern WinUI 3 desktop applications with C# and the Windows App SDK using official Microsoft guidance, WinUI Gallery patterns, Windows App SDK samples, and CommunityToolkit components. Use when creating a bran"
+            },
+            {
+              "name": "yeet",
+              "description": "Use only when the user explicitly asks to stage, commit, push, and open a GitHub pull request in one flow using the GitHub CLI (`gh`)."
+            }
+          ]
+        }
+      ]
+    },
+    "openweather": {
+      "domain": "openweathermap.org",
+      "mcp": [
+        {
+          "id": "org.openweathermap/agents",
+          "title": "OpenWeather for agents",
+          "description": "OpenWeather data for AI agents: list feeds, sign up, check balance, get a top-up link, fetch data.",
+          "version": "0.3.0",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.openweathermap.org/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "paddle": {
+      "domain": "paddle.com",
+      "mcp": [
+        {
+          "id": "com.paddle/mcp",
+          "title": "Paddle",
+          "description": "Query and manage Paddle Billing: pricing, subscriptions, payments, revenue reports and webhooks.",
+          "version": "0.1.2",
+          "repository": "https://github.com/PaddleHQ/paddle-remote-mcp-instructions",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.paddle.com/mcp",
+            "headers": []
+          },
+          "local": null
+        },
+        {
+          "id": "com.paddle/mcp-sandbox",
+          "title": "Paddle (Sandbox)",
+          "description": "Test Paddle Billing in sandbox: pricing, subscriptions, payments, webhooks and event simulations.",
+          "version": "0.1.2",
+          "repository": "https://github.com/PaddleHQ/paddle-remote-mcp-instructions",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://sandbox-mcp.paddle.com/mcp",
+            "headers": [
+              {
+                "name": "Authorization",
+                "secret": true,
+                "description": null
+              }
+            ]
+          },
+          "local": null
+        }
+      ],
+      "skills": [
+        {
+          "repo": "PaddleHQ/paddle-agent-skills",
+          "url": "https://github.com/PaddleHQ/paddle-agent-skills",
+          "stars": 9,
+          "skills": [
+            {
+              "name": "paddle-billing-history",
+              "description": "Render the authenticated user's billing history in Next.js — listing transactions via the Paddle Node SDK, the mandatory customer-id filter, pagination via `.next()`/`.hasMore`, status filtering, on-demand invoice PDF links, and formatting "
+            },
+            {
+              "name": "paddle-billing-history",
+              "description": "Render the authenticated user's billing history in Next.js — listing transactions via the Paddle Node SDK, the mandatory customer-id filter, pagination via `.next()`/`.hasMore`, status filtering, on-demand invoice PDF links, and formatting "
+            },
+            {
+              "name": "paddle-billing-history",
+              "description": "Render the authenticated user's billing history in Next.js — listing transactions via the Paddle Node SDK, the mandatory customer-id filter, pagination via `.next()`/`.hasMore`, status filtering, on-demand invoice PDF links, and formatting "
+            },
+            {
+              "name": "paddle-billing-history",
+              "description": "Render the authenticated user's billing history in Next.js — listing transactions via the Paddle Node SDK, the mandatory customer-id filter, pagination via `.next()`/`.hasMore`, status filtering, on-demand invoice PDF links, and formatting "
+            },
+            {
+              "name": "paddle-catalog-setup",
+              "description": "Create the Paddle products and prices that other Paddle skills depend on — try MCP tools first, then the Paddle CLI, fall back to a Node SDK seed script, or dictate dashboard steps as a last resort."
+            },
+            {
+              "name": "paddle-catalog-setup",
+              "description": "Create the Paddle products and prices that other Paddle skills depend on — try MCP tools first, then the Paddle CLI, fall back to a Node SDK seed script, or dictate dashboard steps as a last resort."
+            },
+            {
+              "name": "paddle-catalog-setup",
+              "description": "Create the Paddle products and prices that other Paddle skills depend on — try MCP tools first, then the Paddle CLI, fall back to a Node SDK seed script, or dictate dashboard steps as a last resort."
+            },
+            {
+              "name": "paddle-checkout-web",
+              "description": "Add a Paddle Checkout to a Next.js web app — overlay or inline, with event handling, customer pre-fill, and dynamic line item updates."
+            },
+            {
+              "name": "paddle-checkout-web",
+              "description": "Add a Paddle Checkout to a Next.js web app — overlay or inline, with event handling, customer pre-fill, and dynamic line item updates."
+            },
+            {
+              "name": "paddle-checkout-web",
+              "description": "Add a Paddle Checkout to a Next.js web app — overlay or inline, with event handling, customer pre-fill, and dynamic line item updates."
+            },
+            {
+              "name": "paddle-customer-portal",
+              "description": "Mint a Paddle customer portal session URL from a Next.js Server Action — the portal-vs-custom-billing-screen trade-off, auth, ownership, URL structure (overview vs deep links), and the security model."
+            },
+            {
+              "name": "paddle-customer-portal",
+              "description": "Mint a Paddle customer portal session URL from a Next.js Server Action — the portal-vs-custom-billing-screen trade-off, auth, ownership, URL structure (overview vs deep links), and the security model."
+            },
+            {
+              "name": "paddle-customer-portal",
+              "description": "Mint a Paddle customer portal session URL from a Next.js Server Action — the portal-vs-custom-billing-screen trade-off, auth, ownership, URL structure (overview vs deep links), and the security model."
+            },
+            {
+              "name": "paddle-migrate-lemon-squeezy",
+              "description": "Move a Lemon Squeezy integration to Paddle Billing — audit the codebase, inventory the store read-only, map variants to Paddle products and prices, map webhooks and custom data, rebuild license keys, and prepare the subscriber file for a Pa"
+            },
+            {
+              "name": "paddle-migrate-lemon-squeezy",
+              "description": "Move a Lemon Squeezy integration to Paddle Billing — audit the codebase, inventory the store read-only, map variants to Paddle products and prices, map webhooks and custom data, rebuild license keys, and prepare the subscriber file for a Pa"
+            },
+            {
+              "name": "paddle-migrate-lemon-squeezy",
+              "description": "Move a Lemon Squeezy integration to Paddle Billing — audit the codebase, inventory the store read-only, map variants to Paddle products and prices, map webhooks and custom data, rebuild license keys, and prepare the subscriber file for a Pa"
+            },
+            {
+              "name": "paddle-onboarding",
+              "description": "Check a Paddle account's onboarding status in sandbox or live — audit settings, credentials, notification destinations, catalog, domains, and verification, report what's done and missing against the go-live checklist, then fix the gaps the "
+            },
+            {
+              "name": "paddle-onboarding",
+              "description": "Check a Paddle account's onboarding status in sandbox or live — audit settings, credentials, notification destinations, catalog, domains, and verification, report what's done and missing against the go-live checklist, then fix the gaps the "
+            },
+            {
+              "name": "paddle-onboarding",
+              "description": "Check a Paddle account's onboarding status in sandbox or live — audit settings, credentials, notification destinations, catalog, domains, and verification, report what's done and missing against the go-live checklist, then fix the gaps the "
+            },
+            {
+              "name": "paddle-pricing-pages",
+              "description": "Render country-localized prices on a Next.js pricing page using Paddle.js PricePreview — country detection, billing frequency toggle, and currency formatting."
+            },
+            {
+              "name": "paddle-pricing-pages",
+              "description": "Render country-localized prices on a Next.js pricing page using Paddle.js PricePreview — country detection, billing frequency toggle, and currency formatting."
+            },
+            {
+              "name": "paddle-pricing-pages",
+              "description": "Render country-localized prices on a Next.js pricing page using Paddle.js PricePreview — country detection, billing frequency toggle, and currency formatting."
+            },
+            {
+              "name": "paddle-sandbox-testing",
+              "description": "Test a Paddle integration end-to-end using the sandbox environment, test cards, the webhook simulator, and local tunnels — without taking real money."
+            },
+            {
+              "name": "paddle-sandbox-testing",
+              "description": "Test a Paddle integration end-to-end using the sandbox environment, test cards, the webhook simulator, and local tunnels — without taking real money."
+            },
+            {
+              "name": "paddle-sandbox-testing",
+              "description": "Test a Paddle integration end-to-end using the sandbox environment, test cards, the webhook simulator, and local tunnels — without taking real money."
+            },
+            {
+              "name": "paddle-subscription-cancel",
+              "description": "Cancel a Paddle subscription from a Next.js Server Action — auth, ownership check, safe `effectiveFrom` default, revalidation, and the `canceled` vs `scheduledChange` distinction."
+            },
+            {
+              "name": "paddle-subscription-cancel",
+              "description": "Cancel a Paddle subscription from a Next.js Server Action — auth, ownership check, safe `effectiveFrom` default, revalidation, and the `canceled` vs `scheduledChange` distinction."
+            },
+            {
+              "name": "paddle-subscription-cancel",
+              "description": "Cancel a Paddle subscription from a Next.js Server Action — auth, ownership check, safe `effectiveFrom` default, revalidation, and the `canceled` vs `scheduledChange` distinction."
+            },
+            {
+              "name": "paddle-subscription-sync",
+              "description": "Mirror Paddle subscription and customer state into your database via webhooks — schema, upsert pattern, status semantics, scheduled changes, and access gating."
+            },
+            {
+              "name": "paddle-subscription-sync",
+              "description": "Mirror Paddle subscription and customer state into your database via webhooks — schema, upsert pattern, status semantics, scheduled changes, and access gating."
+            },
+            {
+              "name": "paddle-subscription-sync",
+              "description": "Mirror Paddle subscription and customer state into your database via webhooks — schema, upsert pattern, status semantics, scheduled changes, and access gating."
+            },
+            {
+              "name": "paddle-subscription-update",
+              "description": "Change a Paddle subscription's plan from a Next.js Server Action — auth, ownership check, `prorationBillingMode`, items-array replace semantics, preview-before-commit, and `on_payment_failure` handling."
+            },
+            {
+              "name": "paddle-subscription-update",
+              "description": "Change a Paddle subscription's plan from a Next.js Server Action — auth, ownership check, `prorationBillingMode`, items-array replace semantics, preview-before-commit, and `on_payment_failure` handling."
+            },
+            {
+              "name": "paddle-subscription-update",
+              "description": "Change a Paddle subscription's plan from a Next.js Server Action — auth, ownership check, `prorationBillingMode`, items-array replace semantics, preview-before-commit, and `on_payment_failure` handling."
+            },
+            {
+              "name": "paddle-usage-based-billing",
+              "description": "Add Paddle usage-based billing (early access) to a Next.js app — early access check, usage balance units, meters, price allowances, usage events, balance gating, and `usage_balance.depleted`, using the Paddle API directly."
+            },
+            {
+              "name": "paddle-usage-based-billing",
+              "description": "Add Paddle usage-based billing (early access) to a Next.js app — early access check, usage balance units, meters, price allowances, usage events, balance gating, and `usage_balance.depleted`, using the Paddle API directly."
+            },
+            {
+              "name": "paddle-usage-based-billing",
+              "description": "Add Paddle usage-based billing (early access) to a Next.js app — early access check, usage balance units, meters, price allowances, usage events, balance gating, and `usage_balance.depleted`, using the Paddle API directly."
+            },
+            {
+              "name": "paddle-webhooks",
+              "description": "Receive and verify Paddle webhooks in a Next.js Route Handler — signature verification, idempotency, retry semantics, and local testing."
+            },
+            {
+              "name": "paddle-webhooks",
+              "description": "Receive and verify Paddle webhooks in a Next.js Route Handler — signature verification, idempotency, retry semantics, and local testing."
+            },
+            {
+              "name": "paddle-webhooks",
+              "description": "Receive and verify Paddle webhooks in a Next.js Route Handler — signature verification, idempotency, retry semantics, and local testing."
+            }
+          ]
+        }
+      ]
+    },
+    "paypal": {
+      "domain": "paypal.com",
+      "mcp": [
+        {
+          "id": "com.paypal.mcp/mcp",
+          "title": null,
+          "description": "PayPal MCP server provides access to PayPal services and operations for AI assistants",
+          "version": "1.0.0",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.paypal.com/mcp",
+            "headers": [
+              {
+                "name": "Authorization",
+                "secret": true,
+                "description": "OAuth Bearer token for API authentication (format: Bearer <token>)"
+              }
+            ]
+          },
+          "local": null
+        },
+        {
+          "id": "io.github.paypal/paypal-mcp-server",
+          "title": null,
+          "description": "A command line tool for setting up PayPal MCP server",
+          "version": "1.8.1",
+          "repository": "https://github.com/paypal/paypal-mcp-server",
+          "remote": null,
+          "local": {
+            "registryType": "npm",
+            "identifier": "@paypal/mcp",
+            "runtimeArgs": [],
+            "args": [],
+            "env": [
+              {
+                "name": "PAYPAL_ACCESS_TOKEN",
+                "secret": true,
+                "description": "YOUR_PAYPAL_ACCESS_TOKEN ref: https://docs.paypal.ai/developer/how-to/api/get-started "
+              },
+              {
+                "name": "PAYPAL_ENVIRONMENT",
+                "secret": false,
+                "description": "'SANDBOX' or 'LIVE'"
+              }
+            ]
+          }
+        }
+      ],
+      "skills": []
+    },
+    "perplexity": {
+      "domain": "perplexity.ai",
+      "mcp": [
+        {
+          "id": "ai.perplexity/mcp-server",
+          "title": "Perplexity API Platform",
+          "description": "Real-time web search, reasoning, and research through Perplexity's API",
+          "version": "1.5.0",
+          "repository": null,
+          "remote": null,
+          "local": {
+            "registryType": "npm",
+            "identifier": "@perplexity-ai/mcp-server",
+            "runtimeArgs": [],
+            "args": [],
+            "env": []
+          }
+        }
+      ],
+      "skills": []
+    },
+    "pinecone": {
+      "domain": "pinecone.io",
+      "mcp": [],
+      "skills": [
+        {
+          "repo": "pinecone-io/skills",
+          "url": "https://github.com/pinecone-io/skills",
+          "stars": 17,
+          "skills": [
+            {
+              "name": "pinecone-assistant",
+              "description": "Create, manage, and chat with Pinecone Assistants for document Q&A with citations. Handles all assistant operations - create, upload, sync, chat, context retrieval, and list. Recognizes natural language like \"create an assistant from my doc"
+            },
+            {
+              "name": "pinecone-cli",
+              "description": "Guide for using the Pinecone CLI (pc) to manage Pinecone resources from the terminal. The CLI supports ALL index types (standard, integrated, sparse) and all vector operations — unlike the MCP which only supports integrated indexes. Use for"
+            },
+            {
+              "name": "pinecone-docs",
+              "description": "Curated documentation reference for developers building with Pinecone. Contains links to official docs organized by topic and data format references. Use when writing Pinecone code, looking up API parameters, or needing the correct format f"
+            },
+            {
+              "name": "pinecone-full-text-search",
+              "description": "Create, ingest into, and query a Pinecone full-text-search (FTS) document index using the graduated document-schema API (Python SDK 10.1.0+, API version 2026-07). Use when the user or agent asks to build a text search index on Pinecone, hav"
+            },
+            {
+              "name": "pinecone-help",
+              "description": "Overview of all available Pinecone skills and what a user needs to get started. Invoke when a user asks what skills are available, how to get started with Pinecone, or what they need to set up before using any Pinecone skill."
+            },
+            {
+              "name": "pinecone-mcp",
+              "description": "Reference for the Pinecone MCP server tools. Documents all available tools - list-indexes, describe-index, describe-index-stats, create-index-for-model, upsert-records, search-records, cascading-search, and rerank-documents. Use when an age"
+            },
+            {
+              "name": "pinecone-n8n",
+              "description": "Build n8n workflows using the Pinecone Assistant node or Pinecone Vector Store node. Use when building RAG pipelines, chat-with-docs workflows, configuring Pinecone nodes in n8n, troubleshooting Pinecone n8n nodes, or asking about best prac"
+            },
+            {
+              "name": "pinecone-query",
+              "description": "Query integrated indexes using text with Pinecone MCP. IMPORTANT - This skill ONLY works with integrated indexes (indexes with built-in Pinecone embedding models like multilingual-e5-large). For standard indexes or advanced vector operation"
+            },
+            {
+              "name": "pinecone-quickstart",
+              "description": "Interactive Pinecone quickstart for new developers. Choose between two paths - Database (create a document index with integrated embedding, upsert sample documents, and search them by meaning and by exact terms, using the Pinecone MCP or bu"
+            }
+          ]
+        }
+      ]
+    },
+    "posthog": {
+      "domain": "posthog.com",
+      "mcp": [
+        {
+          "id": "com.posthog/mcp",
+          "title": "PostHog",
+          "description": "Query analytics, manage feature flags and experiments, and investigate errors in PostHog.",
+          "version": "1.0.0",
+          "repository": "https://github.com/PostHog/posthog",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.posthog.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "postman": {
+      "domain": "postman.com",
+      "mcp": [
+        {
+          "id": "com.postman/postman-mcp-server",
+          "title": "Postman MCP Server",
+          "description": "Give your AI agents trusted access to the full Postman platform.",
+          "version": "2.15.0",
+          "repository": "https://github.com/postmanlabs/postman-mcp-server",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.postman.com/mcp",
+            "headers": [
+              {
+                "name": "Authorization",
+                "secret": true,
+                "description": "A Bearer token and a valid Postman API key for authentication."
+              }
+            ]
+          },
+          "local": {
+            "registryType": "npm",
+            "identifier": "@postman/postman-mcp-server",
+            "runtimeArgs": [],
+            "args": [],
+            "env": [
+              {
+                "name": "POSTMAN_API_KEY",
+                "secret": true,
+                "description": "A valid Postman API key."
+              }
+            ]
+          }
+        }
+      ],
+      "skills": []
+    },
+    "product-hunt": {
+      "domain": "producthunt.com",
+      "mcp": [
+        {
+          "id": "com.producthunt/mcp",
+          "title": "Product Hunt",
+          "description": "Discover apps, AI tools and MCP servers, compare alternatives, and manage your launches and ads.",
+          "version": "1.0.1",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.producthunt.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "railway": {
+      "domain": "railway.com",
+      "mcp": [
+        {
+          "id": "com.railway/mcp",
+          "title": "Railway MCP",
+          "description": "Develop, manage, and debug Railway projects, services, and deployments from within agents.",
+          "version": "1.0.0",
+          "repository": "https://github.com/railwayapp/mono",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.railway.com/",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "reddit": {
+      "domain": "reddit.com",
+      "mcp": [],
+      "skills": [
+        {
+          "repo": "reddit/devvit-skills",
+          "url": "https://github.com/reddit/devvit-skills",
+          "stars": 2,
+          "skills": [
+            {
+              "name": "devvit-docs",
+              "description": "Look up Devvit documentation from the reddit/devvit-docs repository. Use when the user asks about Devvit APIs, patterns, configuration, or examples (trigger phrases: \"how do I\", \"devvit docs\", \"show me the docs\", \"API reference\")."
+            },
+            {
+              "name": "devvit-text-fallback",
+              "description": "Set up text fallback content when creating Devvit web app posts. Use when a developer asks to add textFallback to their app or improve a game's text representation for SEO or screen readers on Reddit."
+            }
+          ]
+        }
+      ]
+    },
+    "resend": {
+      "domain": "resend.com",
+      "mcp": [
+        {
+          "id": "com.resend/mcp",
+          "title": "Resend",
+          "description": "Send and receive emails, and manage contacts, broadcasts, templates, domains, and webhooks.",
+          "version": "1.2.3",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.resend.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": [
+        {
+          "repo": "resend/resend-migration-skill",
+          "url": "https://github.com/resend/resend-migration-skill",
+          "stars": 0,
+          "skills": [
+            {
+              "name": "migrate-sendgrid",
+              "description": "Use when migrating SendGrid email integration to Resend - detects @sendgrid/mail, sgMail, sendgrid-ruby, sendgrid-go, sendgrid-java, sendgrid-php, or SENDGRID_API_KEY patterns."
+            },
+            {
+              "name": "resend-migrate",
+              "description": "Use when migrating from SendGrid, Mailgun, or Postmark to Resend - detects @sendgrid/mail, sgMail, SENDGRID_API_KEY, mailgun, postmark imports and routes to the appropriate provider migration sub-skill."
+            }
+          ]
+        },
+        {
+          "repo": "resend/resend-skills",
+          "url": "https://github.com/resend/resend-skills",
+          "stars": 220,
+          "skills": [
+            {
+              "name": "agent-email-inbox",
+              "description": "Use when building any system where email content triggers actions — AI agent inboxes, automated support handlers, email-to-task pipelines, or any workflow processing untrusted inbound email. Always use this skill when the user wants to rece"
+            },
+            {
+              "name": "email-best-practices",
+              "description": "Use when building email features, emails going to spam, high bounce rates, setting up SPF/DKIM/DMARC authentication, implementing email capture, ensuring compliance (CAN-SPAM, GDPR, CASL), handling webhooks, retry logic, making emails acces"
+            },
+            {
+              "name": "react-email",
+              "description": "Use when building HTML email templates with React components, adding a visual email editor to an application using the React Email visual editor, rendering emails to HTML, or sending emails with Resend. Covers welcome emails, password reset"
+            },
+            {
+              "name": "resend",
+              "description": "Use when working with the Resend email API — sending transactional emails (single or batch), receiving inbound emails via webhooks, managing email templates, tracking delivery events, managing domains, contacts, broadcasts, webhooks, API ke"
+            },
+            {
+              "name": "resend-cli",
+              "description": ">"
+            }
+          ]
+        }
+      ]
+    },
+    "roboflow": {
+      "domain": "roboflow.com",
+      "mcp": [
+        {
+          "id": "com.roboflow/roboflow-mcp",
+          "title": "Roboflow (Official)",
+          "description": "Roboflow computer vision for AI agents: datasets, annotation, versioning, workflows, inference.",
+          "version": "1.0.3",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.roboflow.com/mcp",
+            "headers": [
+              {
+                "name": "x-api-key",
+                "secret": true,
+                "description": "Roboflow API key (get one at app.roboflow.com/settings/api)"
+              }
+            ]
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "runway": {
+      "domain": "runwayml.com",
+      "mcp": [
+        {
+          "id": "com.runwayml/mcp",
+          "title": "Runway",
+          "description": "Generate and edit video, images, audio and 3D in your agent. Sign in with your Runway account.",
+          "version": "1.0.0",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.runwayml.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "sanity": {
+      "domain": "sanity.io",
+      "mcp": [
+        {
+          "id": "io.sanity.www/mcp",
+          "title": "Sanity",
+          "description": "Gives AI agents direct access to your Sanity projects and guidance for working with them",
+          "version": "2.47.0",
+          "repository": "https://github.com/sanity-io/agent-toolkit",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.sanity.io",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "sentry": {
+      "domain": "sentry.io",
+      "mcp": [
+        {
+          "id": "io.github.getsentry/sentry-mcp",
+          "title": "Sentry",
+          "description": "MCP server for Sentry - error monitoring, issue tracking, and debugging for AI assistants",
+          "version": "0.51.0",
+          "repository": "https://github.com/getsentry/toolkit",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.sentry.dev/mcp",
+            "headers": []
+          },
+          "local": {
+            "registryType": "npm",
+            "identifier": "@sentry/mcp-server",
+            "runtimeArgs": [],
+            "args": [],
+            "env": []
+          }
+        }
+      ],
+      "skills": [
+        {
+          "repo": "getsentry/sentry-agent-skills",
+          "url": "https://github.com/getsentry/sentry-agent-skills",
+          "stars": 25,
+          "skills": [
+            {
+              "name": "sentry-cocoa-sdk",
+              "description": "Full Sentry SDK setup for Apple platforms (iOS, macOS, tvOS, watchOS, visionOS). Use when asked to \"add Sentry to iOS\", \"add Sentry to Swift\", \"install sentry-cocoa\", or configure error monitoring, tracing, profiling, session replay, or log"
+            },
+            {
+              "name": "sentry-create-alert",
+              "description": "Create Sentry alerts using the workflow engine API. Use when asked to create alerts, set up notifications, configure issue priority alerts, or build workflow automations. Supports email, Slack, PagerDuty, Discord, and other notification act"
+            },
+            {
+              "name": "sentry-dotnet-sdk",
+              "description": "Full Sentry SDK setup for .NET. Use when asked to \"add Sentry to .NET\", \"install Sentry for C#\", or configure error monitoring, tracing, profiling, logging, or crons for ASP.NET Core, MAUI, WPF, WinForms, Blazor, Azure Functions, or any oth"
+            },
+            {
+              "name": "sentry-fix-issues",
+              "description": "Find and fix issues from Sentry using MCP. Use when asked to fix Sentry errors, debug production issues, investigate exceptions, or resolve bugs reported in Sentry. Methodically analyzes stack traces, breadcrumbs, traces, and context to ide"
+            },
+            {
+              "name": "sentry-go-sdk",
+              "description": "Full Sentry SDK setup for Go. Use when asked to \"add Sentry to Go\", \"install sentry-go\", \"setup Sentry in Go\", or configure error monitoring, tracing, logging, metrics, or crons for Go applications. Supports net/http, Gin, Echo, Fiber, Fast"
+            },
+            {
+              "name": "sentry-nextjs-sdk",
+              "description": "Full Sentry SDK setup for Next.js. Use when asked to \"add Sentry to Next.js\", \"install @sentry/nextjs\", or configure error monitoring, tracing, session replay, logging, profiling, AI monitoring, or crons for Next.js applications. Supports N"
+            },
+            {
+              "name": "sentry-otel-exporter-setup",
+              "description": "Configure the OpenTelemetry Collector with Sentry Exporter for multi-project routing and automatic project creation. Use when setting up OTel with Sentry, configuring collector pipelines for traces and logs, or routing telemetry from multip"
+            },
+            {
+              "name": "sentry-pr-code-review",
+              "description": "Review a project's PRs to check for issues detected in code review by Seer Bug Prediction. Use when asked to review or fix issues identified by Sentry in PR comments, or to find recent PRs with Sentry feedback."
+            },
+            {
+              "name": "sentry-python-sdk",
+              "description": "Full Sentry SDK setup for Python. Use when asked to \"add Sentry to Python\", \"install sentry-sdk\", \"setup Sentry in Python\", or configure error monitoring, tracing, profiling, logging, metrics, crons, or AI monitoring for Python applications"
+            },
+            {
+              "name": "sentry-react-native-sdk",
+              "description": "Full Sentry SDK setup for React Native and Expo. Use when asked to \"add Sentry to React Native\", \"install @sentry/react-native\", \"setup Sentry in Expo\", or configure error monitoring, tracing, profiling, session replay, or logging for React"
+            },
+            {
+              "name": "sentry-react-sdk",
+              "description": "Full Sentry SDK setup for React. Use when asked to \"add Sentry to React\", \"install @sentry/react\", or configure error monitoring, tracing, session replay, profiling, or logging for React applications. Supports React 16+, React Router v5-v7,"
+            },
+            {
+              "name": "sentry-ruby-sdk",
+              "description": "Full Sentry SDK setup for Ruby. Use when asked to add Sentry to Ruby, install sentry-ruby, setup Sentry in Rails/Sinatra/Rack, or configure error monitoring, tracing, logging, metrics, profiling, or crons for Ruby applications. Also handles"
+            },
+            {
+              "name": "sentry-sdk-skill-creator",
+              "description": "Create a complete Sentry SDK skill bundle for any platform. Use when asked to \"create an SDK skill\", \"add a new platform skill\", \"write a Sentry skill for X\", or build a new sentry-<platform>-sdk skill bundle with wizard flow and feature re"
+            },
+            {
+              "name": "sentry-setup-ai-monitoring",
+              "description": "Setup Sentry AI Agent Monitoring in any project. Use when asked to monitor LLM calls, track AI agents, or instrument OpenAI/Anthropic/Vercel AI/LangChain/Google GenAI/Pydantic AI. Detects installed AI SDKs and configures appropriate integra"
+            },
+            {
+              "name": "sentry-svelte-sdk",
+              "description": "Full Sentry SDK setup for Svelte and SvelteKit. Use when asked to \"add Sentry to Svelte\", \"add Sentry to SvelteKit\", \"install @sentry/sveltekit\", or configure error monitoring, tracing, session replay, or logging for Svelte or SvelteKit app"
+            }
+          ]
+        },
+        {
+          "repo": "getsentry/skill-sentry-visual-qa",
+          "url": "https://github.com/getsentry/skill-sentry-visual-qa",
+          "stars": 0,
+          "skills": [
+            {
+              "name": "sentry-visual-qa",
+              "description": "Verifies user-visible Sentry UI changes in a real browser and reports only what the captured screenshots, videos, and DOM checks support. Use when frontend, CSS, layout, theme, responsive, navigation, loading, animation, or interaction chan"
+            }
+          ]
+        }
+      ]
+    },
+    "slack": {
+      "domain": "slack.com",
+      "mcp": [],
+      "skills": [
+        {
+          "repo": "slackapi/slack-skills-plugin",
+          "url": "https://github.com/slackapi/slack-skills-plugin",
+          "stars": 175,
+          "skills": [
+            {
+              "name": "block-kit",
+              "description": "Use when a developer wants to build or validate Block Kit layouts for Slack messages, modals, or Home tabs: message layouts, modals/forms/dialogs, Home tab interfaces, interactive buttons or menus, or modifying existing Block Kit JSON. Also"
+            },
+            {
+              "name": "create-slack-app",
+              "description": "Use when a developer wants to create, scaffold, or bootstrap a new Slack app or agent from scratch with the Slack CLI, or scaffold the project for a new app just created in App Settings (`--app`, `--template`, `--team`). Covers prerequisite"
+            },
+            {
+              "name": "deploy-slack-app",
+              "description": "Use when a developer wants to deploy, host, or run a Slack app somewhere it keeps working after the local process stops, or mentions Railway, Heroku, `railway up`, `git push heroku`, `slack deploy`, a `deploy` hook in `.slack/hooks.json`, h"
+            },
+            {
+              "name": "slack-api",
+              "description": "Use when a developer asks which Slack Web API method does something, needs a method's OAuth scopes or token type, wants to call or test a family.method endpoint (chat.postMessage, conversations.history, users.info, views.open), is handling "
+            },
+            {
+              "name": "slack-cli",
+              "description": "Use when a developer works with the Slack CLI (slack command) to create, run, or manage a Slack app from the terminal: logging in or authenticating (slack login), adding a team or switching workspaces, running locally (slack run), including"
+            },
+            {
+              "name": "slack-docs",
+              "description": "Use when answering a conceptual or how-to question about Slack platform features, or when asked to look up, fetch, or summarize a docs.slack.dev page, including a pasted docs.slack.dev link. Web API method reference pages (docs.slack.dev/re"
+            },
+            {
+              "name": "slack-messaging",
+              "description": "Use when writing, drafting, scheduling, or improving a Slack message, announcement, or reply sent via the Slack MCP tools (slack_send_message, slack_send_message_draft, slack_schedule_message). Covers Slack markdown formatting, message stru"
+            },
+            {
+              "name": "slack-search",
+              "description": "Use when locating messages, files, channels, or people across Slack, or gathering context before answering, with the search MCP tools (slack_search_public, slack_search_public_and_private, slack_search_channels, slack_search_users). Covers "
+            },
+            {
+              "name": "test-slack-app",
+              "description": "Use when a developer wants to test, try out, smoke-test, verify, or confirm that a Slack app built with the Slack CLI (or a plain Bolt app) actually works, by running it in a developer sandbox or a Free Team, never a workspace with real use"
+            }
+          ]
+        }
+      ]
+    },
+    "stripe": {
+      "domain": "stripe.com",
+      "mcp": [
+        {
+          "id": "com.stripe/mcp",
+          "title": null,
+          "description": "MCP server integrating with Stripe - tools for customers, products, payments, and more.",
+          "version": "0.2.4",
+          "repository": "https://github.com/stripe/agent-toolkit",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.stripe.com",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "supabase": {
+      "domain": "supabase.com",
+      "mcp": [
+        {
+          "id": "com.supabase/mcp",
+          "title": "Supabase",
+          "description": "MCP server for interacting with the Supabase platform",
+          "version": "0.21.0",
+          "repository": "https://github.com/supabase/mcp",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.supabase.com/mcp",
+            "headers": []
+          },
+          "local": {
+            "registryType": "npm",
+            "identifier": "@supabase/mcp-server-supabase",
+            "runtimeArgs": [],
+            "args": [],
+            "env": [
+              {
+                "name": "SUPABASE_ACCESS_TOKEN",
+                "secret": true,
+                "description": "Personal access token for Supabase API"
+              }
+            ]
+          }
+        }
+      ],
+      "skills": [
+        {
+          "repo": "supabase/agent-skills",
+          "url": "https://github.com/supabase/agent-skills",
+          "stars": 3159,
+          "skills": [
+            {
+              "name": "supabase",
+              "description": "Use when doing ANY task involving Supabase. Triggers: Supabase products (Database, Auth, Edge Functions, Realtime, Storage, Vectors, Cron, Queues); client libraries and SSR integrations (supabase-js, @supabase/ssr) in Next.js, React, Svelte"
+            },
+            {
+              "name": "supabase-postgres-best-practices",
+              "description": "Postgres best practices maintained by Supabase, for Postgres running anywhere. Load this skill BEFORE writing or changing anything that lives in a Postgres database: creating or altering tables and columns (including choosing column types),"
+            }
+          ]
+        }
+      ]
+    },
+    "twelve-data": {
+      "domain": "twelvedata.com",
+      "mcp": [
+        {
+          "id": "com.twelvedata/mcp",
+          "title": "Twelve Data",
+          "description": "Real-time and historical market data: stocks, forex, crypto, ETFs, fundamentals and 60+ indicators.",
+          "version": "2.0.1",
+          "repository": "https://github.com/twelvedata/mcp",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.twelvedata.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "typesense": {
+      "domain": "typesense.org",
+      "mcp": [
+        {
+          "id": "org.typesense/typesense-cloud",
+          "title": "Typesense Cloud",
+          "description": "Add fast, typo-tolerant search to your site or app, and run the Typesense clusters behind it.",
+          "version": "1.0.1",
+          "repository": null,
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://cloud.typesense.org/mcp/v1",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    },
+    "vercel": {
+      "domain": "vercel.com",
+      "mcp": [
+        {
+          "id": "com.vercel/vercel-mcp",
+          "title": null,
+          "description": "An MCP server for Vercel",
+          "version": "0.0.3",
+          "repository": "https://github.com/vercel/vercel-mcp-overview",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.vercel.com",
+            "headers": []
+          },
+          "local": null
+        },
+        {
+          "id": "io.github.vercel/next-devtools-mcp",
+          "title": null,
+          "description": "Next.js development tools MCP server with stdio transport",
+          "version": "0.3.6",
+          "repository": "https://github.com/vercel/next-devtools-mcp",
+          "remote": null,
+          "local": {
+            "registryType": "npm",
+            "identifier": "next-devtools-mcp",
+            "runtimeArgs": [],
+            "args": [],
+            "env": []
+          }
+        }
+      ],
+      "skills": [
+        {
+          "repo": "vercel-labs/agent-skills",
+          "url": "https://github.com/vercel-labs/agent-skills",
+          "stars": 35152,
+          "skills": [
+            {
+              "name": "deploy-to-vercel",
+              "description": "Deploy applications and websites to Vercel. Use when the user requests deployment actions like \"deploy my app\", \"deploy and give me the link\", \"push this live\", or \"create a preview deployment\"."
+            },
+            {
+              "name": "vercel-cli-with-tokens",
+              "description": "Deploy and manage projects on Vercel using token-based authentication. Use when working with Vercel CLI using access tokens rather than interactive login — e.g. \"deploy to vercel\", \"set up vercel\", \"add environment variables to vercel\"."
+            },
+            {
+              "name": "vercel-composition-patterns",
+              "description": "React composition patterns that scale. Use when refactoring components with"
+            },
+            {
+              "name": "vercel-optimize",
+              "description": "Use for Vercel cost and performance optimization on deployed projects, especially Next.js, SvelteKit, Nuxt, and limited Astro apps. Collect Vercel metrics, usage, project config, and code scan results first; investigate only metric-backed c"
+            },
+            {
+              "name": "vercel-react-best-practices",
+              "description": "React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React co"
+            },
+            {
+              "name": "vercel-react-native-skills",
+              "description": "React Native and Expo best practices for building performant mobile apps. Use"
+            },
+            {
+              "name": "vercel-react-view-transitions",
+              "description": "Guide for implementing smooth, native-feeling animations using React's View Transition API (`<ViewTransition>` component, `addTransitionType`, and CSS view transition pseudo-elements). Use this skill whenever the user wants to add page tran"
+            },
+            {
+              "name": "web-design-guidelines",
+              "description": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility\", \"audit design\", \"review UX\", or \"check my site against best practices\"."
+            },
+            {
+              "name": "writing-guidelines",
+              "description": "Review docs/prose for Writing Guidelines compliance. Use when asked to \"review my docs\", \"check writing style\", \"audit prose\", \"review docs voice and tone\", or \"check this page against the writing handbook\"."
+            }
+          ]
+        },
+        {
+          "repo": "vercel-labs/academy-skills",
+          "url": "https://github.com/vercel-labs/academy-skills",
+          "stars": 9,
+          "skills": [
+            {
+              "name": "agent-friendly-apis",
+              "description": ">-"
+            },
+            {
+              "name": "building-agents-with-eve",
+              "description": ">-"
+            },
+            {
+              "name": "filesystem-agents",
+              "description": ">-"
+            },
+            {
+              "name": "launch-an-ai-startup",
+              "description": ">-"
+            },
+            {
+              "name": "python-on-vercel",
+              "description": ">-"
+            },
+            {
+              "name": "slack-agents",
+              "description": ">-"
+            },
+            {
+              "name": "subscription-store",
+              "description": ">-"
+            }
+          ]
+        }
+      ]
+    },
+    "workos": {
+      "domain": "workos.com",
+      "mcp": [
+        {
+          "id": "com.workos/mcp",
+          "title": "WorkOS",
+          "description": "Manage your WorkOS workspace in plain language: orgs, users, SSO, Directory Sync, and AuthKit.",
+          "version": "1.0.0",
+          "repository": "https://github.com/workos/skills",
+          "remote": {
+            "type": "streamable-http",
+            "url": "https://mcp.workos.com/mcp",
+            "headers": []
+          },
+          "local": null
+        }
+      ],
+      "skills": []
+    }
+  }
+}

@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "db:seed:generate": "node scripts/generate-seed-sql.mjs",
     "logos:fetch": "node scripts/fetch-logos.mjs",
-    "stripe:setup": "node scripts/stripe-setup.mjs"
+    "stripe:setup": "node scripts/stripe-setup.mjs",
+    "tooling:detect": "node scripts/detect-agent-tooling.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.107",
@@ -27,6 +28,7 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.77.0",
     "motion": "^14.14.0",
     "next": "16.4.6",
@@ -51,6 +53,7 @@
     "eslint-config-next": "16.4.6",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "supabase": "^3.4.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

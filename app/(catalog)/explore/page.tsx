@@ -9,11 +9,20 @@ import { GridSkeleton } from "@/components/explore/grid-skeleton"
 import { WelcomeBanner } from "@/components/explore/welcome-banner"
 import { filtersKey, parseExploreFilters } from "@/lib/apis/filters"
 import { getApiCount, getCategoryCounts } from "@/lib/apis/queries"
-import { requireUser } from "@/lib/auth/dal"
+import { getCurrentUser } from "@/lib/auth/dal"
 import { WELCOME_COOKIE } from "@/lib/auth/welcome"
+import { CATALOG_SIZE_LABEL } from "@/lib/marketing/showcase"
+import { shareMetadata } from "@/lib/site"
+
+const EXPLORE_DESCRIPTION = `Browse ${CATALOG_SIZE_LABEL} curated APIs for developers by category, protocol, language and pricing, with direct API key links, SDK install commands and docs for every API.`
+
+const EXPLORE_TITLE = `Explore ${CATALOG_SIZE_LABEL} APIs — Developer API Directory`
 
 export const metadata: Metadata = {
-  title: "Explore APIs — API Finder",
+  title: EXPLORE_TITLE,
+  description: EXPLORE_DESCRIPTION,
+  // Filter and search variants are the same directory page (one canonical).
+  ...shareMetadata({ path: "/explore", title: EXPLORE_TITLE, description: EXPLORE_DESCRIPTION }),
 }
 
 export default async function ExplorePage({
@@ -24,7 +33,7 @@ export default async function ExplorePage({
   const [params, user, apiCount, categoryCounts, cookieStore] =
     await Promise.all([
       searchParams,
-      requireUser("/explore"),
+      getCurrentUser(),
       getApiCount(),
       getCategoryCounts(),
       cookies(),
@@ -38,7 +47,7 @@ export default async function ExplorePage({
 
   return (
     <div className="mx-auto max-w-[96rem] px-4 pb-24 sm:px-6">
-      {welcome && (
+      {user && welcome && (
         <WelcomeBanner
           name={user.name}
           kind={welcome === "new" ? "new" : "back"}
@@ -73,7 +82,7 @@ export default async function ExplorePage({
       <div className="pt-6">
         {/* Re-keyed per filter set so the skeleton shows while results stream. */}
         <Suspense key={filtersKey(filters)} fallback={<GridSkeleton />}>
-          <ApiGrid filters={filters} />
+          <ApiGrid filters={filters} signedIn={Boolean(user)} />
         </Suspense>
       </div>
 

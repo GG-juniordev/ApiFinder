@@ -6,11 +6,16 @@ import {
   type LegalSection,
 } from "@/components/legal/legal-document"
 import { LEGAL } from "@/lib/legal"
+import { shareMetadata } from "@/lib/site"
+
+const TITLE = "Privacy Policy"
+const DESCRIPTION =
+  "What API Finder collects, why, who processes it (Supabase, Anthropic, Vercel, Stripe) and how to access, export or delete your data under the GDPR."
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — API Finder",
-  description:
-    "What API Finder collects, why, who processes it (Supabase, Anthropic, Vercel, Stripe) and how to access, export or delete your data under the GDPR.",
+  title: TITLE,
+  description: DESCRIPTION,
+  ...shareMetadata({ path: "/privacy", title: TITLE, description: DESCRIPTION }),
 }
 
 const processors = [

@@ -45,3 +45,11 @@ export function useAppChrome() {
     throw new Error("useAppChrome must be used inside AppChromeProvider")
   return ctx
 }
+
+/**
+ * The chrome context when there is one (the app shell, or the public
+ * catalog), else null: the marketing navbar works on pages without it.
+ */
+export function useOptionalAppChrome() {
+  return useContext(AppChromeContext)
+}

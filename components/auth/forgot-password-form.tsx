@@ -10,6 +10,7 @@ import {
   SubmitButton,
 } from "@/components/auth/form-field"
 import { useFocusFirstError } from "@/hooks/use-focus-first-error"
+import { validateEmail } from "@/lib/auth/validation"
 
 const initialState: AuthFormState = {}
 
@@ -41,6 +42,7 @@ export function ForgotPasswordForm() {
 
       <FormField
         name="email"
+        validate={validateEmail}
         label="Email"
         type="email"
         autoComplete="email"

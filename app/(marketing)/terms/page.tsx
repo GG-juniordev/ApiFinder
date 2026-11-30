@@ -11,11 +11,16 @@ import {
   EXPLORER_PROJECT_LIMIT,
   TEAM_SEATS,
 } from "@/lib/pricing"
+import { shareMetadata } from "@/lib/site"
+
+const TITLE = "Terms & Conditions"
+const DESCRIPTION =
+  "The rules for using API Finder: acceptable use, free and paid plan limits, billing, AI-generated recommendations, API submissions and account termination."
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions — API Finder",
-  description:
-    "The rules for using API Finder: acceptable use, free and paid plan limits, billing, AI-generated recommendations, API submissions and account termination.",
+  title: TITLE,
+  description: DESCRIPTION,
+  ...shareMetadata({ path: "/terms", title: TITLE, description: DESCRIPTION }),
 }
 
 const sections: LegalSection[] = [

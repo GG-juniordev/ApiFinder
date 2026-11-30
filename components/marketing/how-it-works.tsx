@@ -1,82 +1,106 @@
 "use client"
 
-import { motion } from "motion/react"
+import { motion, useReducedMotion } from "motion/react"
 
 import { EASE_OUT, REVEAL_VIEWPORT } from "@/components/marketing/reveal"
 import { SectionHeading } from "@/components/marketing/section-heading"
 
 const STEPS = [
   {
-    title: "Describe your project",
-    body: "Tell the AI Architect what you're building, plus your language, package manager and budget.",
+    title: "Describe your stack & budget",
+    body: "Tell the AI Architect what you're building, then pick your language, package manager and budget tier.",
   },
   {
-    title: "Compare the options",
-    body: "Get two free picks and one best-value pick side by side, with pricing, SDKs and trade-offs.",
+    title: "Compare APIs & grab keys",
+    body: "See two free picks and one best-value pick side by side, then open each provider's key page in one click.",
   },
   {
-    title: "Copy the prompt, grab the keys",
-    body: "Paste one setup prompt into your coding agent, then open each provider's key page in one click.",
+    title: "Download Agent Skills (.zip) & build",
+    body: "Drop the bundle in your repo root. Claude Code, Cursor and Windsurf now know every API in your stack.",
   },
 ]
 
-/** A real sequence, so it's numbered; the rule draws once to show the order. */
+/** Seconds for the rule to cross all three steps. */
+const DRAW = 1.2
+/** When the rule reaches step i (its node sits at the start of each third). */
+const reach = (i: number) => (DRAW * i) / STEPS.length + 0.05
+
+/**
+ * A real sequence, so it's numbered. One orchestrated moment: the rule
+ * draws across (down on phones), and each step's node lights and its text
+ * resolves as the rule reaches it.
+ */
 export function HowItWorks() {
+  const reduceMotion = useReducedMotion()
+
   return (
     <section
       id="how-it-works"
       aria-labelledby="how-title"
-      className="scroll-mt-16 border-t border-zinc-800/80 py-24 sm:py-32"
+      className="scroll-mt-16 border-t border-slate-200/80 bg-slate-50/60 py-24 sm:py-32"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <SectionHeading
-          title="Three steps from idea to integration"
-          titleId="how-title"
-        />
+        <SectionHeading title="From Idea to Configured Repo in 60 Seconds" titleId="how-title" />
 
         <motion.ol
           initial="hidden"
           whileInView="show"
           viewport={REVEAL_VIEWPORT}
-          variants={{ show: { transition: { staggerChildren: 0.12 } } }}
-          className="relative mt-14 grid gap-12 md:grid-cols-3 md:gap-8"
+          className="relative mt-14 grid gap-12 pl-7 md:grid-cols-3 md:gap-8 md:pl-0"
         >
-          {/* Sequence rule: across the top on desktop */}
+          {/* Track + drawn rule: across the top on desktop, down the left on phones. */}
+          <span aria-hidden="true" className="absolute top-0 bottom-0 left-[4.5px] w-px bg-slate-200 md:right-0 md:bottom-auto md:left-0 md:h-px md:w-auto" />
           <motion.span
             aria-hidden="true"
             variants={{
               hidden: { scaleX: 0 },
-              show: {
-                scaleX: 1,
-                transition: { duration: 0.9, ease: EASE_OUT },
-              },
+              show: { scaleX: 1, transition: { duration: DRAW, ease: "linear" } },
             }}
-            className="absolute top-0 right-0 left-0 hidden h-px origin-left bg-zinc-700 md:block"
+            className="absolute top-0 right-0 left-0 hidden h-px origin-left bg-linear-to-r from-sky-500 to-sky-300 md:block"
+          />
+          <motion.span
+            aria-hidden="true"
+            variants={{
+              hidden: { scaleY: 0 },
+              show: { scaleY: 1, transition: { duration: DRAW, ease: "linear" } },
+            }}
+            className="absolute top-0 bottom-0 left-[4.5px] w-px origin-top bg-linear-to-b from-sky-500 to-sky-300 md:hidden"
           />
 
           {STEPS.map((step, i) => (
-            <motion.li
-              key={step.title}
-              variants={{
-                hidden: { opacity: 0 },
-                show: { opacity: 1, transition: { duration: 0.5 } },
-              }}
-              className="relative border-l border-zinc-800 pl-5 md:border-l-0 md:pt-8 md:pl-0"
-            >
-              <span
+            <li key={step.title} className="relative md:pt-9">
+              <motion.span
                 aria-hidden="true"
-                className="absolute top-0 left-0 hidden size-1.75 -translate-y-0.75 rounded-full bg-sky-500 md:block"
+                variants={{
+                  hidden: { scale: 0.6, backgroundColor: "#cbd5e1", boxShadow: "0 0 0 0px rgb(224 242 254)" },
+                  show: {
+                    scale: 1,
+                    backgroundColor: "#0ea5e9",
+                    boxShadow: "0 0 0 5px rgb(224 242 254)",
+                    transition: reduceMotion
+                      ? { duration: 0 }
+                      : { delay: reach(i), type: "spring", stiffness: 420, damping: 18 },
+                  },
+                }}
+                className="absolute top-1 -left-7 size-2.5 rounded-full md:top-0 md:left-0 md:-translate-y-[4.5px]"
               />
-              <p className="text-sm font-medium text-sky-400 tabular-nums">
-                Step {i + 1}
-              </p>
-              <h3 className="mt-2 text-lg font-semibold tracking-tight text-zinc-50">
-                {step.title}
-              </h3>
-              <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-zinc-400">
-                {step.body}
-              </p>
-            </motion.li>
+              <motion.div
+                variants={{
+                  hidden: { opacity: 0.25, y: reduceMotion ? 0 : 6 },
+                  show: {
+                    opacity: 1,
+                    y: 0,
+                    transition: { delay: reduceMotion ? 0 : reach(i) + 0.05, duration: 0.5, ease: EASE_OUT },
+                  },
+                }}
+              >
+                <p className="font-display text-sm font-medium text-sky-700 tabular-nums">Step {i + 1}</p>
+                <h3 className="mt-2 font-display text-[17px] font-semibold tracking-[-0.02em] text-slate-950">
+                  {step.title}
+                </h3>
+                <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-slate-600">{step.body}</p>
+              </motion.div>
+            </li>
           ))}
         </motion.ol>
       </div>

@@ -24,7 +24,7 @@ import {
 } from "@/lib/pricing"
 import { cn } from "@/lib/utils"
 
-export const metadata: Metadata = { title: "Checkout — API Finder" }
+export const metadata: Metadata = { title: "Checkout" }
 
 const usd = new Intl.NumberFormat("en-US", {
   style: "currency",

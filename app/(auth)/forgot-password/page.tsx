@@ -5,7 +5,8 @@ import { ArrowLeft } from "lucide-react"
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form"
 
 export const metadata: Metadata = {
-  title: "Reset your password — API Finder",
+  title: "Reset your password",
+  robots: { index: false, follow: true },
 }
 
 export default function ForgotPasswordPage() {

@@ -13,6 +13,7 @@ import {
   Terminal,
 } from "lucide-react"
 
+import { AgentToolingPanel } from "@/components/ai/agent-tooling-panel"
 import { Modal } from "@/components/ui/modal"
 import {
   budgetLabel,
@@ -150,7 +151,12 @@ export function AgentPromptDialog({
   canGenerate,
   context,
   stackCount,
+  chatId,
+  stackKey,
 }: {
+  chatId: string
+  /** Changes when the Project Stack does (refreshes detected tooling). */
+  stackKey: string
   open: boolean
   onOpenChange: (open: boolean) => void
   state: AgentPromptState
@@ -265,6 +271,8 @@ export function AgentPromptDialog({
           )}
         </Chip>
       </div>
+
+      {open && <AgentToolingPanel chatId={chatId} stackKey={stackKey} />}
 
       {!canGenerate ? (
         <div className="rounded-xl border border-dashed px-4 py-10 text-center">
