@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { ArrowUpRight, Check, Copy, FolderArchive } from "lucide-react"
+import { ArrowUpRight, Braces, Check, Copy, FileText, FolderArchive, KeyRound } from "lucide-react"
 
 import { ApiLogo } from "@/components/app/api-logo"
 import { MiniApiCard } from "@/components/marketing/mini-api-card"
@@ -553,19 +553,20 @@ ${install}
 - Check the official docs before guessing endpoints`
 }
 
+/** Pretty-printed like the real export (lib/apis/agent-tooling-config.ts). */
 function mcpConfig(agent: BundleAgent) {
   const server = (url: string) =>
-    agent === "claude"
-      ? `{ "type": "http", "url": "${url}" }`
-      : agent === "windsurf"
-        ? `{ "serverUrl": "${url}" }`
-        : `{ "url": "${url}" }`
-  return `{
-  "mcpServers": {
-    "stripe": ${server("https://mcp.stripe.com")},
-    "supabase": ${server("https://mcp.supabase.com/mcp")}
-  }
-}`
+    agent === "claude" ? { type: "http", url } : agent === "windsurf" ? { serverUrl: url } : { url }
+  return JSON.stringify(
+    {
+      mcpServers: {
+        stripe: server("https://mcp.stripe.com"),
+        supabase: server("https://mcp.supabase.com/mcp"),
+      },
+    },
+    null,
+    2
+  )
 }
 
 const ENV_EXAMPLE = `# --- Stripe ---
@@ -617,6 +618,77 @@ function bundleFiles(agent: BundleAgent) {
 
 const MCP_APIS = ["stripe", "supabase"].map(showcaseApi)
 
+/** Editor-style tab label: "stripe/SKILL.md" for skills, else the file name. */
+function tabLabel(path: string) {
+  const parts = path.split("/")
+  const name = parts[parts.length - 1]
+  return name === "SKILL.md" ? `${parts[parts.length - 2]}/${name}` : name
+}
+
+function FileIcon({ path, className }: { path: string; className?: string }) {
+  if (path.endsWith(".json")) return <Braces aria-hidden="true" className={cn("text-sky-400", className)} />
+  if (path.endsWith(".env.example")) return <KeyRound aria-hidden="true" className={cn("text-amber-300", className)} />
+  return <FileText aria-hidden="true" className={cn("text-violet-300", className)} />
+}
+
+type Token = { text: string; className?: string }
+
+/**
+ * Tiny line-based highlighter for the preview (no library): YAML front
+ * matter and headings in Markdown, keys and strings in JSON, keys and
+ * comments in .env files.
+ */
+function highlight(path: string, content: string): Token[][] {
+  const lines = content.split("\n")
+  if (path.endsWith(".json")) {
+    return lines.map((line) => {
+      const tokens: Token[] = []
+      let last = 0
+      for (const m of line.matchAll(/("(?:[^"\\]|\\.)*")(\s*:)?/g)) {
+        if (m.index > last) tokens.push({ text: line.slice(last, m.index), className: "text-zinc-500" })
+        tokens.push({ text: m[1], className: m[2] ? "text-sky-300" : "text-emerald-300" })
+        if (m[2]) tokens.push({ text: m[2], className: "text-zinc-500" })
+        last = m.index + m[0].length
+      }
+      if (last < line.length) tokens.push({ text: line.slice(last), className: "text-zinc-500" })
+      return tokens
+    })
+  }
+  if (path.endsWith(".env.example")) {
+    return lines.map((line) => {
+      if (line.startsWith("#")) return [{ text: line, className: "text-zinc-500" }]
+      const eq = line.indexOf("=")
+      return eq > 0
+        ? [
+            { text: line.slice(0, eq), className: "text-sky-300" },
+            { text: line.slice(eq), className: "text-zinc-500" },
+          ]
+        : [{ text: line }]
+    })
+  }
+  let frontMatter = false
+  return lines.map((line, i) => {
+    if (line === "---") {
+      // The opening fence (first line) starts front matter; the next one ends it.
+      frontMatter = i === 0
+      return [{ text: line, className: "text-zinc-600" }]
+    }
+    if (frontMatter) {
+      const colon = line.indexOf(":")
+      return colon > 0
+        ? [
+            { text: line.slice(0, colon + 1), className: "text-sky-300" },
+            { text: line.slice(colon + 1), className: "text-emerald-300/90" },
+          ]
+        : [{ text: line }]
+    }
+    if (/^#{1,3} /.test(line)) return [{ text: line, className: "font-semibold text-zinc-50" }]
+    if (line.startsWith("- ")) return [{ text: "- ", className: "text-zinc-600" }, { text: line.slice(2) }]
+    if (/^(pnpm|npm|yarn|bun) /.test(line)) return [{ text: "$ ", className: "text-zinc-600" }, { text: line, className: "text-zinc-100" }]
+    return [{ text: line }]
+  })
+}
+
 export function SkillsBundleCard() {
   const reduceMotion = useReducedMotion()
   const [agent, setAgent] = useState<BundleAgent>("claude")
@@ -624,6 +696,7 @@ export function SkillsBundleCard() {
   const files = bundleFiles(agent)
   const file = files[Math.min(selected, files.length - 1)]
   const { copied, copy } = useCopy(file.content)
+  const crumbs = file.path.split("/")
 
   return (
     <>
@@ -645,10 +718,12 @@ export function SkillsBundleCard() {
         />
 
         <div className="mt-3 overflow-hidden rounded-xl bg-zinc-950 ring-1 ring-black/5">
+          {/* Archive bar */}
           <div className="flex h-9 items-center justify-between gap-2 border-b border-white/10 pr-1.5 pl-3">
             <span className="flex min-w-0 items-center gap-1.5 font-display text-[11px] text-zinc-300">
               <FolderArchive aria-hidden="true" className="size-3.5 shrink-0 text-violet-400" />
               <span className="truncate">apifinder-stack-skills.zip</span>
+              <span className="shrink-0 text-zinc-600">· {files.length} files</span>
             </span>
             <button
               type="button"
@@ -659,37 +734,61 @@ export function SkillsBundleCard() {
               {copied ? "Copied" : "Copy file"}
             </button>
           </div>
-          <div className="grid sm:grid-cols-[minmax(0,12.5rem)_minmax(0,1fr)]">
-            <ul aria-label="Files in the bundle" className="border-b border-white/10 py-1.5 sm:border-r sm:border-b-0">
-              {files.map((f, i) => {
-                const active = f.path === file.path
-                return (
-                  <li key={f.path}>
-                    <button
-                      type="button"
-                      aria-current={active ? "true" : undefined}
-                      onClick={() => setSelected(i)}
-                      className={cn(
-                        "flex h-7 w-full items-center px-3 text-left font-display text-[11px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-inset",
-                        active ? "bg-white/[0.08] text-sky-300" : "text-zinc-400 hover:text-zinc-100"
-                      )}
-                    >
-                      <span className="truncate">{f.path}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+
+          {/* Editor-style file tabs: short names that wrap, never truncate or scroll */}
+          <div role="tablist" aria-label="Files in the bundle" className="flex flex-wrap gap-1 border-b border-white/10 px-2 py-1.5">
+            {files.map((f, i) => {
+              const active = f.path === file.path
+              return (
+                <button
+                  key={f.path}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  title={f.path}
+                  onClick={() => setSelected(i)}
+                  className={cn(
+                    "flex h-7 items-center gap-1.5 rounded-md px-2 font-display text-[11px] whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
+                    active ? "bg-white/9 text-zinc-50" : "text-zinc-400 hover:bg-white/4 hover:text-zinc-100"
+                  )}
+                >
+                  <FileIcon path={f.path} className="size-3.5 shrink-0" />
+                  {tabLabel(f.path)}
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Full path, then the file. Lines wrap (no sideways scroll); the
+              scrollbar is hidden and a fade marks more content below. */}
+          <div role="tabpanel" aria-label={file.path}>
+            <p className="flex flex-wrap items-center px-3.5 pt-2.5 font-display text-[10.5px] text-zinc-500">
+              {crumbs.map((part, i) => (
+                <span key={i} className={cn(i === crumbs.length - 1 && "text-zinc-300")}>
+                  {i > 0 && <span className="px-1 text-zinc-700">/</span>}
+                  {part}
+                </span>
+              ))}
+            </p>
             <AnimatePresence mode="wait" initial={false}>
               <motion.pre
                 key={file.path}
-                initial={reduceMotion ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
                 exit={reduceMotion ? undefined : { opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="h-[188px] [scrollbar-width:thin] overflow-auto px-3.5 py-2.5 font-display text-[11px] leading-[1.7] whitespace-pre text-zinc-300"
+                transition={{ duration: 0.16 }}
+                tabIndex={0}
+                className="h-50 scrollbar-none overflow-y-auto px-3.5 pt-2 pb-8 font-display text-[11px] leading-[1.75] wrap-anywhere whitespace-pre-wrap text-zinc-300 mask-[linear-gradient(to_bottom,black_78%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
               >
-                {file.content}
+                {highlight(file.path, file.content).map((tokens, i) => (
+                  <span key={i} className="block min-h-[1.75em]">
+                    {tokens.map((t, j) => (
+                      <span key={j} className={t.className}>
+                        {t.text}
+                      </span>
+                    ))}
+                  </span>
+                ))}
               </motion.pre>
             </AnimatePresence>
           </div>

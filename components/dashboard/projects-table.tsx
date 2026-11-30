@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import {
   ArrowRight,
+  ChevronDown,
   Code2,
   Layers,
   Loader2,
@@ -27,6 +28,9 @@ import { budgetLabel, languageLabel, packageManagerInfo } from "@/lib/ai/context
 import { cn } from "@/lib/utils"
 
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+
+/** Rows shown before "Show all". */
+const COLLAPSED_ROWS = 5
 
 function Badge({ icon: BadgeIcon, children, accent }: { icon: typeof Code2; children: React.ReactNode; accent?: boolean }) {
   return (
@@ -64,6 +68,8 @@ export function ProjectsTable({
   const [items, setItems] = useState(projects)
   const [confirming, setConfirming] = useState<RecentChat | null>(null)
   const [pending, startTransition] = useTransition()
+  const [expanded, setExpanded] = useState(false)
+  const collapsible = !expanded && items.length > COLLAPSED_ROWS
 
   function remove(project: RecentChat) {
     startTransition(async () => {
@@ -129,7 +135,11 @@ export function ProjectsTable({
                 animate={{ opacity: 1, y: 0, transition: { delay: Math.min(index, 8) * 0.03 } }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                 transition={{ duration: 0.2, ease: "easeOut" }}
-                className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 overflow-hidden px-5 py-3.5 transition-colors hover:bg-muted/30 @2xl:grid-cols-[minmax(0,1fr)_88px_104px_148px]"
+                className={cn(
+                  "group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 overflow-hidden px-4 py-3.5 @sm:gap-x-4 @sm:px-5 transition-colors hover:bg-muted/30 @2xl:grid-cols-[minmax(0,1fr)_88px_104px_148px]",
+                  // Last: tailwind-merge keeps the later of `grid` / `hidden`.
+                  collapsible && index >= COLLAPSED_ROWS && "hidden"
+                )}
               >
                 {/* Project */}
                 <div className="flex min-w-0 items-start gap-3">
@@ -177,14 +187,16 @@ export function ProjectsTable({
 
                 {/* Actions */}
                 <div className="flex items-center justify-end gap-1">
+                  {/* Just the arrow in a narrow card: the title is the same link. */}
                   <Link
                     href={`/ai?chat=${project.id}`}
+                    aria-label={`Open ${project.title} in the AI Workspace`}
                     className={cn(
-                      "inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap text-sky-700 transition-colors hover:bg-sky-500/10 dark:text-sky-300",
+                      "inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-md text-xs font-medium whitespace-nowrap text-sky-700 transition-colors hover:bg-sky-500/10 @sm:px-2.5 dark:text-sky-300",
                       focusRing
                     )}
                   >
-                    Open in AI
+                    <span className="hidden @sm:inline">Open in AI</span>
                     <ArrowRight aria-hidden="true" className="size-3.5" />
                   </Link>
                   <button
@@ -202,7 +214,7 @@ export function ProjectsTable({
                 </div>
 
                 {/* Meta line (narrow card) */}
-                <p className="col-span-2 flex items-center gap-3 pl-11 text-xs text-muted-foreground tabular-nums @2xl:hidden" suppressHydrationWarning>
+                <p className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 pl-11 text-xs text-muted-foreground tabular-nums @2xl:hidden" suppressHydrationWarning>
                   <span className="inline-flex items-center gap-1">
                     <Layers aria-hidden="true" className="size-3" />
                     {project.stackCount} API{project.stackCount === 1 ? "" : "s"}
@@ -237,6 +249,21 @@ export function ProjectsTable({
           </li>
         )}
       </ul>
+
+      {collapsible && (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className={cn(
+            "flex h-10 w-full items-center justify-center gap-1 border-t border-slate-200/80 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/30 hover:text-foreground dark:border-zinc-800/80",
+            focusRing,
+            "focus-visible:ring-inset"
+          )}
+        >
+          Show all {items.length} projects
+          <ChevronDown aria-hidden="true" className="size-3.5" />
+        </button>
+      )}
 
       {total > items.length && (
         <div className="border-t border-slate-200/80 px-5 py-3 text-xs text-muted-foreground dark:border-zinc-800/80">

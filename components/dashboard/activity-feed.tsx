@@ -45,11 +45,11 @@ export function ActivityFeed({ items, now }: { items: ActivityItem[]; now: numbe
   }
 
   return (
-    <ol className="relative px-5 py-3">
+    <ol className="relative px-4 py-2.5 sm:px-5 sm:py-3">
       {/* Timeline rule behind the icons */}
       <span
         aria-hidden="true"
-        className="absolute top-6 bottom-6 left-[2.15rem] w-px bg-slate-200/80 dark:bg-zinc-800/80"
+        className="absolute top-6 bottom-6 left-[1.9rem] w-px sm:left-[2.15rem] bg-slate-200/80 dark:bg-zinc-800/80"
       />
       {items.map((item) => {
         const kind = KINDS[item.kind]

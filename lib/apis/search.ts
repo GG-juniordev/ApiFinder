@@ -64,14 +64,27 @@ export function buildSearchIndex(items: ApiSearchItem[]): Indexed[] {
   }))
 }
 
-export function searchApis(index: Indexed[], query: string): ApiSearchItem[] {
-  const tokens = normalize(query).split(/\s+/).filter(Boolean)
-  if (tokens.length === 0) return index.map((entry) => entry.item)
+/** Below this, a token only matched as a loose subsequence (see scoreField). */
+const FUZZY_ONLY = 25
 
-  const scored: { item: ApiSearchItem; score: number }[] = []
+export type RankedApi = {
+  item: ApiSearchItem
+  score: number
+  /** Some token matched only as a fuzzy subsequence (typo-level match). */
+  fuzzy: boolean
+}
+
+export function rankApis(index: Indexed[], query: string): RankedApi[] {
+  const tokens = normalize(query).split(/\s+/).filter(Boolean)
+  if (tokens.length === 0) {
+    return index.map((entry) => ({ item: entry.item, score: 0, fuzzy: false }))
+  }
+
+  const scored: RankedApi[] = []
 
   for (const entry of index) {
     let total = 0
+    let fuzzy = false
     let matchedAll = true
 
     for (const token of tokens) {
@@ -84,11 +97,32 @@ export function searchApis(index: Indexed[], query: string): ApiSearchItem[] {
         matchedAll = false
         break
       }
+      if (best < FUZZY_ONLY) fuzzy = true
       total += best
     }
 
-    if (matchedAll) scored.push({ item: entry.item, score: total })
+    if (matchedAll) scored.push({ item: entry.item, score: total, fuzzy })
   }
 
-  return scored.sort((a, b) => b.score - a.score).map((s) => s.item)
+  return scored.sort((a, b) => b.score - a.score)
+}
+
+export function searchApis(index: Indexed[], query: string): ApiSearchItem[] {
+  return rankApis(index, query).map((r) => r.item)
+}
+
+/**
+ * Suggestions: like searchApis, but typo-level matches are only kept when
+ * nothing matches properly ("strpe" → Stripe; "email" → no random fuzz).
+ * Among typo-level matches, only those close to the best one survive.
+ */
+export function suggestApis(index: Indexed[], query: string, limit: number): ApiSearchItem[] {
+  const ranked = rankApis(index, query)
+  const strong = ranked.filter((r) => !r.fuzzy)
+  if (strong.length > 0) return strong.slice(0, limit).map((r) => r.item)
+  const top = ranked[0]?.score ?? 0
+  return ranked
+    .filter((r) => r.score >= top * 0.75)
+    .slice(0, limit)
+    .map((r) => r.item)
 }

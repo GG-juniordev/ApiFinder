@@ -48,6 +48,11 @@ function anonClient() {
   )
 }
 
+/** Drop the in-memory copy so the next read sees admin edits immediately. */
+export function invalidateCatalogCache() {
+  cached = null
+}
+
 /** Every catalog API, sorted by slug (stable order keeps prompts cacheable). */
 export async function getCatalog(): Promise<CatalogEntry[]> {
   if (cached && Date.now() - cached.at < TTL_MS) return cached.entries

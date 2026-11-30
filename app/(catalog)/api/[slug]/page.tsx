@@ -130,11 +130,18 @@ export default async function ApiDetailPage({ params }: Props) {
                 <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
                   {api.name}
                 </h1>
-                {api.isFeatured && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                    <Star aria-hidden="true" className="size-3 fill-current" />
-                    Featured
+                {/* Paid placement is always disclosed; it takes precedence over Featured. */}
+                {api.isSponsored ? (
+                  <span className="inline-flex items-center rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                    Sponsored
                   </span>
+                ) : (
+                  api.isFeatured && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                      <Star aria-hidden="true" className="size-3 fill-current" />
+                      Featured
+                    </span>
+                  )
                 )}
               </div>
               <p className="mt-2 text-base font-medium text-pretty text-foreground/85 sm:text-lg">

@@ -23,6 +23,8 @@ export type Api = {
   popularityScore: number
   docsUrl: string
   isFeatured: boolean
+  /** Paid placement: always labelled "Sponsored" in the UI. */
+  isSponsored?: boolean
   createdAt: string
   /** Provider page to create API keys / tokens / OAuth apps (null if public). */
   apiKeyUrl: string | null
