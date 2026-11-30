@@ -11,6 +11,7 @@ import {
   Palette,
   Send,
   Settings,
+  ShieldCheck,
 } from "lucide-react"
 
 import { ThemeSegmented } from "@/components/app/theme-switcher"
@@ -57,7 +58,14 @@ export function Avatar({
   )
 }
 
-export function ProfileMenu({ user }: { user: CurrentUser }) {
+export function ProfileMenu({
+  user,
+  isAdmin = false,
+}: {
+  user: CurrentUser
+  /** Owner only (decided on the server from ADMIN_EMAIL): shows the Admin link. */
+  isAdmin?: boolean
+}) {
   const [loggingOut, startLogout] = useTransition()
 
   return (
@@ -108,6 +116,15 @@ export function ProfileMenu({ user }: { user: CurrentUser }) {
                   {label}
                 </Menu.LinkItem>
               ))}
+              {isAdmin && (
+                <Menu.LinkItem
+                  render={<Link href="/admin" />}
+                  className={cn(itemClasses, "[&_svg]:text-sky-500")}
+                >
+                  <ShieldCheck aria-hidden="true" />
+                  Admin
+                </Menu.LinkItem>
+              )}
             </Menu.Group>
 
             <Menu.Separator className="my-1 h-px bg-border" />

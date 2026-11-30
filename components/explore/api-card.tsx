@@ -49,6 +49,7 @@ export type ApiCardData = Pick<
   | "languages"
   | "pricing"
   | "isFeatured"
+  | "isSponsored"
 >
 
 /**
@@ -110,11 +111,18 @@ export function ApiCardView({
           className="absolute inset-0 -z-10 bg-[radial-gradient(rgb(127_127_127/0.22)_1px,transparent_1px)] mask-[radial-gradient(ellipse_70%_70%_at_50%_45%,black_20%,transparent_80%)] bg-size-[14px_14px]"
         />
 
-        {api.isFeatured && (
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 backdrop-blur-sm dark:text-amber-300">
-            <Star aria-hidden="true" className="size-3 fill-current" />
-            Featured
+        {/* Paid placement is always disclosed; it takes precedence over Featured. */}
+        {api.isSponsored ? (
+          <span className="absolute top-3 left-3 inline-flex items-center rounded-full border border-border bg-background/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground backdrop-blur-sm">
+            Sponsored
           </span>
+        ) : (
+          api.isFeatured && (
+            <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 backdrop-blur-sm dark:text-amber-300">
+              <Star aria-hidden="true" className="size-3 fill-current" />
+              Featured
+            </span>
+          )
         )}
 
         {/* Logo (keyed by URL so a new URL retries after a failed one) */}

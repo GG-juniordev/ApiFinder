@@ -7,6 +7,7 @@ import { CommandPalette } from "@/components/app/command-palette"
 import { AppToaster } from "@/components/app/app-toaster"
 import { CookieBanner } from "@/components/legal/cookie-banner"
 import { getProfile, withProfile } from "@/lib/account/queries"
+import { isAdminEmail } from "@/lib/admin/auth"
 import { getUserPlan } from "@/lib/ai/plan"
 import { getApiCount } from "@/lib/apis/queries"
 import type { CurrentUser } from "@/lib/auth/dal"
@@ -41,7 +42,14 @@ export async function AppShell({
         )}
       >
         <AppFrame
-          navbar={<AppNavbar user={viewer} apiCount={apiCount} plan={plan} />}
+          navbar={
+            <AppNavbar
+              user={viewer}
+              apiCount={apiCount}
+              plan={plan}
+              isAdmin={isAdminEmail(user.email)}
+            />
+          }
         >
           {children}
         </AppFrame>

@@ -28,15 +28,10 @@ function startOfToday() {
 const dayLabel = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" })
 const longLabel = new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric" })
 
-export function ActivityChart({
-  events,
-  compact = false,
-}: {
-  events: string[]
-  /** Shorter plot and headline, for tight layouts. */
-  compact?: boolean
-}) {
-  const plotHeight = compact ? "h-16" : "h-28"
+const PLOT = "h-24"
+const ROOT = "flex flex-col"
+
+export function ActivityChart({ events }: { events: string[] }) {
   const today = useSyncExternalStore(noSubscribe, startOfToday, () => null)
   const [active, setActive] = useState<number | null>(null)
 
@@ -56,15 +51,16 @@ export function ActivityChart({
 
   if (!days) {
     return (
-      <div aria-hidden="true">
-        <div className="h-8 w-28 rounded-md bg-muted/70" />
-        <div className={cn("mt-4 flex items-end gap-1 border-b", plotHeight)}>
+      <div aria-hidden="true" className={ROOT}>
+        <div className="h-6 w-28 rounded-md bg-muted/70" />
+        <div className={cn("mt-3 flex items-end gap-1 border-b", PLOT)}>
           {Array.from({ length: DAYS }, (_, i) => (
-            <div key={i} className="flex flex-1 justify-center">
+            <div key={i} className="flex h-full flex-1 items-end justify-center">
               <div className="w-full max-w-6 rounded-t-[4px] bg-muted/70" style={{ height: `${20 + ((i * 37) % 60)}%` }} />
             </div>
           ))}
         </div>
+        <div className="mt-1.5 h-3" />
       </div>
     )
   }
@@ -75,7 +71,7 @@ export function ActivityChart({
   // Nothing to plot: a compact note instead of an empty axis.
   if (total === 0) {
     return (
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 py-1">
         <div className="flex h-8 items-end gap-0.5" aria-hidden="true">
           {[3, 5, 2, 6, 4].map((h, i) => (
             <span key={i} className="w-1.5 rounded-t-[2px] bg-muted" style={{ height: `${h * 5}px` }} />
@@ -94,30 +90,22 @@ export function ActivityChart({
   const shown = active !== null ? days[active] : null
 
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3">
-        <p
-          className={cn(
-            "font-display font-semibold tracking-tight tabular-nums",
-            compact ? "text-2xl" : "text-3xl"
-          )}
-        >
-          {total}
-          <span className="ml-1.5 text-sm font-normal text-muted-foreground">
-            message{total === 1 ? "" : "s"}
-          </span>
+    <div className={ROOT}>
+      {/* One line: the total, and the hovered day (or the peak). */}
+      <div className="flex h-6 shrink-0 items-baseline justify-between gap-3">
+        <p className="tabular-nums">
+          <span className="font-display text-lg font-semibold tracking-tight">{total}</span>
+          <span className="ml-1 text-xs text-muted-foreground">message{total === 1 ? "" : "s"}</span>
         </p>
-        <p className="text-right text-xs text-muted-foreground tabular-nums" aria-live="polite">
+        <p className="truncate text-right text-xs text-muted-foreground tabular-nums" aria-live="polite">
           {shown
-            ? `${longLabel.format(shown.date)} · ${shown.count} message${shown.count === 1 ? "" : "s"}`
-            : max > 0
-              ? `Peak ${max} on ${longLabel.format(peak.date)}`
-              : "No AI messages yet"}
+            ? `${longLabel.format(shown.date)} · ${shown.count} sent`
+            : `Peak ${max} on ${longLabel.format(peak.date)}`}
         </p>
       </div>
 
       {/* Columns */}
-      <div className={cn("relative mt-4", plotHeight)} onMouseLeave={() => setActive(null)}>
+      <div className={cn("relative mt-3", PLOT)} onMouseLeave={() => setActive(null)}>
         {max > 0 && (
           <div
             aria-hidden="true"
@@ -169,7 +157,7 @@ export function ActivityChart({
       </div>
 
       {/* Axis labels: first day, mid-point, today */}
-      <div className="mt-1.5 flex justify-between text-[10px] text-muted-foreground tabular-nums" aria-hidden="true">
+      <div className="mt-1.5 flex shrink-0 justify-between text-[10px] leading-3 text-muted-foreground tabular-nums" aria-hidden="true">
         <span>{dayLabel.format(days[0].date)}</span>
         <span>{dayLabel.format(days[7].date)}</span>
         <span>Today</span>

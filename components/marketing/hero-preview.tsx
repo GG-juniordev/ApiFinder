@@ -138,19 +138,17 @@ export function HeroPreview() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setFilter(id)}
+                      // No layout animation here: the preview sits in a tilted,
+                      // scroll-linked stage, which throws off Motion's layout
+                      // measurements and makes shared-layout elements jump.
                       className={cn(
-                        "relative h-8 rounded-md px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
-                        active ? "text-slate-950" : "text-slate-500 hover:text-slate-900"
+                        "h-8 rounded-md px-3 text-xs font-medium ring-inset transition-[color,background-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
+                        active
+                          ? "bg-slate-100 text-slate-950 ring-1 ring-slate-200/80"
+                          : "text-slate-500 hover:text-slate-900"
                       )}
                     >
-                      {active && (
-                        <motion.span
-                          layoutId="hero-filter"
-                          transition={{ type: "spring", stiffness: 500, damping: 40 }}
-                          className="absolute inset-0 rounded-md bg-slate-100 ring-1 ring-slate-200/80"
-                        />
-                      )}
-                      <span className="relative">{label}</span>
+                      {label}
                     </button>
                   )
                 })}
@@ -162,7 +160,7 @@ export function HeroPreview() {
                 {apis.map((api, i) => (
                   <motion.li
                     key={api.slug}
-                    layout={!reduceMotion}
+                    // Fade only (no `layout`): see the filter buttons above.
                     initial={reduceMotion ? false : { opacity: 0, scale: 0.97 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={reduceMotion ? undefined : { opacity: 0, scale: 0.97 }}

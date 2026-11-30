@@ -95,10 +95,13 @@ export function AppNavbar({
   user,
   apiCount,
   plan = "explorer",
+  isAdmin = false,
 }: {
   user: CurrentUser | null
   apiCount: number
   plan?: PlanId
+  /** Shows the Admin link in the profile menu (computed server-side). */
+  isAdmin?: boolean
 }) {
   const { navHidden, setNavHidden, searchOpen, openSearch } = useAppChrome()
   const [scrolled, setScrolled] = useState(false)
@@ -165,7 +168,7 @@ export function AppNavbar({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex h-8 items-center rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
+                    "relative flex h-8 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
                     active
                       ? "text-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -229,7 +232,7 @@ export function AppNavbar({
           {free && (
             <Link
               href="/pricing"
-              className="hidden h-9 items-center rounded-lg px-3 text-sm font-medium text-sky-600 transition-colors outline-none hover:bg-sky-500/10 focus-visible:ring-2 focus-visible:ring-sky-500 md:flex dark:text-sky-400"
+              className="hidden h-9 items-center rounded-lg px-3 text-sm font-medium text-sky-600 transition-colors outline-none hover:bg-sky-500/10 focus-visible:ring-2 focus-visible:ring-sky-500 lg:flex dark:text-sky-400"
             >
               Upgrade
             </Link>
@@ -254,7 +257,7 @@ export function AppNavbar({
                 className="mx-1 hidden h-5 w-px bg-border sm:block"
               />
 
-              <ProfileMenu user={user} />
+              <ProfileMenu user={user} isAdmin={isAdmin} />
             </>
           )}
         </div>

@@ -26,14 +26,23 @@ export const API_COLUMNS = `${BASE_API_COLUMNS}, api_key_url`
 /** Postgres "undefined column": a migration hasn't been applied yet. */
 const MISSING_COLUMN = "42703"
 
+/** Set once the admin migration (is_sponsored) turns out to be missing. */
+let noSponsoredColumn = false
+
 /**
- * Run a query with the full API columns, retrying without `api_key_url`
- * when that migration isn't applied yet, so the directory keeps working.
+ * Run a query with the full API columns, retrying without `is_sponsored`
+ * (admin migration) and then `api_key_url` when those migrations aren't
+ * applied yet, so the directory keeps working.
  */
 export async function withApiColumns<R extends { error: { code?: string } | null }>(
   run: (columns: string) => PromiseLike<R>,
   extra = ""
 ): Promise<R> {
+  if (!noSponsoredColumn) {
+    const result = await run(`${API_COLUMNS}, is_sponsored${extra}`)
+    if (result.error?.code !== MISSING_COLUMN) return result
+    noSponsoredColumn = true
+  }
   const result = await run(`${API_COLUMNS}${extra}`)
   if (result.error?.code !== MISSING_COLUMN) return result
   return run(`${BASE_API_COLUMNS}${extra}`)
@@ -56,6 +65,7 @@ export type ApiRow = {
   is_featured: boolean
   created_at: string
   api_key_url?: string | null
+  is_sponsored?: boolean
 }
 
 export function toApi(row: ApiRow): Api {
@@ -74,6 +84,7 @@ export function toApi(row: ApiRow): Api {
     popularityScore: row.popularity_score,
     docsUrl: row.docs_url,
     isFeatured: row.is_featured,
+    isSponsored: Boolean(row.is_sponsored),
     createdAt: row.created_at,
     apiKeyUrl: row.api_key_url ?? null,
   }
@@ -114,7 +125,13 @@ export async function getApiPage(
     if (filters.sort === "free") query = query.eq("pricing", "Free")
     // `q` is sanitized by parseExploreFilters (no commas, parens or wildcards).
     if (filters.q) {
-      query = query.or(`name.ilike.*${filters.q}*,tagline.ilike.*${filters.q}*`)
+      // Every word must match somewhere ("stripe billing", "email api"):
+      // separate .or() groups are ANDed by PostgREST.
+      for (const word of filters.q.split(" ").filter(Boolean).slice(0, 6)) {
+        query = query.or(
+          `name.ilike.*${word}*,tagline.ilike.*${word}*,description.ilike.*${word}*,category.ilike.*${word}*`
+        )
+      }
     }
 
     switch (filters.sort) {
