@@ -2,10 +2,12 @@ import { streamText } from "ai"
 import { cookies } from "next/headers"
 import { z } from "zod"
 
-import { buildAgentPromptRequest } from "@/lib/ai/agent-prompt"
+import { buildAgentPromptRequest, toolingCandidates } from "@/lib/ai/agent-prompt"
 import { withPackageManager } from "@/lib/ai/context"
 import { modelConfig } from "@/lib/ai/models"
-import { consumeAiMessage, getUserPlan } from "@/lib/ai/plan"
+import { consumeAiMessage, getUserPlan, isLimited } from "@/lib/ai/plan"
+import { detectTooling } from "@/lib/apis/agent-tooling"
+import { toolingPromptSection } from "@/lib/apis/agent-tooling-config"
 import { getChatMessages, getSessionRow, getStack, isUuid } from "@/lib/ai/queries"
 import { chatContextSchema } from "@/lib/ai/schemas"
 import { AGENT_PROMPT_SYSTEM } from "@/lib/ai/system-prompt"
@@ -85,6 +87,9 @@ export async function POST(request: Request) {
 
   const config = modelConfig(plan)
   const supabase = createClient(await cookies())
+  // MCP server & Agent Skills detection is a paid-plan feature.
+  const detected = isLimited(plan) ? [] : detectTooling(toolingCandidates(messages, stack))
+  const tooling = detected.length ? toolingPromptSection(detected) : undefined
 
   const result = streamText({
     model: config.model,
@@ -94,6 +99,7 @@ export async function POST(request: Request) {
       stack,
       context,
       seedContext: session.seedContext,
+      tooling,
     }),
     maxOutputTokens: config.agentPromptTokens,
     providerOptions: {

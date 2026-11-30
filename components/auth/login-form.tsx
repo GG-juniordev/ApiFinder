@@ -11,6 +11,7 @@ import {
   SubmitButton,
 } from "@/components/auth/form-field"
 import { useFocusFirstError } from "@/hooks/use-focus-first-error"
+import { validateEmail } from "@/lib/auth/validation"
 
 const initialState: AuthFormState = {}
 
@@ -34,6 +35,7 @@ export function LoginForm({ next }: { next?: string }) {
         required
         defaultValue={state.values?.email}
         error={state.fieldErrors?.email}
+        validate={validateEmail}
       />
 
       <PasswordField
@@ -43,7 +45,7 @@ export function LoginForm({ next }: { next?: string }) {
         labelAction={
           <Link
             href="/forgot-password"
-            className="rounded-sm text-sm text-sky-600 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-sky-400"
+            className="rounded-sm text-sm font-medium text-sky-700 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-sky-400"
           >
             Forgot password?
           </Link>

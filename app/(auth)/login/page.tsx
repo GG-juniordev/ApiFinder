@@ -7,7 +7,10 @@ import { LoginForm } from "@/components/auth/login-form"
 import { safeRedirectPath } from "@/lib/auth/routes"
 
 export const metadata: Metadata = {
-  title: "Log in — API Finder",
+  title: "Log in",
+  description:
+    "Log in to API Finder to save APIs, use the AI Solutions Architect and download Agent Skills for your stack.",
+  alternates: { canonical: "/login" },
 }
 
 const errorMessages: Record<string, string> = {
@@ -34,7 +37,7 @@ export default async function LoginPage({
           Welcome back
         </h1>
         <p className="text-sm text-muted-foreground">
-          Log in to keep exploring and integrating APIs.
+          Log in to your stacks, saved APIs and the AI Architect.
         </p>
       </header>
 
@@ -49,10 +52,10 @@ export default async function LoginPage({
       <p className="text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}
         <Link
-          href="/signup"
-          className="font-medium text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
+          href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
+          className="rounded-sm font-medium text-sky-700 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-500"
         >
-          Sign up
+          Sign up free
         </Link>
       </p>
     </>

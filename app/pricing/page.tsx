@@ -8,11 +8,16 @@ import { PricingPlans } from "@/components/pricing/pricing-plans"
 import { getUserPlan } from "@/lib/ai/plan"
 import { getCurrentUser } from "@/lib/auth/dal"
 import type { BillingCycle } from "@/lib/pricing"
+import { shareMetadata } from "@/lib/site"
+
+const TITLE = "Pricing"
+const DESCRIPTION =
+  "Start free with Explorer: 250+ curated APIs, direct API key links and a daily AI allowance. Pro unlocks unlimited AI project chats on Claude Sonnet for $12/month, or $9/month billed yearly."
 
 export const metadata: Metadata = {
-  title: "Pricing — API Finder",
-  description:
-    "Start free with Explorer: 250+ curated APIs, direct API key links and a daily AI allowance. Pro unlocks unlimited AI project chats on Claude Sonnet for $12/month, or $9/month billed yearly.",
+  title: TITLE,
+  description: DESCRIPTION,
+  ...shareMetadata({ path: "/pricing", title: TITLE, description: DESCRIPTION }),
 }
 
 export default async function PricingPage({

@@ -2,12 +2,11 @@
 
 import { useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { ArrowUpRight, Check, Copy } from "lucide-react"
+import { ArrowUpRight, Check, Copy, FolderArchive } from "lucide-react"
 
 import { ApiLogo } from "@/components/app/api-logo"
 import { MiniApiCard } from "@/components/marketing/mini-api-card"
 import { EASE_OUT } from "@/components/marketing/reveal"
-import { SoonBadge } from "@/components/pricing/plan-features"
 import type { Language } from "@/lib/apis/constants"
 import { SHOWCASE_APIS, showcaseApi } from "@/lib/marketing/showcase"
 import { cn } from "@/lib/utils"
@@ -25,10 +24,10 @@ function CardHeader({
 }) {
   return (
     <div className="px-6 pt-6 sm:px-8 sm:pt-8">
-      <h3 className="text-lg font-semibold tracking-tight text-zinc-50">
+      <h3 className="font-display text-[17px] font-semibold tracking-[-0.02em] text-slate-950">
         {title}
       </h3>
-      <p className="mt-1.5 max-w-md text-[15px] leading-relaxed text-zinc-400">
+      <p className="mt-1.5 max-w-md text-[15px] leading-relaxed text-slate-600">
         {description}
       </p>
     </div>
@@ -55,7 +54,7 @@ function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex max-w-full min-w-0 [scrollbar-width:none] overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950/60 p-0.5"
+      className="inline-flex max-w-full min-w-0 [scrollbar-width:none] overflow-x-auto rounded-lg border border-slate-200/80 bg-slate-50 p-0.5"
     >
       {options.map((option) => {
         const active = option.value === value
@@ -69,14 +68,14 @@ function Segmented<T extends string>({
             className={cn(
               "relative shrink-0 rounded-md font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
               size === "sm" ? "h-7 px-2.5 text-[11px]" : "h-8 px-3 text-xs",
-              active ? "text-zinc-50" : "text-zinc-500 hover:text-zinc-200"
+              active ? "text-slate-950" : "text-slate-9500 hover:text-slate-900"
             )}
           >
             {active && (
               <motion.span
                 layoutId={`seg-${id}`}
                 transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                className="absolute inset-0 rounded-md bg-zinc-800"
+                className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgb(15_23_42/0.08)] ring-1 ring-slate-200/80"
               />
             )}
             <span className="relative">{option.label}</span>
@@ -156,7 +155,7 @@ export function DirectoryCard() {
             value={pricing}
             onChange={setPricing}
           />
-          <span className="ml-auto text-xs text-zinc-500 tabular-nums">
+          <span className="ml-auto text-xs text-slate-9500 tabular-nums">
             {results.length} {results.length === 1 ? "result" : "results"}
           </span>
         </div>
@@ -176,7 +175,7 @@ export function DirectoryCard() {
             ))}
           </AnimatePresence>
           {results.length === 0 && (
-            <li className="col-span-full flex items-center justify-center rounded-xl border border-dashed border-zinc-800 text-xs text-zinc-500">
+            <li className="col-span-full flex items-center justify-center rounded-xl border border-dashed border-slate-200/80 text-xs text-slate-9500">
               No paid {language} APIs here. Try another filter.
             </li>
           )}
@@ -204,14 +203,14 @@ export function GetKeyCard() {
         title="Get keys in one click"
         description="Each listing links straight to the provider's API key page."
       />
-      <ul className="mx-6 mt-6 mb-6 divide-y divide-zinc-800 overflow-hidden rounded-xl border border-zinc-800 sm:mx-8 sm:mb-8 lg:mt-auto">
+      <ul className="mx-6 mt-6 mb-6 divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 sm:mx-8 sm:mb-8 lg:mt-auto">
         {KEY_APIS.map((api) => (
           <li key={api.slug}>
             <a
               href={api.keyUrl ?? "#"}
               target="_blank"
               rel="noopener noreferrer"
-              className="group/key flex items-center gap-3 px-3 py-3 transition-colors outline-none hover:bg-zinc-900 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-inset"
+              className="group/key flex items-center gap-3 px-3 py-3 transition-colors outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-inset"
             >
               <ApiLogo
                 name={api.name}
@@ -219,14 +218,14 @@ export function GetKeyCard() {
                 className="size-9"
               />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-zinc-100">
+                <span className="block text-sm font-medium text-slate-900">
                   {api.name}
                 </span>
-                <span className="block truncate text-xs text-zinc-500">
+                <span className="block truncate text-xs text-slate-9500">
                   {api.keyUrl ? shortUrl(api.keyUrl) : ""}
                 </span>
               </span>
-              <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-zinc-400 transition-colors group-hover/key:text-zinc-50">
+              <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-slate-600 transition-colors group-hover/key:text-slate-950">
                 Get key
                 <ArrowUpRight
                   aria-hidden="true"
@@ -414,7 +413,7 @@ export function ArchitectCard() {
             label="Budget"
             size="sm"
             options={[
-              { value: "free", label: "Free" },
+              { value: "free", label: "Strictly Free" },
               { value: "value", label: "Best value" },
             ]}
             value={budget}
@@ -424,7 +423,7 @@ export function ArchitectCard() {
 
         {/* Chat */}
         <div className="mt-4 space-y-3" aria-live="polite">
-          <p className="ml-auto w-fit max-w-[85%] rounded-lg bg-zinc-800 px-3 py-2 text-xs text-zinc-200">
+          <p className="ml-auto w-fit max-w-[85%] rounded-lg rounded-br-sm bg-slate-900 px-3 py-2 text-xs text-slate-100">
             SaaS with auth, email and payments in {language} ({manager.label})
           </p>
 
@@ -434,9 +433,9 @@ export function ArchitectCard() {
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    className="relative h-12 overflow-hidden rounded-lg bg-zinc-900"
+                    className="relative h-12 overflow-hidden rounded-lg bg-slate-100"
                   >
-                    <div className="absolute inset-0 -translate-x-full animate-shimmer bg-linear-to-r from-transparent via-zinc-700/40 to-transparent" />
+                    <div className="absolute inset-0 -translate-x-full animate-shimmer bg-linear-to-r from-transparent via-white/80 to-transparent" />
                   </div>
                 ))}
               </div>
@@ -464,8 +463,8 @@ export function ArchitectCard() {
                       className={cn(
                         "flex items-center gap-2.5 rounded-lg border px-2.5 py-2",
                         i === recommended
-                          ? "border-sky-500/50"
-                          : "border-zinc-800"
+                          ? "border-sky-300 bg-sky-50/40"
+                          : "border-slate-200/80"
                       )}
                     >
                       <ApiLogo
@@ -474,15 +473,15 @@ export function ArchitectCard() {
                         className="size-7"
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-100">
+                        <span className="flex items-center gap-1.5 text-xs font-medium text-slate-900">
                           {rec.name}
                           {i === recommended && (
-                            <span className="text-[11px] font-medium text-sky-400">
+                            <span className="text-[11px] font-medium text-sky-700">
                               Top pick
                             </span>
                           )}
                         </span>
-                        <span className="block truncate text-[11px] text-zinc-500">
+                        <span className="block truncate text-[11px] text-slate-9500">
                           {rec.why}
                         </span>
                       </span>
@@ -491,13 +490,13 @@ export function ArchitectCard() {
                           className={cn(
                             "text-[11px] font-medium",
                             rec.tier === "Free"
-                              ? "text-emerald-400"
-                              : "text-amber-300"
+                              ? "text-emerald-700"
+                              : "text-amber-700"
                           )}
                         >
                           {rec.tier}
                         </span>
-                        <span className="text-[11px] text-zinc-500">
+                        <span className="text-[11px] text-slate-9500">
                           {rec.source}
                         </span>
                       </span>
@@ -506,7 +505,7 @@ export function ArchitectCard() {
                 })}
               </motion.ul>
             )}
-            <code className="mt-3 block truncate rounded-md bg-zinc-900 px-3 py-2 font-display text-[11px] text-zinc-300">
+            <code className="mt-3 block truncate rounded-md bg-zinc-950 px-3 py-2 font-display text-[11px] text-zinc-300">
               <span className="text-zinc-500">$</span> {install}
             </code>
           </div>
@@ -517,131 +516,196 @@ export function ArchitectCard() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 4. Agent setup prompt + MCP / Skills                                        */
+/* 4. Agent Skills & MCP bundle (.zip)                                         */
 /* -------------------------------------------------------------------------- */
 
-const AGENTS = [
-  { value: "claude", label: "Claude Code", file: "CLAUDE.md" },
-  { value: "cursor", label: "Cursor", file: ".cursor/rules/stack.mdc" },
-  { value: "windsurf", label: "Windsurf", file: ".windsurfrules" },
+const BUNDLE_AGENTS = [
+  { value: "claude", label: "Claude Code" },
+  { value: "cursor", label: "Cursor" },
+  { value: "windsurf", label: "Windsurf" },
 ] as const
-type AgentId = (typeof AGENTS)[number]["value"]
+type BundleAgent = (typeof BUNDLE_AGENTS)[number]["value"]
 
-function promptLines(agent: AgentId) {
-  const file = AGENTS.find((a) => a.value === agent)!.file
-  return [
-    { tone: "comment", text: `# ${file}: generated by API Finder` },
-    { tone: "heading", text: "## Stack" },
-    { tone: "text", text: "- Next.js + TypeScript, package manager: pnpm" },
-    {
-      tone: "text",
-      text: "- Supabase (auth, Postgres) · Stripe (billing) · Resend (email)",
-    },
-    { tone: "heading", text: "## Setup" },
-    { tone: "code", text: "pnpm add @supabase/supabase-js stripe resend" },
-    {
-      tone: "text",
-      text: "- Env: SUPABASE_URL, STRIPE_SECRET_KEY, RESEND_API_KEY",
-    },
-    { tone: "text", text: "- Verify Stripe webhooks with the signing secret" },
-  ] as const
+function skill(slug: string, name: string, what: string, install: string, env: string, keyUrl: string) {
+  return `---
+name: ${slug}
+description: "${what} Use when writing code that integrates ${name} in this project."
+---
+
+# ${name}
+
+## Install
+${install}
+
+## Authentication & environment
+- Get a key: ${keyUrl}
+- ${env} (secret), read from the environment`
 }
 
-const MCP_SERVERS = ["stripe", "supabase"].map(showcaseApi)
+function rule(front: string, name: string, install: string, env: string) {
+  return `---
+${front}
+---
 
-export function AgentPromptCard() {
-  const [agent, setAgent] = useState<AgentId>("claude")
-  const lines = promptLines(agent)
-  const { copied, copy } = useCopy(lines.map((l) => l.text).join("\n"))
+# ${name}
+${install}
+- Read ${env} from the environment only
+- Check the official docs before guessing endpoints`
+}
+
+function mcpConfig(agent: BundleAgent) {
+  const server = (url: string) =>
+    agent === "claude"
+      ? `{ "type": "http", "url": "${url}" }`
+      : agent === "windsurf"
+        ? `{ "serverUrl": "${url}" }`
+        : `{ "url": "${url}" }`
+  return `{
+  "mcpServers": {
+    "stripe": ${server("https://mcp.stripe.com")},
+    "supabase": ${server("https://mcp.supabase.com/mcp")}
+  }
+}`
+}
+
+const ENV_EXAMPLE = `# --- Stripe ---
+# Get key: https://dashboard.stripe.com/apikeys
+STRIPE_SECRET_KEY=
+
+# --- Supabase ---
+# Get key: https://supabase.com/dashboard/project/_/settings/api
+SUPABASE_URL=
+SUPABASE_ANON_KEY=`
+
+const STRIPE = {
+  name: "Stripe",
+  what: "Payments, subscriptions and billing.",
+  install: "pnpm add stripe",
+  env: "STRIPE_SECRET_KEY",
+  keyUrl: "https://dashboard.stripe.com/apikeys",
+}
+const SUPABASE = {
+  name: "Supabase",
+  what: "Auth and Postgres.",
+  install: "pnpm add @supabase/supabase-js",
+  env: "SUPABASE_ANON_KEY",
+  keyUrl: "https://supabase.com/dashboard/project/_/settings/api",
+}
+
+/** The same paths the real export writes (lib/ai/skills-bundle.ts). */
+function bundleFiles(agent: BundleAgent) {
+  const apis = [
+    { slug: "stripe", ...STRIPE },
+    { slug: "supabase", ...SUPABASE },
+  ]
+  const perApi = apis.map((a) =>
+    agent === "claude"
+      ? { path: `.claude/skills/${a.slug}/SKILL.md`, content: skill(a.slug, a.name, a.what, a.install, a.env, a.keyUrl) }
+      : agent === "cursor"
+        ? {
+            path: `.cursor/rules/${a.slug}.mdc`,
+            content: rule(`description: ${a.what} Use when integrating ${a.name}.\nglobs:\nalwaysApply: false`, a.name, a.install, a.env),
+          }
+        : {
+            path: `.windsurf/rules/${a.slug}.md`,
+            content: rule(`trigger: model_decision\ndescription: ${a.what} Use when integrating ${a.name}.`, a.name, a.install, a.env),
+          }
+  )
+  const mcpPath = agent === "claude" ? ".mcp.json" : agent === "cursor" ? ".cursor/mcp.json" : ".windsurf/mcp_config.json"
+  return [...perApi, { path: mcpPath, content: mcpConfig(agent) }, { path: ".env.example", content: ENV_EXAMPLE }]
+}
+
+const MCP_APIS = ["stripe", "supabase"].map(showcaseApi)
+
+export function SkillsBundleCard() {
+  const reduceMotion = useReducedMotion()
+  const [agent, setAgent] = useState<BundleAgent>("claude")
+  const [selected, setSelected] = useState(0)
+  const files = bundleFiles(agent)
+  const file = files[Math.min(selected, files.length - 1)]
+  const { copied, copy } = useCopy(file.content)
 
   return (
     <>
       <CardHeader
-        title="A setup prompt for your coding agent"
-        description="Turn a project chat into instructions for Claude Code, Cursor or Windsurf, with install commands and env vars."
+        title="Agent Skills & MCP, zipped in one click"
+        description="Download a .zip for your stack: a skill per API for Claude Code, rules for Cursor and Windsurf, MCP configs and a .env.example. Drop it in your repo root."
       />
       <div className="mt-auto px-6 pt-6 pb-6 sm:px-8 sm:pb-8">
-        <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40">
-          <div className="flex items-center justify-between gap-2 border-b border-zinc-800 px-2 py-1.5">
-            <Segmented
-              id="agent"
-              label="Coding agent"
-              size="sm"
-              options={AGENTS}
-              value={agent}
-              onChange={setAgent}
-            />
+        <Segmented
+          id="bundle-agent"
+          label="Coding agent"
+          size="sm"
+          options={BUNDLE_AGENTS}
+          value={agent}
+          onChange={(next) => {
+            setAgent(next)
+            setSelected(0)
+          }}
+        />
+
+        <div className="mt-3 overflow-hidden rounded-xl bg-zinc-950 ring-1 ring-black/5">
+          <div className="flex h-9 items-center justify-between gap-2 border-b border-white/10 pr-1.5 pl-3">
+            <span className="flex min-w-0 items-center gap-1.5 font-display text-[11px] text-zinc-300">
+              <FolderArchive aria-hidden="true" className="size-3.5 shrink-0 text-violet-400" />
+              <span className="truncate">apifinder-stack-skills.zip</span>
+            </span>
             <button
               type="button"
               onClick={copy}
-              className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-zinc-400 transition-colors outline-none hover:bg-zinc-800 hover:text-zinc-100 focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-zinc-400 transition-colors outline-none hover:bg-white/10 hover:text-zinc-100 focus-visible:ring-2 focus-visible:ring-sky-500"
             >
-              {copied ? (
-                <Check aria-hidden="true" className="size-3.5" />
-              ) : (
-                <Copy aria-hidden="true" className="size-3.5" />
-              )}
-              {copied ? "Copied" : "Copy"}
+              {copied ? <Check aria-hidden="true" className="size-3.5" /> : <Copy aria-hidden="true" className="size-3.5" />}
+              {copied ? "Copied" : "Copy file"}
             </button>
           </div>
-          <motion.pre
-            key={agent}
-            initial="hidden"
-            animate="show"
-            variants={{ show: { transition: { staggerChildren: 0.045 } } }}
-            className="min-h-[196px] [scrollbar-width:thin] overflow-x-auto px-4 py-3 font-display text-[11px] leading-[1.7]"
-          >
-            {lines.map((line, i) => (
-              <motion.span
-                key={i}
-                variants={{
-                  hidden: { opacity: 0 },
-                  show: { opacity: 1, transition: { duration: 0.2 } },
-                }}
-                className={cn(
-                  "block whitespace-pre",
-                  line.tone === "comment" && "text-zinc-500",
-                  line.tone === "heading" && "mt-1 font-semibold text-zinc-100",
-                  line.tone === "text" && "text-zinc-300",
-                  line.tone === "code" && "text-sky-300"
-                )}
+          <div className="grid sm:grid-cols-[minmax(0,12.5rem)_minmax(0,1fr)]">
+            <ul aria-label="Files in the bundle" className="border-b border-white/10 py-1.5 sm:border-r sm:border-b-0">
+              {files.map((f, i) => {
+                const active = f.path === file.path
+                return (
+                  <li key={f.path}>
+                    <button
+                      type="button"
+                      aria-current={active ? "true" : undefined}
+                      onClick={() => setSelected(i)}
+                      className={cn(
+                        "flex h-7 w-full items-center px-3 text-left font-display text-[11px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-inset",
+                        active ? "bg-white/[0.08] text-sky-300" : "text-zinc-400 hover:text-zinc-100"
+                      )}
+                    >
+                      <span className="truncate">{f.path}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.pre
+                key={file.path}
+                initial={reduceMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reduceMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="h-[188px] [scrollbar-width:thin] overflow-auto px-3.5 py-2.5 font-display text-[11px] leading-[1.7] whitespace-pre text-zinc-300"
               >
-                {line.tone === "code" ? `$ ${line.text}` : line.text}
-              </motion.span>
-            ))}
-          </motion.pre>
+                {file.content}
+              </motion.pre>
+            </AnimatePresence>
+          </div>
         </div>
 
-        <div className="mt-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] text-zinc-400">
-              Detected MCP servers and Agent Skills
-            </p>
-            <SoonBadge />
-          </div>
-          <ul className="mt-2.5 flex flex-wrap gap-1.5">
-            {MCP_SERVERS.map((api) => (
-              <li
-                key={api.slug}
-                className="flex h-7 items-center gap-1.5 rounded-md border border-zinc-800 pr-2.5 pl-1 text-xs text-zinc-300"
-              >
-                <ApiLogo
-                  name={api.name}
-                  logoUrl={api.logoUrl}
-                  className="size-5"
-                />
-                {api.name} MCP
-              </li>
-            ))}
-            {["stripe-best-practices", "supabase-postgres"].map((skill) => (
-              <li
-                key={skill}
-                className="flex h-7 items-center rounded-md border border-dashed border-zinc-800 px-2.5 font-display text-[11px] text-zinc-500"
-              >
-                skill: {skill}
-              </li>
-            ))}
-          </ul>
+        <div className="mt-4 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[13px] text-slate-600">Includes official MCP servers</span>
+          {MCP_APIS.map((api) => (
+            <span
+              key={api.slug}
+              className="flex h-7 items-center gap-1.5 rounded-md border border-slate-200/80 bg-white pr-2.5 pl-1 text-xs text-slate-700"
+            >
+              <ApiLogo name={api.name} logoUrl={api.logoUrl} className="size-5" />
+              {api.name}
+            </span>
+          ))}
         </div>
       </div>
     </>

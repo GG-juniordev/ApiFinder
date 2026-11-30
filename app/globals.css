@@ -2,7 +2,12 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * `.force-light` pins a subtree to the light tokens even when <html> is dark
+ * (marketing, public catalog for visitors, auth). Dark islands inside it use
+ * explicit zinc classes, not the `dark:` variant.
+ */
+@custom-variant dark (&:is(.dark *):not(.force-light *));
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -47,7 +52,8 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+:root,
+.force-light {
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -116,6 +122,10 @@
     --sidebar-ring: oklch(0.556 0 0);
 }
 
+.force-light {
+    color-scheme: light;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -132,7 +142,7 @@
 }
 
 /* -------------------------------------------------------------------------- */
-/* Marketing (light theme)                                                     */
+/* Marketing typography & motion                                              */
 /* -------------------------------------------------------------------------- */
 
 /*
@@ -151,6 +161,56 @@
   --animate-float: float 7s ease-in-out infinite;
   --animate-shimmer: shimmer 1.8s ease-in-out infinite;
   --animate-marquee: marquee 50s linear infinite;
+  --animate-caret: caret 1.1s steps(1) infinite;
+  /* Hero headline: each word rises out of its own mask (no opacity, so LCP isn't delayed). */
+  --animate-word-rise: word-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes word-rise {
+    from {
+      transform: translateY(105%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  /* Final CTA: a search beam sweeps the logo grid; tiles light as it passes. */
+  --animate-scan-beam: scan-beam 6s linear infinite;
+  --animate-scan-tile: scan-tile 6s linear infinite;
+
+  @keyframes scan-beam {
+    0% {
+      transform: translateX(-10%);
+      opacity: 0;
+    }
+    4%,
+    56% {
+      opacity: 1;
+    }
+    60%,
+    100% {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes scan-tile {
+    0% {
+      opacity: 0;
+    }
+    3% {
+      opacity: 1;
+    }
+    24%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
 
   @keyframes marquee {
     from {
@@ -256,24 +316,24 @@
 
 @layer components {
   .legal-prose {
-    @apply text-[15px] leading-7 text-pretty text-zinc-300;
+    @apply text-[15px] leading-7 text-pretty text-slate-600;
   }
   .legal-prose > * + * {
     @apply mt-4;
   }
   .legal-prose h3 {
-    @apply mt-6 font-display text-sm font-semibold text-zinc-100;
+    @apply mt-6 font-display text-sm font-semibold text-slate-900;
   }
   .legal-prose ul {
     @apply list-disc space-y-2 pl-5 marker:text-sky-500;
   }
   .legal-prose strong {
-    @apply font-semibold text-zinc-100;
+    @apply font-semibold text-slate-900;
   }
   .legal-prose a {
-    @apply font-medium text-zinc-100 underline underline-offset-4 hover:text-sky-300;
+    @apply font-medium text-slate-950 underline decoration-slate-300 underline-offset-4 hover:text-sky-700 hover:decoration-sky-400;
   }
   .legal-prose code {
-    @apply rounded bg-zinc-800/80 px-1.5 py-0.5 font-display text-[13px] text-zinc-200;
+    @apply rounded border border-slate-200/80 bg-slate-100 px-1.5 py-0.5 font-display text-[13px] text-slate-800;
   }
 }

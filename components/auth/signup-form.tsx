@@ -12,6 +12,7 @@ import {
   SubmitButton,
 } from "@/components/auth/form-field"
 import { useFocusFirstError } from "@/hooks/use-focus-first-error"
+import { validateEmail, validateName, validateNewPassword } from "@/lib/auth/validation"
 
 const initialState: AuthFormState = {}
 
@@ -65,6 +66,7 @@ export function SignupForm({ next }: { next?: string }) {
         required
         defaultValue={state.values?.name}
         error={state.fieldErrors?.name}
+        validate={validateName}
       />
 
       <FormField
@@ -77,6 +79,7 @@ export function SignupForm({ next }: { next?: string }) {
         required
         defaultValue={state.values?.email}
         error={state.fieldErrors?.email}
+        validate={validateEmail}
       />
 
       <PasswordField
@@ -85,6 +88,7 @@ export function SignupForm({ next }: { next?: string }) {
         minLength={8}
         hint="At least 8 characters."
         error={state.fieldErrors?.password}
+        validate={validateNewPassword}
       />
 
       <SubmitButton pending={pending} pendingLabel="Creating account…">
@@ -97,7 +101,7 @@ export function SignupForm({ next }: { next?: string }) {
           href="/terms"
           className="underline underline-offset-4 hover:text-foreground"
         >
-          Terms
+          Terms of Service
         </Link>{" "}
         and{" "}
         <Link

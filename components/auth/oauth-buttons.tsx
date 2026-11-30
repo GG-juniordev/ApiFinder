@@ -49,8 +49,8 @@ function ProviderSubmit({ provider }: { provider: OAuthProvider }) {
       disabled={pending}
       aria-label={`Continue with ${label}`}
       className={cn(
-        "flex h-11 w-full items-center justify-center gap-2.5 rounded-md border border-border bg-background text-sm font-medium text-foreground shadow-xs transition-colors outline-none",
-        "hover:bg-muted focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-border bg-background text-sm font-medium text-foreground shadow-[0_1px_2px_rgb(15_23_42/0.05)] transition-[background-color,border-color,translate] outline-none",
+        "hover:border-foreground/20 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:active:translate-y-px",
         "disabled:cursor-not-allowed disabled:opacity-60"
       )}
     >

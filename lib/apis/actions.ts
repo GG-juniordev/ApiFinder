@@ -16,7 +16,9 @@ import { createClient } from "@/lib/supabase/server"
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export type SaveResult = { ok: true } | { ok: false; error: string }
+export type SaveResult =
+  | { ok: true }
+  | { ok: false; error: string; code?: "UNAUTHENTICATED" }
 
 /**
  * Save or unsave an API for the current user. Idempotent: saving twice or
@@ -30,7 +32,7 @@ export async function setApiSaved(
   if (!UUID_PATTERN.test(apiId)) return { ok: false, error: "Invalid API." }
 
   const user = await getCurrentUser()
-  if (!user) return { ok: false, error: "Log in to save APIs." }
+  if (!user) return { ok: false, error: "Log in to save APIs.", code: "UNAUTHENTICATED" }
 
   const supabase = createClient(await cookies())
 
@@ -60,15 +62,15 @@ export async function setApiSaved(
 const MAX_OFFSET = 5000
 
 /**
- * Next page of /explore results (infinite scroll). The filters come from the
- * client, so they are re-validated through the same URL parser the page uses.
+ * Next page of /explore results (infinite scroll). Public, like the page;
+ * only the "saved" view needs a user. The filters come from the client, so
+ * they are re-validated through the same URL parser the page uses.
  */
 export async function loadApiPage(
   filters: ExploreFilters,
   offset: number
 ): Promise<{ items: Api[] }> {
-  const user = await getCurrentUser()
-  if (!user) return { items: [] }
+  if (filters.saved && !(await getCurrentUser())) return { items: [] }
   const safeFilters = parseExploreFilters(
     Object.fromEntries(filtersToSearchParams(filters))
   )
@@ -100,9 +102,10 @@ export async function loadSavedApis(): Promise<ApiSearchItem[]> {
   }))
 }
 
-/** Full lightweight index for the ⌘K palette, fetched only when search opens. */
+/**
+ * Full lightweight index for the ⌘K palette, fetched only when search opens.
+ * Public catalog data, so visitors on /explore can search too.
+ */
 export async function loadSearchIndex(): Promise<ApiSearchItem[]> {
-  const user = await getCurrentUser()
-  if (!user) return []
   return getSearchIndex()
 }

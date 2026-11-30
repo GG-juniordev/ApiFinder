@@ -13,6 +13,7 @@ import {
   Gift,
   LayoutGrid,
   RotateCcw,
+  Search,
   X,
   type LucideIcon,
 } from "lucide-react"
@@ -28,8 +29,10 @@ import {
 } from "@/lib/apis/constants"
 import {
   DEFAULT_FILTERS,
+  SEARCH_MAX_LENGTH,
   activeFilterCount,
   exploreHref,
+  sanitizeSearch,
 } from "@/lib/apis/filters"
 import type { ExploreFilters } from "@/lib/apis/types"
 import { marketingFonts } from "@/lib/marketing/fonts"
@@ -130,7 +133,46 @@ export function FilterBar({
           })}
         </div>
 
+        {/* Search (also the target of the home page's sitelinks SearchAction). */}
+        <form
+          role="search"
+          action="/explore"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const value = new FormData(event.currentTarget).get("q")
+            update({ q: sanitizeSearch(typeof value === "string" ? value : undefined) })
+          }}
+          className="relative order-last w-full sm:order-none sm:w-60"
+        >
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            key={current.q ?? ""}
+            name="q"
+            type="search"
+            defaultValue={current.q ?? ""}
+            maxLength={SEARCH_MAX_LENGTH}
+            placeholder="Search APIs"
+            aria-label="Search APIs by name or use case"
+            className="h-9 w-full rounded-lg border border-border bg-background pr-3 pl-8.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-sky-500 focus-visible:ring-2 focus-visible:ring-sky-500/30"
+          />
+        </form>
+
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          {current.q && (
+            <button
+              type="button"
+              onClick={() => update({ q: null })}
+              className="flex h-9 max-w-56 items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 text-sm font-medium text-sky-700 transition-colors outline-none hover:bg-sky-500/15 focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-sky-300"
+            >
+              <Search aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="truncate">&ldquo;{current.q}&rdquo;</span>
+              <X aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="sr-only">(clear search)</span>
+            </button>
+          )}
           {current.saved && (
             <button
               type="button"

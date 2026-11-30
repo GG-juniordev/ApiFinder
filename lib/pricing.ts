@@ -92,7 +92,7 @@ export const PLANS: Plan[] = [
         label:
           "Higher-limit 1-click agent setup prompts (Cursor, Claude Code, Windsurf)",
       },
-      { label: "MCP server & Agent Skills detection", soon: true },
+      { label: "MCP server & Agent Skills detection" },
       { label: "Priority API submission review" },
     ],
     guestCta: "Start with Pro",
@@ -204,7 +204,7 @@ export const COMPARISON: {
       },
       {
         label: "MCP server & Agent Skills detection",
-        values: [false, SOON, SOON],
+        values: [false, true, true],
       },
     ],
   },

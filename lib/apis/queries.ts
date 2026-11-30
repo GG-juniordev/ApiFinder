@@ -112,6 +112,10 @@ export async function getApiPage(
     if (filters.protocol) query = query.eq("protocol", filters.protocol)
     if (filters.pricing) query = query.eq("pricing", filters.pricing)
     if (filters.sort === "free") query = query.eq("pricing", "Free")
+    // `q` is sanitized by parseExploreFilters (no commas, parens or wildcards).
+    if (filters.q) {
+      query = query.or(`name.ilike.*${filters.q}*,tagline.ilike.*${filters.q}*`)
+    }
 
     switch (filters.sort) {
       case "recent":
@@ -309,3 +313,23 @@ export const getSavedApiIds = cache(async (): Promise<Set<string>> => {
   if (error || !data) return new Set()
   return new Set(data.map((row: { api_id: string }) => row.api_id))
 })
+
+/**
+ * Auth facts for the Agent Skills bundle: how each catalog API authenticates
+ * and where to get a key. Missing slugs are simply absent from the map.
+ */
+export async function getApiKeyFacts(
+  slugs: string[]
+): Promise<Map<string, { authType: Api["authType"]; apiKeyUrl: string | null }>> {
+  const facts = new Map<string, { authType: Api["authType"]; apiKeyUrl: string | null }>()
+  if (!slugs.length) return facts
+  const supabase = createClient(await cookies())
+  const run = (columns: string) => supabase.from("apis").select(columns).in("slug", slugs)
+  let { data, error } = await run("slug, auth_type, api_key_url")
+  if (error?.code === MISSING_COLUMN) ({ data, error } = await run("slug, auth_type"))
+  if (error || !data) return facts
+  for (const row of data as unknown as Pick<ApiRow, "slug" | "auth_type" | "api_key_url">[]) {
+    facts.set(row.slug, { authType: row.auth_type, apiKeyUrl: row.api_key_url ?? null })
+  }
+  return facts
+}

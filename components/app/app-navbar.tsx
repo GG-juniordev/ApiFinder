@@ -13,7 +13,9 @@ import {
 import {
   Bookmark,
   Compass,
+  CreditCard,
   LayoutDashboard,
+  LogIn,
   Menu as MenuIcon,
   Plus,
   Search,
@@ -67,6 +69,14 @@ const MOBILE_EXTRA: NavItem[] = [
   { href: "/submit", label: "Submit an API", icon: Send, match: ["/submit"] },
 ]
 
+/** Signed-out visitors on the public catalog: no dashboard, pricing instead. */
+const VISITOR_PRIMARY: NavItem[] = [
+  PRIMARY[0],
+  PRIMARY[1],
+  { href: "/pricing", label: "Pricing", icon: CreditCard, match: ["/pricing"] },
+]
+const VISITOR_MOBILE_EXTRA: NavItem[] = [MOBILE_EXTRA[1]]
+
 function isActive(item: NavItem, pathname: string) {
   return item.match.some((prefix) =>
     prefix.endsWith("/")
@@ -75,14 +85,20 @@ function isActive(item: NavItem, pathname: string) {
   )
 }
 
+/**
+ * The app's top navbar: fixed, slides away on scroll down and back on
+ * scroll up, ⌘K search. `user: null` is the visitor variant used on the
+ * public catalog (/explore, /api/<slug>): same bar and behavior, with
+ * Log in / Sign up instead of the account controls.
+ */
 export function AppNavbar({
   user,
   apiCount,
-  plan,
+  plan = "explorer",
 }: {
-  user: CurrentUser
+  user: CurrentUser | null
   apiCount: number
-  plan: PlanId
+  plan?: PlanId
 }) {
   const { navHidden, setNavHidden, searchOpen, openSearch } = useAppChrome()
   const [scrolled, setScrolled] = useState(false)
@@ -90,7 +106,9 @@ export function AppNavbar({
   const reduceMotion = useReducedMotion()
   const pathname = usePathname()
   const mod = useModifierKey()
-  const free = plan === "explorer"
+  const visitor = user === null
+  const free = !visitor && plan === "explorer"
+  const primary = visitor ? VISITOR_PRIMARY : PRIMARY
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     const delta = latest - (scrollY.getPrevious() ?? 0)
@@ -123,11 +141,11 @@ export function AppNavbar({
         aria-label="App"
         className="mx-auto flex h-full max-w-[96rem] items-center gap-2 px-4 sm:px-6"
       >
-        <MobileNavMenu pathname={pathname} free={free} />
+        <MobileNavMenu pathname={pathname} free={free} visitor={visitor} />
 
         {/* Brand */}
         <Link
-          href="/explore"
+          href={visitor ? "/" : "/explore"}
           aria-label="API Finder home"
           className="flex shrink-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
         >
@@ -139,7 +157,7 @@ export function AppNavbar({
 
         {/* Primary sections */}
         <ul className="ml-4 hidden items-center gap-0.5 md:flex">
-          {PRIMARY.map((item) => {
+          {primary.map((item) => {
             const active = isActive(item, pathname)
             return (
               <li key={item.href}>
@@ -191,6 +209,23 @@ export function AppNavbar({
             </kbd>
           </button>
 
+          {visitor && (
+            <>
+              <Link
+                href={`/login?next=${encodeURIComponent(pathname)}`}
+                className="hidden h-9 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 sm:flex"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="flex h-9 items-center rounded-lg bg-sky-500 px-3 text-sm font-semibold text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-[background-color,translate] outline-none hover:bg-sky-400 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:active:translate-y-px"
+              >
+                Sign up free
+              </Link>
+            </>
+          )}
+
           {free && (
             <Link
               href="/pricing"
@@ -200,24 +235,28 @@ export function AppNavbar({
             </Link>
           )}
 
-          {/* Quick access to favorites (also in the profile menu). */}
-          <SavedMenu className="hidden sm:flex" />
+          {!visitor && (
+            <>
+              {/* Quick access to favorites (also in the profile menu). */}
+              <SavedMenu className="hidden sm:flex" />
 
-          <Link
-            href="/ai"
-            className="flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3 text-sm font-medium text-background transition-[opacity,translate] outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:active:translate-y-px"
-          >
-            <Plus aria-hidden="true" className="size-4" />
-            <span className="hidden sm:inline">New project</span>
-            <span className="sr-only sm:hidden">New project</span>
-          </Link>
+              <Link
+                href="/ai"
+                className="flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3 text-sm font-medium text-background transition-[opacity,translate] outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:active:translate-y-px"
+              >
+                <Plus aria-hidden="true" className="size-4" />
+                <span className="hidden sm:inline">New project</span>
+                <span className="sr-only sm:hidden">New project</span>
+              </Link>
 
-          <span
-            aria-hidden="true"
-            className="mx-1 hidden h-5 w-px bg-border sm:block"
-          />
+              <span
+                aria-hidden="true"
+                className="mx-1 hidden h-5 w-px bg-border sm:block"
+              />
 
-          <ProfileMenu user={user} />
+              <ProfileMenu user={user} />
+            </>
+          )}
         </div>
       </nav>
     </motion.header>
@@ -231,9 +270,11 @@ const menuItem =
 function MobileNavMenu({
   pathname,
   free,
+  visitor,
 }: {
   pathname: string
   free: boolean
+  visitor: boolean
 }) {
   return (
     <Menu.Root>
@@ -256,7 +297,10 @@ function MobileNavMenu({
               "w-64 origin-(--transform-origin) rounded-xl border bg-popover p-1.5 font-text text-popover-foreground shadow-[0_20px_50px_-12px_rgb(0_0_0/0.35)] transition-[opacity,scale] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
             )}
           >
-            {[...PRIMARY, ...MOBILE_EXTRA].map((item) => {
+            {(visitor
+              ? [...VISITOR_PRIMARY, ...VISITOR_MOBILE_EXTRA]
+              : [...PRIMARY, ...MOBILE_EXTRA]
+            ).map((item) => {
               const active = isActive(item, pathname)
               return (
                 <Menu.LinkItem
@@ -277,6 +321,22 @@ function MobileNavMenu({
                 </Menu.LinkItem>
               )
             })}
+            {visitor && (
+              <>
+                <Menu.Separator className="my-1 h-px bg-border" />
+                <Menu.LinkItem
+                  render={
+                    <Link
+                      href={`/login?next=${encodeURIComponent(pathname)}`}
+                    />
+                  }
+                  className={menuItem}
+                >
+                  <LogIn aria-hidden="true" />
+                  Log in
+                </Menu.LinkItem>
+              </>
+            )}
             {free && (
               <>
                 <Menu.Separator className="my-1 h-px bg-border" />

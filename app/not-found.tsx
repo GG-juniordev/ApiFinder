@@ -7,7 +7,8 @@ import { marketingFonts } from "@/lib/marketing/fonts"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
-  title: "Page not found — API Finder",
+  title: "Page not found",
+  robots: { index: false, follow: true },
   description: "This page doesn't exist. Browse the API catalog instead.",
 }
 

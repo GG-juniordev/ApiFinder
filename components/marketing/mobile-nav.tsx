@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState, type MouseEvent } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { ArrowUpRight, Menu, Plus, X } from "lucide-react"
 
 import Icon from "@/components/ui/Icon"
@@ -16,6 +16,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { CtaLink } from "@/components/marketing/cta-link"
+import { isActiveLink } from "@/components/marketing/nav-links-list"
 import { marketingFonts } from "@/lib/marketing/fonts"
 import { navLinks } from "@/lib/marketing/nav-links"
 import { cn } from "@/lib/utils"
@@ -23,12 +24,13 @@ import { cn } from "@/lib/utils"
 /**
  * Hamburger + slide-in sheet for small screens.
  *
- * Styled with explicit dark classes (the sheet portals outside the marketing
+ * Pinned light with `force-light` (the sheet portals outside the marketing
  * wrapper), and navigation waits for the close animation so the scroll lock
  * is released before scrolling to an in-page anchor.
  */
 export function MobileNav() {
   const router = useRouter()
+  const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const pendingHref = useRef<string | null>(null)
 
@@ -51,7 +53,7 @@ export function MobileNav() {
     >
       <SheetTrigger
         aria-label="Open menu"
-        className="flex size-11 items-center justify-center rounded-md text-zinc-300 transition-colors outline-none hover:bg-zinc-800/70 hover:text-zinc-50 focus-visible:ring-2 focus-visible:ring-sky-500 md:hidden"
+        className="flex size-11 items-center justify-center rounded-md text-slate-700 transition-colors outline-none hover:bg-slate-100 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-sky-500 lg:hidden"
       >
         <Menu className="size-5" />
       </SheetTrigger>
@@ -61,13 +63,13 @@ export function MobileNav() {
         showCloseButton={false}
         className={cn(
           marketingFonts,
-          "w-[85%] gap-0 border-zinc-800 bg-zinc-950 font-text text-zinc-100 shadow-xl sm:max-w-sm"
+          "force-light w-[85%] gap-0 border-slate-200 bg-white font-text text-slate-900 shadow-xl sm:max-w-sm"
         )}
       >
-        <SheetHeader className="flex-row items-center gap-2.5 border-b border-zinc-800 px-5 py-4">
+        <SheetHeader className="flex-row items-center gap-2.5 border-b border-slate-200 px-5 py-4">
           <Icon className="size-9" />
           <div className="flex-1">
-            <SheetTitle className="font-display text-[15px] font-semibold tracking-tight text-zinc-50">
+            <SheetTitle className="font-display text-[15px] font-semibold tracking-tight text-slate-950">
               API Finder
             </SheetTitle>
             <SheetDescription className="sr-only">
@@ -76,7 +78,7 @@ export function MobileNav() {
           </div>
           <SheetClose
             aria-label="Close menu"
-            className="flex size-11 items-center justify-center rounded-md text-zinc-400 transition-colors outline-none hover:bg-zinc-800/70 hover:text-zinc-50 focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="flex size-11 items-center justify-center rounded-md text-slate-500 transition-colors outline-none hover:bg-slate-100 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-sky-500"
           >
             <X className="size-5" />
           </SheetClose>
@@ -92,12 +94,15 @@ export function MobileNav() {
               >
                 <a
                   href={link.href}
+                  aria-current={isActiveLink(link, pathname) ? "page" : undefined}
                   onClick={(event) => navigate(event, link.href)}
                   className={cn(
                     "group flex min-h-12 items-center justify-between rounded-md px-3 text-base font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
                     link.accent
-                      ? "text-sky-400 hover:bg-sky-500/10"
-                      : "text-zinc-200 hover:bg-zinc-800/70"
+                      ? "text-sky-700 hover:bg-sky-50"
+                      : isActiveLink(link, pathname)
+                        ? "bg-sky-50 text-slate-950"
+                        : "text-slate-800 hover:bg-slate-100"
                   )}
                 >
                   <span className="flex items-center gap-2">
@@ -108,7 +113,7 @@ export function MobileNav() {
                   </span>
                   <ArrowUpRight
                     aria-hidden="true"
-                    className="size-4 text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    className="size-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   />
                 </a>
               </li>
@@ -116,7 +121,7 @@ export function MobileNav() {
           </ul>
         </nav>
 
-        <SheetFooter className="gap-2 border-t border-zinc-800 p-5">
+        <SheetFooter className="gap-2 border-t border-slate-200 p-5">
           <CtaLink
             href="/login"
             variant="secondary"
@@ -132,7 +137,7 @@ export function MobileNav() {
             className="w-full"
             onClick={(event) => navigate(event, "/signup")}
           >
-            Sign up
+            Sign up free
           </CtaLink>
         </SheetFooter>
       </SheetContent>

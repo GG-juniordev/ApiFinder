@@ -13,7 +13,7 @@ import type { ExploreFilters } from "@/lib/apis/types"
  * always agree on the URL format.
  *
  *   /explore?sort=popular&category=AI%20%26%20ML&lang=Python&protocol=REST
- *           &pricing=Free&saved=1
+ *           &pricing=Free&saved=1&q=payments
  */
 
 type RawParams = Record<string, string | string[] | undefined>
@@ -33,6 +33,27 @@ export const DEFAULT_FILTERS: ExploreFilters = {
   protocol: null,
   pricing: null,
   saved: false,
+  q: null,
+}
+
+export const SEARCH_MAX_LENGTH = 80
+
+/**
+ * Search text safe to embed in a PostgREST `or()` filter: letters, digits,
+ * spaces and `.+-#` only (commas, parentheses and wildcards are dropped),
+ * collapsed and capped. Empty → null.
+ */
+export function sanitizeSearch(value: string | string[] | undefined) {
+  const raw = Array.isArray(value) ? value[0] : value
+  if (!raw) return null
+  const q = raw
+    .normalize("NFKC")
+    .replace(/[^\p{L}\p{N} .+#-]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, SEARCH_MAX_LENGTH)
+    .trim()
+  return q || null
 }
 
 /** Parse untrusted search params; unknown values are ignored, not errors. */
@@ -44,6 +65,7 @@ export function parseExploreFilters(params: RawParams): ExploreFilters {
     protocol: pick(PROTOCOLS, params.protocol),
     pricing: pick(PRICING, params.pricing),
     saved: params.saved === "1",
+    q: sanitizeSearch(params.q),
   }
 }
 
@@ -55,6 +77,7 @@ export function filtersToSearchParams(filters: ExploreFilters) {
   if (filters.protocol) sp.set("protocol", filters.protocol)
   if (filters.pricing) sp.set("pricing", filters.pricing)
   if (filters.saved) sp.set("saved", "1")
+  if (filters.q) sp.set("q", filters.q)
   return sp
 }
 
@@ -75,6 +98,7 @@ export function activeFilterCount(filters: ExploreFilters) {
     filters.protocol,
     filters.pricing,
     filters.saved || null,
+    filters.q,
   ].filter(Boolean).length
 }
 

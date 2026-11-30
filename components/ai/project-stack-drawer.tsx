@@ -2,7 +2,16 @@
 
 import { useTransition } from "react"
 import Link from "next/link"
-import { ArrowRight, ArrowUpRight, Layers, Loader2, Terminal, Trash2 } from "lucide-react"
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Download,
+  FolderArchive,
+  Layers,
+  Loader2,
+  Terminal,
+  Trash2,
+} from "lucide-react"
 
 import { WebApiLogo } from "@/components/ai/web-api-logo"
 import { CopyButton } from "@/components/api-detail/copy-button"
@@ -93,12 +102,14 @@ export function ProjectStackDrawer({
   items,
   onRemove,
   onGenerateAgentPrompt,
+  onDownloadSkills,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   items: StackItem[]
   onRemove: (id: string) => Promise<void>
   onGenerateAgentPrompt: () => void
+  onDownloadSkills: () => void
 }) {
   const installs = combinedInstalls(items)
   const cost = estimatedMonthlyCost(items)
@@ -143,6 +154,29 @@ export function ProjectStackDrawer({
             <ArrowRight
               aria-hidden="true"
               className="size-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-400"
+            />
+          </button>
+
+          {/* Also always available: an empty stack is auto-picked from the chat. */}
+          <button
+            type="button"
+            onClick={onDownloadSkills}
+            className="group mt-2 flex w-full items-center gap-3 rounded-xl border bg-card p-3.5 text-left transition-[border-color,box-shadow] outline-none hover:border-violet-500/50 hover:shadow-[0_8px_24px_-12px_rgb(139_92_246/0.45)] focus-visible:ring-2 focus-visible:ring-sky-500"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 ring-1 ring-violet-500/20 dark:text-violet-300">
+              <FolderArchive aria-hidden="true" className="size-4.5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Download Agent Skills (.zip)</span>
+              <span className="block text-xs text-muted-foreground">
+                {items.length
+                  ? `Claude Code skills · Cursor & Windsurf rules · MCP config for ${items.length} API${items.length === 1 ? "" : "s"}`
+                  : "Auto-pick stack from chat & download skills"}
+              </span>
+            </span>
+            <Download
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-y-0.5 group-hover:text-violet-500"
             />
           </button>
 

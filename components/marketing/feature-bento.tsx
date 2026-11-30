@@ -1,32 +1,19 @@
-import type { ReactNode } from "react"
-
 import {
-  AgentPromptCard,
   ArchitectCard,
   DirectoryCard,
   GetKeyCard,
+  SkillsBundleCard,
 } from "@/components/marketing/bento-cards"
 import { Reveal } from "@/components/marketing/reveal"
+import { SpotlightCell } from "@/components/marketing/spotlight-cell"
 import { SectionHeading } from "@/components/marketing/section-heading"
-import { cn } from "@/lib/utils"
 
-function Cell({
-  children,
-  className,
-}: {
-  children: ReactNode
-  className?: string
-}) {
-  return (
-    <article className={cn("flex flex-col bg-zinc-950", className)}>
-      {children}
-    </article>
-  )
-}
+/** A bento cell: white panel with a pointer-following spotlight. */
+const Cell = SpotlightCell
 
 /**
  * The product's four core capabilities as one grid with shared hairlines
- * (cells sit on a 1px zinc-800 gap). Each cell is a working preview.
+ * (cells sit on a 1px slate-200 gap). Each cell is a working preview.
  */
 export function FeatureBento() {
   return (
@@ -37,13 +24,13 @@ export function FeatureBento() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
-          title="Everything between “which API?” and a running stack"
-          description="Each panel below is a working preview of the product. Try the filters."
+          title="From “which API?” to a configured repo"
+          description="Four parts of one workflow. Each panel is a working preview: try the filters."
           titleId="features-title"
         />
 
         <Reveal className="mt-14">
-          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-800 lg:grid-cols-6">
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-200/80 shadow-[0_1px_2px_rgb(15_23_42/0.04)] lg:grid-cols-6">
             <Cell className="lg:col-span-4">
               <DirectoryCard />
             </Cell>
@@ -54,7 +41,7 @@ export function FeatureBento() {
               <ArchitectCard />
             </Cell>
             <Cell className="lg:col-span-3">
-              <AgentPromptCard />
+              <SkillsBundleCard />
             </Cell>
           </div>
         </Reveal>

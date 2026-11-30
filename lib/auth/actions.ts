@@ -12,6 +12,7 @@ import {
   type WelcomeKind,
 } from "@/lib/auth/welcome"
 import { createClient } from "@/lib/supabase/server"
+import { EMAIL_PATTERN, MIN_PASSWORD_LENGTH } from "@/lib/auth/validation"
 
 export type AuthField = "name" | "email" | "password" | "confirmPassword"
 
@@ -25,8 +26,6 @@ export type AuthFormState = {
   values?: { name?: string; email?: string }
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const MIN_PASSWORD_LENGTH = 8
 
 function getText(formData: FormData, key: string) {
   const value = formData.get(key)

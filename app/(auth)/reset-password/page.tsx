@@ -4,7 +4,8 @@ import { ResetPasswordForm } from "@/components/auth/reset-password-form"
 import { requireUser } from "@/lib/auth/dal"
 
 export const metadata: Metadata = {
-  title: "Choose a new password — API Finder",
+  title: "Choose a new password",
+  robots: { index: false, follow: true },
 }
 
 /**

@@ -12,11 +12,14 @@
 /** Where users land after signing in when no `next` destination is given. */
 export const AFTER_LOGIN_PATH = "/explore"
 
-/** Signed-in only. Signed-out visitors are sent to /login?next=… */
+/**
+ * Signed-in only. Signed-out visitors are sent to /login?next=…
+ *
+ * The catalog (/explore, /api/<slug>) is public and read-only, so it isn't
+ * listed; route handlers under /api answer for themselves (401 JSON).
+ */
 export const PROTECTED_ROUTES = [
-  "/explore",
   "/ai",
-  "/api", // API detail pages (/api/[slug]) live in the authenticated app shell
   "/dashboard",
   "/saved",
   "/submit",
@@ -28,13 +31,14 @@ export const PROTECTED_ROUTES = [
 ] as const
 
 /**
- * Route handlers under a protected prefix that answer signed-out requests
- * themselves (401 JSON) instead of being redirected to /login, which would
- * hand a `fetch` an HTML page.
+ * Route handlers that answer signed-out requests themselves (401 JSON)
+ * instead of being redirected to /login, which would hand a `fetch` an HTML
+ * page. Kept as a guard in case a protected prefix ever covers them again.
  */
 export const SELF_AUTHENTICATED_ROUTES = [
   "/api/chat",
   "/api/agent-prompt",
+  "/api/ai/export-skills",
   "/api/webhooks", // Stripe: authenticated by its signature, not a session
 ] as const
 
