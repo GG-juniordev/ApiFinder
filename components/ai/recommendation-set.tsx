@@ -42,6 +42,10 @@ export function RecommendationSet({
     ? part.output.options
     : ((part.input?.options ?? []).filter(Boolean) as PartialOption[])
   const columns = Math.max(1, Math.min(3, options.length || 3))
+  // One highlighted pick per set: the first "Best Value" (freemium) option.
+  const highlightedIndex = options.findIndex(
+    (option) => option.tier === "freemium"
+  )
 
   return (
     <section className="my-4" aria-label={requirement ?? "API recommendations"}>
@@ -49,9 +53,19 @@ export function RecommendationSet({
         <span className="flex size-6 items-center justify-center rounded-md bg-sky-500/10 text-sky-600 ring-1 ring-sky-500/20 dark:text-sky-300">
           <Layers aria-hidden="true" className="size-3.5" />
         </span>
-        {requirement ?? <span className="h-4 w-32 animate-pulse rounded bg-muted" />}
+        {requirement ?? (
+          <span className="h-4 w-32 animate-pulse rounded bg-muted" />
+        )}
       </h3>
-      <div className={cn("grid gap-3", GRID_COLS[columns])}>
+      {/* Cards are subgrids of this grid (see RecommendationCard): no row
+          gap here, each card row carries its own spacing. */}
+      <div
+        className={cn(
+          "grid",
+          options.length === 0 ? "gap-3" : "gap-x-3",
+          GRID_COLS[columns]
+        )}
+      >
         {options.length === 0
           ? [0, 1, 2].map((i) => <RecommendationCardSkeleton key={i} />)
           : options.map((option, i) => (
@@ -59,6 +73,7 @@ export function RecommendationSet({
                 key={`${option.tier ?? i}-${i}`}
                 option={option}
                 ready={ready}
+                highlighted={i === highlightedIndex}
                 inStack={!!option.name && isInStack(option.name)}
                 onAdd={onAdd}
               />

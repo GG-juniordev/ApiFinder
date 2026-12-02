@@ -65,6 +65,16 @@ function apiStructuredData(api: ApiDetails) {
   }
 }
 
+/** The provider's website; without one, the docs' domain (e.g. platform.openai.com). */
+function websiteFor(api: { websiteUrl: string | null; docsUrl: string }) {
+  if (api.websiteUrl) return api.websiteUrl
+  try {
+    return new URL(api.docsUrl).origin
+  } catch {
+    return api.docsUrl
+  }
+}
+
 export default async function ApiDetailPage({ params }: Props) {
   const { slug } = await params
   const api = await getApiBySlug(slug)
@@ -75,6 +85,7 @@ export default async function ApiDetailPage({ params }: Props) {
     getSimilarApis(api),
   ])
   const categoryHref = exploreHref(DEFAULT_FILTERS, { category: api.category })
+  const siteUrl = websiteFor(api)
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
@@ -128,7 +139,21 @@ export default async function ApiDetailPage({ params }: Props) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-                  {api.name}
+                  {/* The name opens the official docs. */}
+                  <a
+                    href={api.docsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`${api.name} documentation`}
+                    className="group/docs inline-flex items-start gap-1 rounded-md underline-offset-[6px] outline-none hover:underline hover:decoration-foreground/30 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  >
+                    {api.name}
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="mt-1 size-5 shrink-0 text-muted-foreground/60 transition-[color,translate] group-hover/docs:translate-x-0.5 group-hover/docs:-translate-y-0.5 group-hover/docs:text-foreground motion-reduce:transition-none sm:size-6"
+                    />
+                    <span className="sr-only">(documentation, opens in a new tab)</span>
+                  </a>
                 </h1>
                 {/* Paid placement is always disclosed; it takes precedence over Featured. */}
                 {api.isSponsored ? (
@@ -191,14 +216,14 @@ export default async function ApiDetailPage({ params }: Props) {
               initialSaves={api.popularityScore}
             />
             <a
-              href={api.docsUrl}
+              href={siteUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-sm font-medium transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
-              Docs
+              Site
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
-              <span className="sr-only">(opens in a new tab)</span>
+              <span className="sr-only">(opens {api.name}&apos;s website in a new tab)</span>
             </a>
           </div>
         </div>

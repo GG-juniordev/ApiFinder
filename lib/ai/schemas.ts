@@ -5,12 +5,7 @@ import { BUDGETS, normalizeBudget, type ChatContext } from "@/lib/ai/context"
 import { LANGUAGES, type Pricing } from "@/lib/apis/constants"
 import type { PlanId } from "@/lib/pricing"
 
-export {
-  EMPTY_CONTEXT,
-  sameContext,
-  type Budget,
-  type ChatContext,
-} from "@/lib/ai/context"
+export { EMPTY_CONTEXT, sameContext, type ChatContext } from "@/lib/ai/context"
 
 /**
  * Shapes shared by the chat route, the tools and the /ai UI. Client-safe: no

@@ -23,7 +23,7 @@ export function SpotlightCell({ children, className }: { children: ReactNode; cl
     <article
       onPointerMove={track}
       style={{ "--spot-x": "50%", "--spot-y": "0px" } as CSSProperties}
-      className={cn("group/spot relative isolate flex flex-col bg-white", className)}
+      className={cn("group/spot relative isolate flex flex-col bg-white dark:bg-card", className)}
     >
       <div
         aria-hidden="true"

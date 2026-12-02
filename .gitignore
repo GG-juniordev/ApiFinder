@@ -37,3 +37,8 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local AI-agent skill packs (installed by the skills CLI, not app code)
+/.agents/
+/.aider-desk/
+/skills-lock.json

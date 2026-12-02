@@ -43,6 +43,8 @@ export type Submission = {
   wantsFeatured: boolean
   status: SubmissionStatus
   createdAt: string
+  /** The reviewer's message to the submitter (rejections). */
+  reviewMessage: string | null
 }
 
 export type RecentChat = {

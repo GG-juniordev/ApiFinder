@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js"
 
-import { packageManagerInfo } from "@/lib/ai/context"
+import { packageManagerInfo, packageManagersFor } from "@/lib/ai/context"
 import type { Language, Pricing } from "@/lib/apis/constants"
 import { toSdks } from "@/lib/apis/queries"
 import type { ApiDetails, ApiSdk } from "@/lib/apis/types"
@@ -131,6 +131,17 @@ export function catalogInstallCommand(
     return match?.command ?? null
   }
   return sdk.installs.find((i) => i.kind === "shell")?.command ?? null
+}
+
+/**
+ * The package manager a command uses ("pnpm add x" → "pnpm"), if it's one we
+ * know for the language. Lets the catalog command follow a manager the
+ * developer named in chat when none is picked in the context selectors.
+ */
+export function packageManagerFromCommand(language: string, command: string): string | null {
+  const first = command.trim().split(/\s+/)[0]?.toLowerCase()
+  if (!first) return null
+  return packageManagersFor(normalizeLanguage(language)).find((pm) => pm.id === first)?.id ?? null
 }
 
 /** Find a catalog API by slug, falling back to a case-insensitive name match. */

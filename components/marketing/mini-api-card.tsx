@@ -27,7 +27,8 @@ export function MiniPricingBadge({
 
 /**
  * Compact Mobbin-style API card for marketing previews (the real one lives
- * in components/explore/api-card.tsx). Light marketing surface only.
+ * in components/explore/api-card.tsx). Marketing surface only: its slate
+ * colors rely on the `.marketing` dark-mode palette remap.
  */
 export function MiniApiCard({
   api,
@@ -69,7 +70,7 @@ export function MiniApiCard({
           className="aspect-square h-auto w-[26%] min-w-10"
         />
         {keyBadge && api.keyUrl && (
-          <span className="absolute top-2 right-2 inline-flex h-5 items-center gap-1 rounded-full border border-sky-200 bg-white px-1.5 text-[10px] font-semibold text-sky-700 shadow-[0_1px_2px_rgb(15_23_42/0.06)]">
+          <span className="absolute top-2 right-2 inline-flex h-5 items-center gap-1 rounded-full border border-sky-200 bg-white px-1.5 text-[10px] font-semibold text-sky-700 shadow-[0_1px_2px_rgb(15_23_42/0.06)] dark:bg-card">
             <KeyRound aria-hidden="true" className="size-2.5" />
             Get Key
           </span>

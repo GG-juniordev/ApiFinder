@@ -75,6 +75,9 @@ export type ApiField = keyof ApiInput
 
 export const rejectSchema = z.object({
   id: z.uuid(),
+  /** Shown to the submitter. */
+  message: z.string().trim().max(500, "Keep the message under 500 characters."),
+  /** Admins only. */
   note: z.string().trim().max(500, "Keep the note under 500 characters."),
 })
 
@@ -137,7 +140,10 @@ export type AdminSubmission = {
   wantsFeatured: boolean
   status: SubmissionStatus
   createdAt: string
+  /** Internal (admins only). */
   reviewNote: string | null
+  /** Shown to the submitter. */
+  reviewMessage: string | null
   reviewedAt: string | null
   publishedSlug: string | null
 }

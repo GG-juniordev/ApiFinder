@@ -33,7 +33,11 @@ export function ApiLogo({
   className,
   priority = false,
 }: ApiLogoProps) {
-  const [failed, setFailed] = useState(!logoUrl)
+  // Remember which URL failed, not just "failed": a reused instance (e.g. a
+  // list keyed by position) can switch to another API, and must neither keep
+  // a stale failure nor render an image for a now-missing URL.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const failed = !logoUrl || failedUrl === logoUrl
   const hue = monogramHue(name)
 
   return (
@@ -55,29 +59,29 @@ export function ApiLogo({
         <span className="font-display text-[42cqw] leading-none font-bold text-white select-none">
           {name.slice(0, 1).toUpperCase()}
         </span>
-      ) : logoUrl!.startsWith("/") ? (
+      ) : logoUrl.startsWith("/") ? (
         <span className="relative size-[62%]">
           <Image
-            src={logoUrl!}
+            src={logoUrl}
             alt=""
             fill
             sizes="96px"
             priority={priority}
             draggable={false}
-            onError={() => setFailed(true)}
+            onError={() => setFailedUrl(logoUrl)}
             className="object-contain"
           />
         </span>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- legacy external logo URL (pre self-hosting); not an allowed next/image host
         <img
-          src={logoUrl!}
+          src={logoUrl}
           alt=""
           loading={priority ? "eager" : "lazy"}
           decoding="async"
           draggable={false}
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
+          onError={() => setFailedUrl(logoUrl)}
           className="size-[62%] object-contain"
         />
       )}

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { ArrowUpRight, Menu, Plus, X } from "lucide-react"
 
 import Icon from "@/components/ui/Icon"
+import { ThemeMenu } from "@/components/app/theme-switcher"
 import {
   Sheet,
   SheetClose,
@@ -24,9 +25,10 @@ import { cn } from "@/lib/utils"
 /**
  * Hamburger + slide-in sheet for small screens.
  *
- * Pinned light with `force-light` (the sheet portals outside the marketing
- * wrapper), and navigation waits for the close animation so the scroll lock
- * is released before scrolling to an in-page anchor.
+ * Carries its own `.marketing` class (the sheet portals outside the
+ * marketing wrapper, so it needs the dark-mode palette remap itself), and
+ * navigation waits for the close animation so the scroll lock is released
+ * before scrolling to an in-page anchor.
  */
 export function MobileNav() {
   const router = useRouter()
@@ -63,7 +65,7 @@ export function MobileNav() {
         showCloseButton={false}
         className={cn(
           marketingFonts,
-          "force-light w-[85%] gap-0 border-slate-200 bg-white font-text text-slate-900 shadow-xl sm:max-w-sm"
+          "marketing w-[85%] gap-0 border-slate-200 bg-white font-text text-slate-900 shadow-xl sm:max-w-sm dark:bg-background"
         )}
       >
         <SheetHeader className="flex-row items-center gap-2.5 border-b border-slate-200 px-5 py-4">
@@ -121,7 +123,11 @@ export function MobileNav() {
           </ul>
         </nav>
 
-        <SheetFooter className="gap-2 border-t border-slate-200 p-5">
+        <div className="mt-auto border-t border-slate-200 px-3 py-2">
+          <ThemeMenu variant="field" />
+        </div>
+
+        <SheetFooter className="mt-0 gap-2 border-t border-slate-200 p-5">
           <CtaLink
             href="/login"
             variant="secondary"

@@ -5,8 +5,8 @@ import { getCurrentUser } from "@/lib/auth/dal"
 /**
  * The public, read-only catalog (/explore, /api/<slug>). Signed-in users get
  * the app shell with their theme; visitors and crawlers get the same app
- * navbar in its visitor variant (light, Log in / Sign up), so the page
- * behaves identically either way.
+ * navbar in its visitor variant (Log in / Sign up, plus a theme switch), so
+ * the page behaves identically either way.
  */
 export default async function CatalogLayout({
   children,

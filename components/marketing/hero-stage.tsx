@@ -21,9 +21,17 @@ export function HeroStage({ children }: { children: ReactNode }) {
 
   if (reduceMotion) return <div ref={ref}>{children}</div>
 
+  // Below `lg` the preview stacks into one tall column, and the tilt swings its
+  // lower half toward the viewer, wider than the screen, where it's clipped.
+  // So phones and tablets get a flat stage. `transform-none!` (!important)
+  // overrides Motion's inline transform in CSS, so server and client render
+  // the same and nothing flashes.
   return (
-    <div ref={ref} style={{ perspective: 1600 }}>
-      <motion.div style={{ rotateX, scale, y, transformOrigin: "50% 0%" }} className="will-change-transform">
+    <div ref={ref} className="lg:perspective-[1600px]">
+      <motion.div
+        style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}
+        className="max-lg:transform-none! lg:will-change-transform"
+      >
         {children}
       </motion.div>
     </div>

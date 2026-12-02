@@ -53,6 +53,9 @@ export const LANGUAGE_FILTERS = [
 /** Sort modes for /explore (segmented control). */
 export const SORTS = ["all", "popular", "recent", "free"] as const
 
+/** APIs added within this many days get a "New" badge on /explore. */
+export const NEW_API_DAYS = 14
+
 export type Category = (typeof CATEGORIES)[number]
 export type Protocol = (typeof PROTOCOLS)[number]
 export type AuthType = (typeof AUTH_TYPES)[number]

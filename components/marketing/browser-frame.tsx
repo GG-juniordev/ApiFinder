@@ -15,7 +15,7 @@ export function BrowserFrame({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04),0_32px_80px_-40px_rgb(15_23_42/0.35)]",
+        "overflow-hidden rounded-xl border border-slate-200/80 bg-white dark:bg-card shadow-[0_1px_2px_rgb(15_23_42/0.04),0_32px_80px_-40px_rgb(15_23_42/0.35)]",
         className
       )}
     >
@@ -25,7 +25,7 @@ export function BrowserFrame({
           <span className="size-2.5 rounded-full bg-slate-200" />
           <span className="size-2.5 rounded-full bg-slate-200" />
         </div>
-        <span className="mx-auto truncate rounded-md border border-slate-200/80 bg-white px-3 py-0.5 font-display text-[11px] text-slate-500">
+        <span className="mx-auto truncate rounded-md border border-slate-200/80 bg-white px-3 py-0.5 dark:bg-background font-display text-[11px] text-slate-500">
           {url}
         </span>
         <span aria-hidden="true" className="w-12" />

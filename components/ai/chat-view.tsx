@@ -19,6 +19,7 @@ import {
   AlertCircle,
   ArrowDown,
   Clock,
+  Code2,
   Crown,
   FolderKanban,
   Layers,
@@ -26,20 +27,41 @@ import {
   RotateCcw,
   Sparkles,
   Terminal,
+  X,
 } from "lucide-react"
 
-import { AgentPromptDialog, useAgentPrompt } from "@/components/ai/agent-prompt-dialog"
+import {
+  AgentPromptDialog,
+  useAgentPrompt,
+} from "@/components/ai/agent-prompt-dialog"
 import { Composer } from "@/components/ai/composer"
 import { ContextSelectors } from "@/components/ai/context-picker"
 import { EmptyState } from "@/components/ai/empty-state"
-import { ChatMessage, ThinkingIndicator, type MessageActions } from "@/components/ai/message"
+import {
+  ChatMessage,
+  ThinkingIndicator,
+  type MessageActions,
+} from "@/components/ai/message"
 import { ProjectStackDrawer } from "@/components/ai/project-stack-drawer"
-import { SkillsBundleDialog, useSkillsBundle } from "@/components/ai/skills-bundle-dialog"
+import {
+  SkillsBundleDialog,
+  useSkillsBundle,
+} from "@/components/ai/skills-bundle-dialog"
 import type { AddToStack } from "@/components/ai/recommendation-card"
 import type { UpgradeReason } from "@/components/ai/upgrade-dialog"
 import { ApiLogo } from "@/components/app/api-logo"
 import { addToStack, removeFromStack } from "@/lib/ai/actions"
-import { EMPTY_CONTEXT } from "@/lib/ai/context"
+import {
+  EMPTY_CONTEXT,
+  languageLabel,
+  sameContext,
+  withPackageManager,
+} from "@/lib/ai/context"
+import {
+  languagesMentioned,
+  packageManagerMentioned,
+} from "@/lib/ai/language-mentions"
+import type { Language } from "@/lib/apis/constants"
 import type { Usage } from "@/lib/ai/plan"
 import type { ChatContext, ChatUIMessage } from "@/lib/ai/schemas"
 import type { SeedApi, StackItem } from "@/lib/ai/types"
@@ -58,7 +80,11 @@ const PLAN_NAMES: Record<PlanId, string> = {
   team: "Team",
 }
 
-type ParsedError = { message: string; code: string | null; resetAt: string | null }
+type ParsedError = {
+  message: string
+  code: string | null
+  resetAt: string | null
+}
 
 /** Errors from /api/chat arrive as the response body: `{ error, code? }`. */
 function parseError(error: Error | undefined): ParsedError | null {
@@ -70,7 +96,11 @@ function parseError(error: Error | undefined): ParsedError | null {
       resetAt?: string | null
     }
     if (body.error) {
-      return { message: body.error, code: body.code ?? null, resetAt: body.resetAt ?? null }
+      return {
+        message: body.error,
+        code: body.code ?? null,
+        resetAt: body.resetAt ?? null,
+      }
     }
   } catch {
     // Not JSON: a stream error already mapped to friendly text on the server.
@@ -93,7 +123,9 @@ function answeredContextQuestion({ messages }: { messages: ChatUIMessage[] }) {
   const answered = last.parts
     .slice(stepStart + 1)
     .some(
-      (p) => p.type === "tool-requestProjectContext" && p.state === "output-available"
+      (p) =>
+        p.type === "tool-requestProjectContext" &&
+        p.state === "output-available"
     )
   return answered && lastAssistantMessageIsCompleteWithToolCalls({ messages })
 }
@@ -104,7 +136,10 @@ function hasVisibleOutput(message: ChatUIMessage | undefined) {
   )
 }
 
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })
+const timeFormat = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "2-digit",
+})
 
 const noSubscribe = () => () => {}
 
@@ -113,7 +148,11 @@ const noSubscribe = () => () => {}
  * timezone, which the server can't know, so they only render client-side.
  */
 function useIsClient() {
-  return useSyncExternalStore(noSubscribe, () => true, () => false)
+  return useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false
+  )
 }
 
 /** "11 / 15 daily messages left" for free-plan users. */
@@ -146,9 +185,105 @@ function DailyCounter({
     >
       <MessageSquare aria-hidden="true" className="size-3.5" />
       <span>
-        <span className="font-semibold">{remaining}</span> / {limit} daily messages left
+        <span className="font-semibold">{remaining}</span> / {limit} daily
+        messages left
       </span>
     </span>
+  )
+}
+
+function listLabels(languages: Language[]) {
+  const labels = languages.map((l) => languageLabel(l) ?? l)
+  return labels.length <= 2
+    ? labels.join(" and ")
+    : `${labels.slice(0, -1).join(", ")} and ${labels.at(-1)}`
+}
+
+/**
+ * Asked before sending when a message names a different language than the
+ * project's ("You mentioned Python, but this project uses JS / TS") or names
+ * several. The message waits in the composer until an option is picked.
+ */
+function LanguageQuestion({
+  question,
+  onAnswer,
+  onDismiss,
+}: {
+  question: { options: Language[]; current: Language | null }
+  /** A language to use, or null to send with the current context. */
+  onAnswer: (language: Language | null) => void
+  onDismiss: () => void
+}) {
+  const { options, current } = question
+  const currentLabel = languageLabel(current)
+  const conflict = options.length === 1 && current !== null
+
+  return (
+    <div
+      role="group"
+      aria-labelledby="language-question"
+      className="mb-2 rounded-2xl border border-sky-500/30 bg-sky-500/5 p-3.5 text-left motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 sm:p-4"
+    >
+      <div className="flex items-start gap-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 ring-1 ring-sky-500/20 dark:text-sky-300">
+          <Code2 aria-hidden="true" className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p id="language-question" className="text-sm font-medium">
+            {conflict
+              ? `You mentioned ${languageLabel(options[0])}, but this project uses ${currentLabel}. Which should I use?`
+              : `Your message mentions ${listLabels(options)}. Which language should I use?`}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Install commands and code samples follow this choice. You can change
+            it anytime in the toolbar below.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {options.map((language, i) => (
+              <button
+                key={language}
+                type="button"
+                onClick={() => onAnswer(language)}
+                className={cn(
+                  "inline-flex h-8 items-center rounded-lg px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
+                  i === 0
+                    ? "bg-sky-500 text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] hover:bg-sky-400"
+                    : "border bg-background hover:bg-muted"
+                )}
+              >
+                Use {languageLabel(language)}
+              </button>
+            ))}
+            {current && !options.includes(current) && (
+              <button
+                type="button"
+                onClick={() => onAnswer(null)}
+                className="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-sm font-medium transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sky-500"
+              >
+                Keep {currentLabel}
+              </button>
+            )}
+            {!current && (
+              <button
+                type="button"
+                onClick={() => onAnswer(null)}
+                className="inline-flex h-8 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500"
+              >
+                Send as written
+              </button>
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss and keep editing"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500"
+        >
+          <X aria-hidden="true" className="size-4" />
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -195,7 +330,9 @@ export function ChatView({
   const [agentOpen, setAgentOpen] = useState(false)
   const [skillsOpen, setSkillsOpen] = useState(false)
   /** Set when the server reports the daily limit (counter may be stale). */
-  const [limitHit, setLimitHit] = useState<{ resetAt: string | null } | null>(null)
+  const [limitHit, setLimitHit] = useState<{ resetAt: string | null } | null>(
+    null
+  )
   const persistedRef = useRef(persisted)
   const firstMessageRef = useRef<string | null>(null)
 
@@ -272,11 +409,67 @@ export function ChatView({
     usage.projects.limit !== null &&
     projectCount >= usage.projects.limit
 
-  function send(text: string) {
-    if (busy || dailyExhausted || projectBlocked) return
+  // ---------------------------------------------------------------------------
+  // Sending, with a language check: a message that names a different
+  // language than the project's (or several) asks which one first.
+  // ---------------------------------------------------------------------------
+  const [languageQuestion, setLanguageQuestion] = useState<{
+    text: string
+    options: Language[]
+    current: Language | null
+  } | null>(null)
+  /** Bumped to remount (clear) the composer after a held message is sent. */
+  const [composerKey, setComposerKey] = useState(0)
+
+  function dispatch(text: string, nextContext: ChatContext) {
     clearError()
     if (messages.length === 0) firstMessageRef.current = text
-    void sendMessage({ text }, { body: { context } })
+    void sendMessage({ text }, { body: { context: nextContext } })
+  }
+
+  /** The context with `language` (and a package manager named in `text`). */
+  function contextFor(language: Language, text: string): ChatContext {
+    const named = packageManagerMentioned(text, language)
+    return withPackageManager({
+      ...context,
+      language,
+      packageManager:
+        named ??
+        (language === context.language ? context.packageManager : null),
+    })
+  }
+
+  /** Returns false when the message is held for the language question. */
+  function send(text: string): boolean | void {
+    if (busy || dailyExhausted || projectBlocked) return false
+    const mentioned = languagesMentioned(text)
+    const current = context.language
+    const conflict =
+      mentioned.length === 1 && current !== null && mentioned[0] !== current
+    if (mentioned.length >= 2 || conflict) {
+      setLanguageQuestion({ text, options: mentioned, current })
+      return false
+    }
+    // One language named and none chosen yet (or the same one, maybe with a
+    // package manager): fill the selectors in instead of asking.
+    let next = context
+    if (mentioned.length === 1) {
+      next = contextFor(mentioned[0], text)
+      if (!sameContext(next, context)) setContext(next)
+    }
+    setLanguageQuestion(null)
+    dispatch(text, next)
+  }
+
+  /** Answer the language question: a language, or null to keep the context. */
+  function answerLanguage(language: Language | null) {
+    if (!languageQuestion) return
+    const { text } = languageQuestion
+    const next = language ? contextFor(language, text) : context
+    if (!sameContext(next, context)) setContext(next)
+    setLanguageQuestion(null)
+    setComposerKey((key) => key + 1)
+    dispatch(text, next)
   }
 
   // ---------------------------------------------------------------------------
@@ -346,7 +539,11 @@ export function ChatView({
     },
     [onUpgrade]
   )
-  const skills = useSkillsBundle({ chatId, onLimit: onSkillsLimit, onGenerated: onTurnFinished })
+  const skills = useSkillsBundle({
+    chatId,
+    onLimit: onSkillsLimit,
+    onGenerated: onTurnFinished,
+  })
   const stackKey = stack.map((item) => item.id).join(",")
   const skillsSignature = `${stackKey}|${context.language}|${context.packageManager}|${context.budget}`
 
@@ -378,10 +575,16 @@ export function ChatView({
   // ---------------------------------------------------------------------------
   const onAdd: AddToStack = useCallback(
     async (option, submitToCatalog) => {
-      const result = await addToStack({ sessionId: chatId, option, submitToCatalog })
+      const result = await addToStack({
+        sessionId: chatId,
+        option,
+        submitToCatalog,
+      })
       if (!result.ok) return { ok: false, error: result.error }
       setStack((items) =>
-        items.some((i) => i.id === result.data.id) ? items : [...items, result.data]
+        items.some((i) => i.id === result.data.id)
+          ? items
+          : [...items, result.data]
       )
       return { ok: true }
     },
@@ -394,7 +597,8 @@ export function ChatView({
   }, [])
 
   const isInStack = useCallback(
-    (name: string) => stack.some((i) => i.name.toLowerCase() === name.toLowerCase()),
+    (name: string) =>
+      stack.some((i) => i.name.toLowerCase() === name.toLowerCase()),
     [stack]
   )
 
@@ -437,21 +641,29 @@ export function ChatView({
 
   const showThinking =
     status === "submitted" ||
-    (status === "streaming" && last?.role === "assistant" && !hasVisibleOutput(last))
+    (status === "streaming" &&
+      last?.role === "assistant" &&
+      !hasVisibleOutput(last))
 
   // ---------------------------------------------------------------------------
   // Composer area
   // ---------------------------------------------------------------------------
   const isLimitError =
-    parsedError?.code === "DAILY_LIMIT_REACHED" || parsedError?.code === "PROJECT_LIMIT_REACHED"
+    parsedError?.code === "DAILY_LIMIT_REACHED" ||
+    parsedError?.code === "PROJECT_LIMIT_REACHED"
 
   const errorBanner = parsedError && !isLimitError && (
     <div
       role="alert"
       className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-left text-sm"
     >
-      <AlertCircle aria-hidden="true" className="size-4 shrink-0 text-destructive" />
-      <span className="min-w-0 flex-1 text-foreground">{parsedError.message}</span>
+      <AlertCircle
+        aria-hidden="true"
+        className="size-4 shrink-0 text-destructive"
+      />
+      <span className="min-w-0 flex-1 text-foreground">
+        {parsedError.message}
+      </span>
       <button
         type="button"
         onClick={() => {
@@ -479,13 +691,17 @@ export function ChatView({
 
   const limitBanner = projectBlocked ? (
     <div className="mb-2 flex flex-wrap items-center gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/5 px-4 py-3 text-left text-sm">
-      <FolderKanban aria-hidden="true" className="size-4 shrink-0 text-sky-500" />
+      <FolderKanban
+        aria-hidden="true"
+        className="size-4 shrink-0 text-sky-500"
+      />
       <span className="min-w-0 flex-1">
         <span className="font-medium">
           You&apos;ve used all {usage.projects.limit} free projects.
         </span>{" "}
         <span className="text-muted-foreground">
-          Delete an old project chat to start a new one, or upgrade for unlimited projects.
+          Delete an old project chat to start a new one, or upgrade for
+          unlimited projects.
         </span>
       </span>
       <button
@@ -511,7 +727,10 @@ export function ChatView({
           {dailyResetAt ? (
             <>
               Your next one is back at{" "}
-              <span suppressHydrationWarning>{timeFormat.format(new Date(dailyResetAt))}</span>.
+              <span suppressHydrationWarning>
+                {timeFormat.format(new Date(dailyResetAt))}
+              </span>
+              .
             </>
           ) : (
             "They come back 24 hours after use."
@@ -522,11 +741,21 @@ export function ChatView({
     </div>
   ) : null
 
+  const languageQuestionCard = languageQuestion && (
+    <LanguageQuestion
+      question={languageQuestion}
+      onAnswer={answerLanguage}
+      onDismiss={() => setLanguageQuestion(null)}
+    />
+  )
+
   const composerBlock = (
     <>
       {errorBanner}
       {limitBanner}
+      {languageQuestionCard}
       <Composer
+        key={composerKey}
         onSend={send}
         onStop={() => void stop()}
         busy={busy}
@@ -545,7 +774,13 @@ export function ChatView({
                   ? "Or type your answer…"
                   : "Ask a follow-up…"
         }
-        toolbar={<ContextSelectors value={context} onChange={setContext} disabled={busy} />}
+        toolbar={
+          <ContextSelectors
+            value={context}
+            onChange={setContext}
+            disabled={busy}
+          />
+        }
       />
       {empty && limited && dailyRemaining !== null && (
         <div className="mt-2 flex justify-center">
@@ -570,14 +805,21 @@ export function ChatView({
               href={`/api/${seedApi.slug}`}
               className="flex min-w-0 items-center gap-2 rounded-md px-1 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-sky-500"
             >
-              <ApiLogo name={seedApi.name} logoUrl={seedApi.logoUrl} className="size-6" />
+              <ApiLogo
+                name={seedApi.name}
+                logoUrl={seedApi.logoUrl}
+                className="size-6"
+              />
               <span className="truncate font-display text-sm font-semibold">
                 {seedApi.name}
               </span>
             </Link>
           ) : (
             <span className="flex items-center gap-1.5 truncate font-display text-sm font-semibold">
-              <Sparkles aria-hidden="true" className="size-4 shrink-0 text-sky-500" />
+              <Sparkles
+                aria-hidden="true"
+                className="size-4 shrink-0 text-sky-500"
+              />
               AI Workspace
             </span>
           )}
@@ -633,7 +875,11 @@ export function ChatView({
               aria-busy={busy}
             >
               {messages.map((message) => (
-                <ChatMessage key={message.id} message={message} actions={actions} />
+                <ChatMessage
+                  key={message.id}
+                  message={message}
+                  actions={actions}
+                />
               ))}
               {showThinking && <ThinkingIndicator />}
             </div>
@@ -689,7 +935,8 @@ export function ChatView({
             </div>
             {composerBlock}
             <p className="mt-2 text-center text-[11px] text-muted-foreground/70">
-              AI recommendations can be wrong. Check pricing and docs before you commit.
+              AI recommendations can be wrong. Check pricing and docs before you
+              commit.
             </p>
           </div>
         </div>

@@ -50,11 +50,10 @@ export const GUEST_ONLY_ROUTES = [
   "/forgot-password",
 ] as const
 
-/**
- * Open to everyone, never redirected. Listed for documentation; any path
- * not in the two lists above is shared too.
+/*
+ * Every path not in the two lists above (e.g. /pricing, /privacy, /terms,
+ * /auth) is shared: open to everyone and never redirected.
  */
-export const SHARED_ROUTES = ["/pricing", "/privacy", "/terms", "/auth"] as const
 
 export function matchesRoute(pathname: string, routes: readonly string[]) {
   return routes.some((route) =>

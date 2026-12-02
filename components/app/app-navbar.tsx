@@ -26,8 +26,10 @@ import {
 import Icon from "@/components/ui/Icon"
 import { useAppChrome } from "@/components/app/app-chrome"
 import { prefetchSearchIndex } from "@/components/app/command-palette"
+import { NotificationsMenu } from "@/components/app/notifications-menu"
 import { ProfileMenu } from "@/components/app/profile-menu"
 import { SavedMenu } from "@/components/app/saved-menu"
+import { ThemeMenu, ThemeSubmenu } from "@/components/app/theme-switcher"
 import { useModifierKey } from "@/hooks/use-modifier-key"
 import type { CurrentUser } from "@/lib/auth/dal"
 import { marketingFonts } from "@/lib/marketing/fonts"
@@ -96,12 +98,15 @@ export function AppNavbar({
   apiCount,
   plan = "explorer",
   isAdmin = false,
+  unreadNotifications = 0,
 }: {
   user: CurrentUser | null
   apiCount: number
   plan?: PlanId
   /** Shows the Admin link in the profile menu (computed server-side). */
   isAdmin?: boolean
+  /** Unread submission reviews, for the bell badge (computed server-side). */
+  unreadNotifications?: number
 }) {
   const { navHidden, setNavHidden, searchOpen, openSearch } = useAppChrome()
   const [scrolled, setScrolled] = useState(false)
@@ -214,6 +219,9 @@ export function AppNavbar({
 
           {visitor && (
             <>
+              {/* Signed-in users have this in the profile menu; below md
+                  visitors find it in the navigation menu. */}
+              <ThemeMenu className="hidden md:flex" />
               <Link
                 href={`/login?next=${encodeURIComponent(pathname)}`}
                 className="hidden h-9 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 sm:flex"
@@ -224,7 +232,7 @@ export function AppNavbar({
                 href="/signup"
                 className="flex h-9 items-center rounded-lg bg-sky-500 px-3 text-sm font-semibold text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-[background-color,translate] outline-none hover:bg-sky-400 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:active:translate-y-px"
               >
-                Sign up free
+                Sign up
               </Link>
             </>
           )}
@@ -240,6 +248,9 @@ export function AppNavbar({
 
           {!visitor && (
             <>
+              {/* Submission reviews: always visible, so the badge is too. */}
+              <NotificationsMenu initialUnread={unreadNotifications} />
+
               {/* Quick access to favorites (also in the profile menu). */}
               <SavedMenu className="hidden sm:flex" />
 
@@ -338,6 +349,8 @@ function MobileNavMenu({
                   <LogIn aria-hidden="true" />
                   Log in
                 </Menu.LinkItem>
+                <Menu.Separator className="my-1 h-px bg-border" />
+                <ThemeSubmenu itemClassName={menuItem} />
               </>
             )}
             {free && (

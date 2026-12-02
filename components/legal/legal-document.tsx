@@ -12,7 +12,7 @@ export type LegalSection = {
 }
 
 /**
- * Shared layout for /privacy and /terms (light marketing surface): title,
+ * Shared layout for /privacy and /terms (marketing surface): title,
  * last-updated date, a sticky scroll-spy table of contents on large screens and
  * numbered sections with readable legal typography.
  */

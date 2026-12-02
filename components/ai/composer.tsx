@@ -1,6 +1,12 @@
 "use client"
 
-import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
+import {
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react"
 import { ArrowUp, Square } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -20,7 +26,8 @@ export function Composer({
   toolbar,
   className,
 }: {
-  onSend: (text: string) => void
+  /** Return false to keep the text in the box (e.g. sending waits on a question). */
+  onSend: (text: string) => boolean | void
   onStop: () => void
   busy: boolean
   disabled?: boolean
@@ -37,13 +44,17 @@ export function Composer({
   function submit(event?: FormEvent) {
     event?.preventDefault()
     if (!canSend) return
-    onSend(text.trim())
+    if (onSend(text.trim()) === false) return
     setText("")
     ref.current?.focus()
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing
+    ) {
       event.preventDefault()
       submit()
     }
@@ -75,12 +86,13 @@ export function Composer({
         placeholder={placeholder}
         rows={1}
         maxLength={12000}
-        className="field-sizing-content block max-h-52 min-h-[3.25rem] w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[15px] leading-relaxed outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+        className="block field-sizing-content max-h-52 min-h-[3.25rem] w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[15px] leading-relaxed outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
       />
       <div className="flex items-center gap-2 px-2 pb-2">
         <div className="min-w-0 flex-1">{toolbar}</div>
         <span className="hidden text-[11px] text-muted-foreground/70 select-none md:inline">
-          <kbd className="font-display">↵</kbd> send · <kbd className="font-display">⇧↵</kbd> new line
+          <kbd className="font-display">↵</kbd> send ·{" "}
+          <kbd className="font-display">⇧↵</kbd> new line
         </span>
         {busy ? (
           <button

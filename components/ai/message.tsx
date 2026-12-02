@@ -69,6 +69,34 @@ function UserMessage({ message }: { message: ChatUIMessage }) {
   )
 }
 
+/** Tool parts a reply is meant to open with (see the system prompt). */
+const LEADING_TOOLS = new Set([
+  "tool-recommendApis",
+  "tool-requestProjectContext",
+  "tool-web_search",
+])
+/** Longer lead-ins are real content, not narration, and are always shown. */
+const MAX_HIDDEN_LEAD_IN = 400
+
+/**
+ * Text before the reply's first tool call. Replies should open with the tool
+ * call itself, so a short lead-in there is the model thinking out loud
+ * ("The developer has given…, I'll start with…"). It's hidden as a safety
+ * net; the prompt asks for no preamble in the first place.
+ */
+function leadInToHide(parts: Part[]): Set<number> {
+  const firstTool = parts.findIndex((part) => LEADING_TOOLS.has(part.type))
+  if (firstTool <= 0) return new Set()
+  const textIndexes = parts
+    .slice(0, firstTool)
+    .flatMap((part, i) => (part.type === "text" ? [i] : []))
+  const length = textIndexes.reduce(
+    (sum, i) => sum + ((parts[i] as Extract<Part, { type: "text" }>).text?.length ?? 0),
+    0
+  )
+  return length <= MAX_HIDDEN_LEAD_IN ? new Set(textIndexes) : new Set()
+}
+
 function AssistantMessage({
   message,
   actions,
@@ -76,6 +104,7 @@ function AssistantMessage({
   message: ChatUIMessage
   actions: MessageActions
 }) {
+  const hiddenLeadIn = leadInToHide(message.parts)
   const sources = message.parts.filter(
     (part): part is Extract<Part, { type: "source-url" }> => part.type === "source-url"
   )
@@ -93,7 +122,9 @@ function AssistantMessage({
         {message.parts.map((part, index) => {
           switch (part.type) {
             case "text":
-              return part.text ? <Markdown key={index} text={part.text} /> : null
+              return part.text && !hiddenLeadIn.has(index) ? (
+                <Markdown key={index} text={part.text} />
+              ) : null
             case "tool-recommendApis":
               return (
                 <RecommendationSet

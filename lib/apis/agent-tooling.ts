@@ -10,8 +10,6 @@ import generated from "@/lib/apis/agent-tooling.generated.json"
 
 const DATA = generated as unknown as { generatedAt: string; apis: Record<string, ApiTooling> }
 
-export const TOOLING_DETECTED_AT = DATA.generatedAt
-
 const apex = (domain: string) =>
   domain.toLowerCase().replace(/^www\./, "").split(".").slice(-2).join(".")
 

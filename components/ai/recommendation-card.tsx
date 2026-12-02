@@ -17,26 +17,115 @@ import { CodeBlock } from "@/components/ai/code-block"
 import { WebApiLogo } from "@/components/ai/web-api-logo"
 import { CopyButton } from "@/components/api-detail/copy-button"
 import { ApiLogo } from "@/components/app/api-logo"
-import { PricingBadge } from "@/components/explore/api-card"
 import {
   TIER_LABELS,
   type EnrichedOption,
   type RecommendationOption,
   type Tier,
 } from "@/lib/ai/schemas"
-import type { Pricing } from "@/lib/apis/constants"
 import { cn } from "@/lib/utils"
-
-const TIER_PRICING: Record<Tier, Pricing> = {
-  free: "Free",
-  freemium: "Freemium",
-  paid: "Paid",
-}
 
 const TIER_ACCENT: Record<Tier, string> = {
   free: "text-emerald-700 dark:text-emerald-300",
   freemium: "text-sky-700 dark:text-sky-300",
   paid: "text-zinc-600 dark:text-zinc-300",
+}
+
+const usd = new Intl.NumberFormat("en", { maximumFractionDigits: 0 })
+
+/** Generic HTTP clients the model falls back to when an API has no SDK. */
+const HTTP_CLIENTS = new Set([
+  "requests",
+  "httpx",
+  "aiohttp",
+  "urllib3",
+  "axios",
+  "node-fetch",
+  "got",
+  "ky",
+  "undici",
+  "superagent",
+  "reqwest",
+  "github.com/go-resty/resty/v2",
+  "resty",
+  "com.squareup.okhttp3:okhttp",
+  "okhttp",
+  "guzzlehttp/guzzle",
+  "faraday",
+  "httparty",
+  "restsharp",
+  "cpr",
+  "alamofire",
+])
+/** Install verbs and package managers, skipped when reading package names. */
+const COMMAND_WORDS = new Set([
+  "npm",
+  "pnpm",
+  "yarn",
+  "bun",
+  "pip",
+  "pip3",
+  "uv",
+  "poetry",
+  "cargo",
+  "go",
+  "composer",
+  "gem",
+  "bundle",
+  "dotnet",
+  "install",
+  "i",
+  "add",
+  "get",
+  "require",
+  "package",
+])
+
+/** True when the command only installs a generic HTTP client (no official SDK). */
+function installsOnlyHttpClient(command: string) {
+  const packages = command
+    .trim()
+    .split(/\s+/)
+    .filter(
+      (token) =>
+        !token.startsWith("-") && !COMMAND_WORDS.has(token.toLowerCase())
+    )
+  return (
+    packages.length > 0 &&
+    packages.every((p) => HTTP_CLIENTS.has(p.toLowerCase()))
+  )
+}
+
+/**
+ * The model's monthly estimate for an early-stage app: "$0", "≈ $25", or
+ * "Usage-based" when it can't be estimated (null). Undefined while streaming.
+ */
+function CostEstimate({ cost }: { cost: number | null | undefined }) {
+  if (cost === undefined) return null
+  return (
+    <p className="mt-3 flex items-baseline gap-1.5">
+      {cost === null ? (
+        <span className="font-display text-lg font-semibold tracking-tight">
+          Usage-based
+        </span>
+      ) : (
+        <>
+          {cost > 0 && (
+            <span
+              aria-label="about"
+              className="self-center font-sans text-sm text-muted-foreground"
+            >
+              ≈
+            </span>
+          )}
+          <span className="font-display text-2xl font-semibold tracking-tight tabular-nums">
+            ${usd.format(cost)}
+          </span>
+          <span className="text-xs text-muted-foreground">/mo est.</span>
+        </>
+      )}
+    </p>
+  )
 }
 
 /** While the tool input streams in, every field may still be missing. */
@@ -46,7 +135,10 @@ export type PartialOption = Partial<
   install?: Partial<RecommendationOption["install"]>
   snippet?: Partial<RecommendationOption["snippet"]>
 } & Partial<
-    Pick<EnrichedOption, "source" | "slug" | "logoUrl" | "catalogPricing" | "label">
+    Pick<
+      EnrichedOption,
+      "source" | "slug" | "logoUrl" | "catalogPricing" | "label"
+    >
   >
 
 export type AddToStack = (
@@ -70,21 +162,28 @@ export function RecommendationCardSkeleton() {
 }
 
 /**
- * A recommended API inside the chat: logo, In Catalog / External badge,
- * pricing, why it fits, install command, starter snippet and an
- * "Add to Project Stack" action.
+ * A recommended API inside the chat: tier label, logo, In Catalog / External
+ * badge, estimated monthly cost, why it fits, install command, starter
+ * snippet and an "Add to stack" action.
  */
 export function RecommendationCard({
   option,
   ready,
   inStack,
   onAdd,
+  highlighted = false,
 }: {
   option: PartialOption
   /** False while the tool input is still streaming / being verified. */
   ready: boolean
   inStack: boolean
   onAdd?: AddToStack
+  /**
+   * The set's pick to look at first (its first "Best Value" option): a sky
+   * border and the only filled button. Decided by RecommendationSet so a set
+   * never has two.
+   */
+  highlighted?: boolean
 }) {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -92,7 +191,6 @@ export function RecommendationCard({
   const tier = option.tier ?? "freemium"
   const name = option.name ?? ""
   const inCatalog = option.source === "catalog" && !!option.slug
-  const pricing = option.catalogPricing ?? TIER_PRICING[tier]
   const install = option.install?.command
   const snippet = option.snippet?.code
 
@@ -106,7 +204,15 @@ export function RecommendationCard({
   }
 
   return (
-    <article className="flex h-full min-w-0 flex-col rounded-2xl border bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+    // Each direct child is one row of the set's grid (subgrid, 8 rows), so
+    // cost, description, install and actions line up across the cards. A
+    // missing section still renders an empty row to keep the count.
+    <article
+      className={cn(
+        "row-span-8 mb-3 grid min-w-0 grid-rows-subgrid rounded-2xl border bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2",
+        highlighted && "border-sky-500/40 ring-1 ring-sky-500/20"
+      )}
+    >
       <p
         className={cn(
           "font-display text-[11px] font-semibold tracking-wide uppercase",
@@ -118,7 +224,11 @@ export function RecommendationCard({
 
       <div className="mt-2 flex items-start gap-3">
         {inCatalog ? (
-          <ApiLogo name={name || "?"} logoUrl={option.logoUrl ?? null} className="size-10" />
+          <ApiLogo
+            name={name || "?"}
+            logoUrl={option.logoUrl ?? null}
+            className="size-10"
+          />
         ) : (
           <WebApiLogo
             name={name || "?"}
@@ -128,60 +238,101 @@ export function RecommendationCard({
           />
         )}
         <div className="min-w-0 flex-1">
-          <h4 className="truncate font-display text-[15px] font-semibold tracking-tight">
+          {/* Up to two lines: names like "API-Football (API-Sports)" stay readable. */}
+          <h4
+            title={name || undefined}
+            className="line-clamp-2 font-display text-[15px] leading-snug font-semibold tracking-tight wrap-break-word"
+          >
             {name || <span className="text-muted-foreground">…</span>}
           </h4>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {ready &&
-              (inCatalog ? (
+          {/* Pricing lives in the cost block below (the tier label already
+              says free / best value / premium), so only the source here. */}
+          {ready && (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              {inCatalog ? (
                 <span className="inline-flex h-5 items-center gap-1 rounded-full bg-sky-500/10 px-2 text-[10px] font-semibold tracking-wide text-sky-700 ring-1 ring-sky-500/25 ring-inset dark:text-sky-300">
                   <Library aria-hidden="true" className="size-3" />
                   In Catalog
                 </span>
               ) : (
-                <span className="inline-flex h-5 items-center gap-1 rounded-full bg-violet-500/10 px-2 text-[10px] font-semibold tracking-wide text-violet-700 ring-1 ring-violet-500/25 ring-inset dark:text-violet-300">
+                <span
+                  title="Not in our catalog yet. Adding it to your stack also sends it for review."
+                  className="inline-flex h-5 items-center gap-1 rounded-full bg-violet-500/10 px-2 text-[10px] font-semibold tracking-wide text-violet-700 ring-1 ring-violet-500/25 ring-inset dark:text-violet-300"
+                >
                   <Globe aria-hidden="true" className="size-3" />
                   External API
                 </span>
-              ))}
-            <PricingBadge pricing={pricing} />
-          </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {option.whyItFits && (
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          {option.whyItFits}
-        </p>
-      )}
-      {option.pricingSummary && (
-        <p className="mt-2 text-xs text-foreground/80">
-          <span className="font-semibold">Pricing:</span> {option.pricingSummary}
-        </p>
-      )}
+      <div>
+        <CostEstimate cost={option.estMonthlyCostUsd} />
+      </div>
+      <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+        {option.pricingSummary}
+      </p>
 
-      {install && (
-        <div className="mt-3 flex items-center gap-1 rounded-lg bg-zinc-950 py-1 pr-1 pl-3 ring-1 ring-white/10">
-          <code className="min-w-0 flex-1 truncate font-display text-xs text-zinc-100">
-            <span className="text-sky-400 select-none">$ </span>
-            {install}
-          </code>
-          <CopyButton value={install} label="Copy install command" tone="onDark" />
-        </div>
-      )}
+      <p className="mt-3 text-sm leading-relaxed text-foreground/80">
+        {option.whyItFits}
+      </p>
 
-      {snippet && (
-        <details className="group/snippet mt-2">
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 [&::-webkit-details-marker]:hidden">
-            <Code2 aria-hidden="true" className="size-3.5" />
-            <span className="group-open/snippet:hidden">Show starter snippet</span>
-            <span className="hidden group-open/snippet:inline">Hide starter snippet</span>
-          </summary>
-          <CodeBlock code={snippet} language={option.snippet?.language} className="mb-0" />
-        </details>
-      )}
+      <div className="mt-3">
+        {install && (
+          <div className="flex items-start gap-1 rounded-lg bg-zinc-950 py-1 pr-1 pl-3 ring-1 ring-white/10">
+            {/* Wraps instead of truncating (the package name is the part to
+              read), at spaces and after "/" rather than mid-word. */}
+            <code className="min-w-0 flex-1 py-1 font-display text-xs leading-5 wrap-break-word text-zinc-100">
+              <span className="text-sky-400 select-none">$ </span>
+              {install.split("/").map((segment, i, all) => (
+                <span key={i}>
+                  {segment}
+                  {i < all.length - 1 && (
+                    <>
+                      /<wbr />
+                    </>
+                  )}
+                </span>
+              ))}
+            </code>
+            <CopyButton
+              value={install}
+              label="Copy install command"
+              tone="onDark"
+            />
+          </div>
+        )}
+        {install && ready && installsOnlyHttpClient(install) && (
+          <p className="mt-1.5 text-[11px] text-muted-foreground">
+            No official SDK for this language · uses an HTTP client
+          </p>
+        )}
+      </div>
 
-      <div className="mt-auto flex flex-col gap-2 pt-4">
+      <div className="mt-2">
+        {snippet && (
+          <details className="group/snippet">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 [&::-webkit-details-marker]:hidden">
+              <Code2 aria-hidden="true" className="size-3.5" />
+              <span className="group-open/snippet:hidden">
+                Show starter snippet
+              </span>
+              <span className="hidden group-open/snippet:inline">
+                Hide starter snippet
+              </span>
+            </summary>
+            <CodeBlock
+              code={snippet}
+              language={option.snippet?.language}
+              className="mb-0"
+            />
+          </details>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2 self-end pt-4">
         <div className="flex items-center gap-3 text-xs">
           {inCatalog && option.slug && (
             <Link
@@ -210,11 +361,19 @@ export function RecommendationCard({
             type="button"
             disabled={!ready || pending || inStack}
             onClick={() => add(!inCatalog)}
+            // External APIs are also suggested for the catalog when added.
+            title={
+              !inCatalog
+                ? "Adds it to your stack and sends it to the catalog for review"
+                : undefined
+            }
             className={cn(
               "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed",
               inStack
                 ? "bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/25 ring-inset dark:text-emerald-300"
-                : "bg-sky-500 text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] hover:bg-sky-400 disabled:opacity-60"
+                : highlighted
+                  ? "bg-sky-500 text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] hover:bg-sky-400 disabled:opacity-60"
+                  : "border bg-background text-foreground hover:bg-muted disabled:opacity-60 [&_svg]:text-sky-500"
             )}
           >
             {pending ? (
@@ -224,11 +383,7 @@ export function RecommendationCard({
             ) : (
               <Plus aria-hidden="true" className="size-4" />
             )}
-            {inStack
-              ? "In your stack"
-              : inCatalog
-                ? "Add to Project Stack"
-                : "Add to Catalog & Project"}
+            {inStack ? "In your stack" : "Add to stack"}
           </button>
         )}
         {error && (

@@ -3,6 +3,7 @@ import { tool } from "ai"
 import {
   catalogInstallCommand,
   findCatalogEntry,
+  packageManagerFromCommand,
   type CatalogEntry,
 } from "@/lib/ai/catalog"
 import type { Budget, ChatContext } from "@/lib/ai/context"
@@ -90,11 +91,13 @@ export function buildTools(
                 label,
               }
             }
-            const command = catalogInstallCommand(
-              entry,
-              option.install.language,
-              context.packageManager
-            )
+            // The picked package manager wins; with none picked, follow the
+            // one the model used (e.g. pnpm named in chat) instead of
+            // falling back to the catalog default (npm).
+            const manager =
+              context.packageManager ??
+              packageManagerFromCommand(option.install.language, option.install.command)
+            const command = catalogInstallCommand(entry, option.install.language, manager)
             return {
               ...option,
               name: entry.name,
@@ -122,5 +125,3 @@ export function buildTools(
     web_search: webSearch,
   }
 }
-
-export type ChatToolSet = ReturnType<typeof buildTools>

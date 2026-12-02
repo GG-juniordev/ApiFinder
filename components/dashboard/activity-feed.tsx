@@ -1,12 +1,24 @@
 import Link from "next/link"
-import { Bookmark, Layers, MessageSquarePlus, Send, Terminal } from "lucide-react"
+import {
+  Bookmark,
+  Check,
+  Layers,
+  MessageSquarePlus,
+  Send,
+  Terminal,
+  X,
+} from "lucide-react"
 
 import { relativeTime } from "@/components/account/plan-pill"
 import { ApiLogo } from "@/components/app/api-logo"
 import type { ActivityItem, ActivityKind } from "@/lib/account/queries"
 import { cn } from "@/lib/utils"
 
-const KINDS: Record<ActivityKind, { icon: typeof Layers; verb: string; tint: string }> = {
+/** Each row reads "{verb} {subject}{suffix}". */
+const KINDS: Record<
+  ActivityKind,
+  { icon: typeof Layers; verb: string; suffix?: string; tint: string }
+> = {
   project: {
     icon: MessageSquarePlus,
     verb: "Started project",
@@ -30,6 +42,19 @@ const KINDS: Record<ActivityKind, { icon: typeof Layers; verb: string; tint: str
   submission: {
     icon: Send,
     verb: "Submitted",
+    suffix: " for review",
+    tint: "bg-zinc-500/10 text-zinc-600 ring-zinc-500/25 dark:text-zinc-300",
+  },
+  approved: {
+    icon: Check,
+    verb: "",
+    suffix: " was approved",
+    tint: "bg-emerald-500/10 text-emerald-600 ring-emerald-500/25 dark:text-emerald-300",
+  },
+  rejected: {
+    icon: X,
+    verb: "",
+    suffix: " wasn't accepted",
     tint: "bg-zinc-500/10 text-zinc-600 ring-zinc-500/25 dark:text-zinc-300",
   },
 }
@@ -72,7 +97,7 @@ export function ActivityFeed({ items, now }: { items: ActivityItem[]; now: numbe
                 <ApiLogo name={item.subject} logoUrl={item.logoUrl} className="size-5 rounded-[5px]" />
               )}
               <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                {kind.verb}{" "}
+                {kind.verb && `${kind.verb} `}
                 <span className="font-medium text-foreground group-hover:underline">{item.subject}</span>
                 {item.kind === "stack" && item.context && (
                   <>
@@ -80,7 +105,7 @@ export function ActivityFeed({ items, now }: { items: ActivityItem[]; now: numbe
                     to <span className="text-foreground">{item.context}</span>
                   </>
                 )}
-                {item.kind === "submission" && " for review"}
+                {kind.suffix}
               </p>
               <time
                 dateTime={item.at}

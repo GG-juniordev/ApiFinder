@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import Icon from "@/components/ui/Icon"
+import { ThemeMenu } from "@/components/app/theme-switcher"
 import { CtaLink } from "@/components/marketing/cta-link"
 import { MarketingHeader } from "@/components/marketing/marketing-header"
 import { MobileNav } from "@/components/marketing/mobile-nav"
@@ -8,7 +9,8 @@ import { NavLinksList } from "@/components/marketing/nav-links-list"
 
 /**
  * Marketing navbar. Breakpoints: the full link row needs ~1024px, so links
- * show from `lg`; Log in / Sign up from `md`; the menu button below `lg`.
+ * show from `lg`; Log in / Sign up and the theme switch from `md`; the menu
+ * button below `lg` (its sheet has the theme switch too).
  * Slides away while scrolling down (MarketingHeader), like the app navbar.
  * The public catalog uses the app navbar itself (components/app/visitor-shell).
  */
@@ -37,10 +39,11 @@ export function Navbar() {
 
         <div className="flex items-center gap-2 justify-self-end">
           <div className="hidden items-center gap-2 md:flex">
+            <ThemeMenu />
             <CtaLink href="/login" variant="ghost">
               Log in
             </CtaLink>
-            <CtaLink href="/signup">Sign up free</CtaLink>
+            <CtaLink href="/signup">Sign up</CtaLink>
           </div>
 
           {/* Menu button + sheet below lg */}
