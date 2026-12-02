@@ -56,7 +56,7 @@ export function ApiLogo({
       }
     >
       {failed ? (
-        <span className="font-display text-[42cqw] leading-none font-bold text-white select-none">
+        <span className="font-display text-[42cqw] leading-none font-semibold text-white select-none">
           {name.slice(0, 1).toUpperCase()}
         </span>
       ) : logoUrl.startsWith("/") ? (

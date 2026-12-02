@@ -20,7 +20,14 @@ import {
 } from "@/lib/ai/conversation"
 import { withPackageManager } from "@/lib/ai/context"
 import { TITLE_MODEL, modelConfig, outputBudgetReached } from "@/lib/ai/models"
-import { consumeAiMessage, getUsage, getUserPlan, isLimited } from "@/lib/ai/plan"
+import {
+  consumeAiMessage,
+  dailyLimitMessage,
+  getUsage,
+  getUserPlan,
+  isLimited,
+  refundAiMessage,
+} from "@/lib/ai/plan"
 import { getChatMessages, getSessionRow, isUuid } from "@/lib/ai/queries"
 import {
   chatContextSchema,
@@ -32,6 +39,7 @@ import { PERSONA, TITLE_PROMPT, catalogBlock } from "@/lib/ai/system-prompt"
 import { buildTools } from "@/lib/ai/tools"
 import { getApiBySlug } from "@/lib/apis/queries"
 import { getCurrentUser } from "@/lib/auth/dal"
+import { rateLimitAll, tooManyRequests } from "@/lib/rate-limit"
 import { createClient } from "@/lib/supabase/server"
 
 /**
@@ -44,6 +52,13 @@ import { createClient } from "@/lib/supabase/server"
 export const maxDuration = 300
 
 const MAX_TEXT_CHARS = 12_000
+
+/**
+ * Longest chat the model is sent (stored messages). The whole history goes
+ * to the model every turn (prompt-cached), so cost grows with length; past
+ * this, the user is asked to start a new project chat.
+ */
+const MAX_HISTORY_MESSAGES = 100
 
 const bodySchema = z.object({
   id: z.string().refine(isUuid, "Invalid chat id"),
@@ -116,6 +131,9 @@ export async function POST(request: Request) {
   const user = await getCurrentUser()
   if (!user) return jsonError(401, "Log in to use the AI Workspace.")
 
+  const limited = await rateLimitAll(["aiBurst", "aiHourly"], user.id)
+  if (!limited.ok) return tooManyRequests(limited.retryAfter)
+
   let body: z.infer<typeof bodySchema>
   try {
     body = bodySchema.parse(await request.json())
@@ -162,7 +180,8 @@ export async function POST(request: Request) {
   // Free plan: daily message limit, checked (and counted) atomically before
   // anything reaches the model. Answering a context question continues the
   // same turn and isn't counted again.
-  if (incoming.role === "user") {
+  const counted = incoming.role === "user"
+  if (counted) {
     const consumed = await consumeAiMessage(plan, "message")
     if (!consumed.ok) {
       if (consumed.unavailable) {
@@ -170,12 +189,15 @@ export async function POST(request: Request) {
       }
       return jsonError(
         429,
-        "You've used today's free AI messages. They come back 24 hours after use, or upgrade to Pro for unlimited messages.",
-        "DAILY_LIMIT_REACHED",
+        dailyLimitMessage(plan),
+        // Paid fair-use cap: a plain error (no upgrade prompt).
+        isLimited(plan) ? "DAILY_LIMIT_REACHED" : "FAIR_USE_LIMIT",
         { resetAt: consumed.resetAt }
       )
     }
   }
+  /** Return the message counted above when this turn fails before output. */
+  const refund = () => (counted ? refundAiMessage(user.id, "message") : undefined)
 
   if (!session) {
     const seedApi = body.seedApiSlug ? await getApiBySlug(body.seedApiSlug) : null
@@ -196,12 +218,19 @@ export async function POST(request: Request) {
       ;({ error } = await supabase.from("chat_sessions").insert(legacy))
     }
     if (error?.message?.includes("PROJECT_LIMIT_REACHED")) {
+      await refund()
       return projectLimitError((await getUsage(plan)).projects.limit ?? 0)
     }
     // 23505: the id exists but isn't readable, i.e. it belongs to someone else.
-    if (error) return jsonError(error.code === "23505" ? 404 : 500, "Couldn't start this chat.")
+    if (error) {
+      await refund()
+      return jsonError(error.code === "23505" ? 404 : 500, "Couldn't start this chat.")
+    }
     session = await getSessionRow(id)
-    if (!session) return jsonError(500, "Couldn't start this chat.")
+    if (!session) {
+      await refund()
+      return jsonError(500, "Couldn't start this chat.")
+    }
 
     after(generateTitle(id, userText(incoming)))
   } else if (
@@ -231,6 +260,14 @@ export async function POST(request: Request) {
   // History: stored messages + the incoming one
   // ---------------------------------------------------------------------------
   const history = isNew ? [] : await getChatMessages(id)
+  if (incoming.role === "user" && history.length >= MAX_HISTORY_MESSAGES) {
+    await refund()
+    return jsonError(
+      400,
+      "This project chat is getting long. Start a new project chat to keep answers fast and focused.",
+      "CHAT_TOO_LONG"
+    )
+  }
   const existingIndex = history.findIndex((m) => m.id === incoming.id)
   // A known id means an update (client tool output) or a regenerate: keep
   // everything before it and drop what came after.
@@ -263,6 +300,7 @@ export async function POST(request: Request) {
     })
   } catch (error) {
     console.error("[api/chat] invalid messages", error)
+    await refund()
     return jsonError(400, "Invalid message.")
   }
 
@@ -283,7 +321,10 @@ export async function POST(request: Request) {
     parts: next.parts,
     metadata: next.metadata ?? null,
   })
-  if (saveError) return jsonError(500, "Couldn't save your message.")
+  if (saveError) {
+    await refund()
+    return jsonError(500, "Couldn't save your message.")
+  }
 
   // ---------------------------------------------------------------------------
   // Generate
@@ -325,10 +366,16 @@ export async function POST(request: Request) {
     },
     onEnd: async ({ messages: final }) => {
       const response = final.at(-1)
-      if (!response || response.role !== "assistant") return
       // Nothing generated (e.g. failed before the first token): don't save
-      // an empty turn.
-      if (!response.parts.some((p) => p.type !== "step-start")) return
+      // an empty turn, and give the message back.
+      if (
+        !response ||
+        response.role !== "assistant" ||
+        !response.parts.some((p) => p.type !== "step-start")
+      ) {
+        await refund()
+        return
+      }
       const { error } = await supabase.from("chat_messages").upsert({
         id: response.id,
         session_id: id,

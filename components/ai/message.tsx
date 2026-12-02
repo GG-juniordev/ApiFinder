@@ -5,7 +5,10 @@ import { Globe, Loader2, Search, ShieldAlert } from "lucide-react"
 
 import { ContextRequest } from "@/components/ai/context-request"
 import { Markdown } from "@/components/ai/markdown"
-import type { AddToStack } from "@/components/ai/recommendation-card"
+import type {
+  AddToStack,
+  RemoveFromStack,
+} from "@/components/ai/recommendation-card"
 import { RecommendationSet } from "@/components/ai/recommendation-set"
 import Icon from "@/components/ui/Icon"
 import type { ChatContext, ChatUIMessage } from "@/lib/ai/schemas"
@@ -21,15 +24,23 @@ function hostOf(url: string) {
   }
 }
 
-function WebSearchStatus({ part }: { part: Extract<Part, { type: "tool-web_search" }> }) {
-  const done = part.state === "output-available" || part.state === "output-error"
+function WebSearchStatus({
+  part,
+}: {
+  part: Extract<Part, { type: "tool-web_search" }>
+}) {
+  const done =
+    part.state === "output-available" || part.state === "output-error"
   const query = part.input?.query
   return (
     <div className="my-2 inline-flex max-w-full items-center gap-2 rounded-full border bg-muted/40 px-3 py-1 text-xs text-muted-foreground">
       {done ? (
         <Search aria-hidden="true" className="size-3.5 shrink-0" />
       ) : (
-        <Loader2 aria-hidden="true" className="size-3.5 shrink-0 animate-spin text-sky-500" />
+        <Loader2
+          aria-hidden="true"
+          className="size-3.5 shrink-0 animate-spin text-sky-500"
+        />
       )}
       <span className="truncate">
         {done ? "Searched the web" : "Searching the web"}
@@ -54,6 +65,7 @@ export type MessageActions = {
   onAnswerContext: (toolCallId: string, answer: ChatContext) => void
   isInStack: (name: string) => boolean
   onAdd: AddToStack
+  onRemove: RemoveFromStack
 }
 
 function UserMessage({ message }: { message: ChatUIMessage }) {
@@ -91,7 +103,8 @@ function leadInToHide(parts: Part[]): Set<number> {
     .slice(0, firstTool)
     .flatMap((part, i) => (part.type === "text" ? [i] : []))
   const length = textIndexes.reduce(
-    (sum, i) => sum + ((parts[i] as Extract<Part, { type: "text" }>).text?.length ?? 0),
+    (sum, i) =>
+      sum + ((parts[i] as Extract<Part, { type: "text" }>).text?.length ?? 0),
     0
   )
   return length <= MAX_HIDDEN_LEAD_IN ? new Set(textIndexes) : new Set()
@@ -106,7 +119,8 @@ function AssistantMessage({
 }) {
   const hiddenLeadIn = leadInToHide(message.parts)
   const sources = message.parts.filter(
-    (part): part is Extract<Part, { type: "source-url" }> => part.type === "source-url"
+    (part): part is Extract<Part, { type: "source-url" }> =>
+      part.type === "source-url"
   )
   const uniqueSources = sources.filter(
     (source, i) => sources.findIndex((s) => s.url === source.url) === i
@@ -132,6 +146,7 @@ function AssistantMessage({
                   part={part}
                   isInStack={actions.isInStack}
                   onAdd={actions.onAdd}
+                  onRemove={actions.onRemove}
                 />
               )
             case "tool-requestProjectContext":
@@ -155,7 +170,8 @@ function AssistantMessage({
         {refused && (
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
             <ShieldAlert aria-hidden="true" className="size-4" />
-            This response was stopped by a safety filter. Try rephrasing your request.
+            This response was stopped by a safety filter. Try rephrasing your
+            request.
           </p>
         )}
 

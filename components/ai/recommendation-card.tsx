@@ -11,6 +11,7 @@ import {
   Library,
   Loader2,
   Plus,
+  X,
 } from "lucide-react"
 
 import { CodeBlock } from "@/components/ai/code-block"
@@ -146,6 +147,10 @@ export type AddToStack = (
   submitToCatalog: boolean
 ) => Promise<{ ok: boolean; error?: string }>
 
+export type RemoveFromStack = (
+  name: string
+) => Promise<{ ok: boolean; error?: string }>
+
 export function RecommendationCardSkeleton() {
   return (
     <div className="flex h-full flex-col gap-3 rounded-2xl border bg-card p-4">
@@ -171,6 +176,7 @@ export function RecommendationCard({
   ready,
   inStack,
   onAdd,
+  onRemove,
   highlighted = false,
 }: {
   option: PartialOption
@@ -178,6 +184,7 @@ export function RecommendationCard({
   ready: boolean
   inStack: boolean
   onAdd?: AddToStack
+  onRemove?: RemoveFromStack
   /**
    * The set's pick to look at first (its first "Best Value" option): a sky
    * border and the only filled button. Decided by RecommendationSet so a set
@@ -203,13 +210,25 @@ export function RecommendationCard({
     })
   }
 
+  function remove() {
+    if (!onRemove || !name) return
+    setError(null)
+    startTransition(async () => {
+      const result = await onRemove(name)
+      if (!result.ok) setError(result.error ?? "Couldn't remove this API.")
+    })
+  }
+
   return (
     // Each direct child is one row of the set's grid (subgrid, 8 rows), so
     // cost, description, install and actions line up across the cards. A
     // missing section still renders an empty row to keep the count.
     <article
       className={cn(
-        "row-span-8 mb-3 grid min-w-0 grid-rows-subgrid rounded-2xl border bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2",
+        // grid-cols-1 = minmax(0, 1fr): without it the implicit column is
+        // `auto` and grows to the widest unwrapped line (a long snippet URL),
+        // spilling the card under its neighbour.
+        "row-span-8 mb-3 grid min-w-0 grid-cols-1 grid-rows-subgrid rounded-2xl border bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2",
         highlighted && "border-sky-500/40 ring-1 ring-sky-500/20"
       )}
     >
@@ -311,9 +330,9 @@ export function RecommendationCard({
         )}
       </div>
 
-      <div className="mt-2">
+      <div className="mt-2 min-w-0">
         {snippet && (
-          <details className="group/snippet">
+          <details className="group/snippet min-w-0">
             <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 [&::-webkit-details-marker]:hidden">
               <Code2 aria-hidden="true" className="size-3.5" />
               <span className="group-open/snippet:hidden">
@@ -356,35 +375,63 @@ export function RecommendationCard({
           )}
         </div>
 
-        {onAdd && (
-          <button
-            type="button"
-            disabled={!ready || pending || inStack}
-            onClick={() => add(!inCatalog)}
-            // External APIs are also suggested for the catalog when added.
-            title={
-              !inCatalog
-                ? "Adds it to your stack and sends it to the catalog for review"
-                : undefined
-            }
-            className={cn(
-              "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed",
-              inStack
-                ? "bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/25 ring-inset dark:text-emerald-300"
-                : highlighted
-                  ? "bg-sky-500 text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] hover:bg-sky-400 disabled:opacity-60"
-                  : "border bg-background text-foreground hover:bg-muted disabled:opacity-60 [&_svg]:text-sky-500"
-            )}
-          >
-            {pending ? (
-              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-            ) : inStack ? (
-              <Check aria-hidden="true" className="size-4" />
-            ) : (
-              <Plus aria-hidden="true" className="size-4" />
-            )}
-            {inStack ? "In your stack" : "Add to stack"}
-          </button>
+        {inStack && onRemove ? (
+          // Already added: the status, plus an obvious way to undo it.
+          <div className="flex gap-2">
+            <span
+              role="status"
+              className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-500/10 px-3 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-500/25 ring-inset dark:text-emerald-300"
+            >
+              <Check aria-hidden="true" className="size-4 shrink-0" />
+              <span className="truncate">In your stack</span>
+            </span>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={remove}
+              aria-label={`Remove ${name} from your stack`}
+              title="Remove from your stack"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border bg-background px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {pending ? (
+                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              ) : (
+                <X aria-hidden="true" className="size-4" />
+              )}
+              Remove
+            </button>
+          </div>
+        ) : (
+          onAdd && (
+            <button
+              type="button"
+              disabled={!ready || pending || inStack}
+              onClick={() => add(!inCatalog)}
+              // External APIs are also suggested for the catalog when added.
+              title={
+                !inCatalog
+                  ? "Adds it to your stack and sends it to the catalog for review"
+                  : undefined
+              }
+              className={cn(
+                "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed",
+                inStack
+                  ? "bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/25 ring-inset dark:text-emerald-300"
+                  : highlighted
+                    ? "bg-sky-500 text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] hover:bg-sky-400 disabled:opacity-60"
+                    : "border bg-background text-foreground hover:bg-muted disabled:opacity-60 [&_svg]:text-sky-500"
+              )}
+            >
+              {pending ? (
+                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              ) : inStack ? (
+                <Check aria-hidden="true" className="size-4" />
+              ) : (
+                <Plus aria-hidden="true" className="size-4" />
+              )}
+              {inStack ? "In your stack" : "Add to stack"}
+            </button>
+          )
         )}
         {error && (
           <p role="alert" className="text-xs text-destructive">

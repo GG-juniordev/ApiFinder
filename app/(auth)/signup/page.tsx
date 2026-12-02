@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   title: "Sign up free",
   description:
     "Create a free API Finder account: browse curated APIs with direct key links, get AI stack recommendations and export Agent Skills for Cursor and Claude Code.",
+  // Disallowed in robots.txt too: no value in search results.
+  robots: { index: false, follow: true },
   alternates: { canonical: "/signup" },
 }
 

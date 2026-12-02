@@ -9,13 +9,15 @@ export const LEGAL = {
   company: "API Finder",
   product: "API Finder",
   /** Monitored inbox for privacy and legal requests. */
-  contactEmail: "privacy@apifinder.dev",
+  contactEmail: "privacy@apifinder.app",
+  /** Monitored inbox for billing questions and refund requests (Terms → Refunds). */
+  billingEmail: "support@apifinder.app",
   /** Postal address of the operator, required by GDPR Art. 13. */
   address: "[Company address]",
   /** e.g. "the laws of Ireland" / "the laws of the State of Delaware". */
   governingLaw: "[the laws of your jurisdiction]",
   /** ISO date both documents last changed. */
-  effectiveDate: "2026-11-27",
+  effectiveDate: "2026-12-02",
 } as const
 
 export function formatLegalDate(iso: string) {

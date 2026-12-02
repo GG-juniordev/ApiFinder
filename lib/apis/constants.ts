@@ -62,3 +62,6 @@ export type AuthType = (typeof AUTH_TYPES)[number]
 export type Pricing = (typeof PRICING)[number]
 export type Language = (typeof LANGUAGES)[number]
 export type Sort = (typeof SORTS)[number]
+
+/** Size of the real catalog, for marketing copy (lib/apis/seed-data*.ts). */
+export const CATALOG_SIZE_LABEL = "250+"

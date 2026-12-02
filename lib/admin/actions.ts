@@ -1,7 +1,7 @@
 "use server"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { revalidatePath } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 import { z } from "zod"
 
 import { fieldErrors } from "@/lib/account/schemas"
@@ -18,6 +18,7 @@ import {
 import { invalidateCatalogCache } from "@/lib/ai/catalog"
 import type { Language } from "@/lib/apis/constants"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { CATALOG_TAG } from "@/lib/supabase/public"
 
 /**
  * Admin mutations. Every action re-checks ADMIN_EMAIL on the server before
@@ -104,6 +105,9 @@ function refreshCatalog(...slugs: string[]) {
   for (const slug of slugs) revalidatePath(`/api/${slug}`)
   revalidatePath("/sitemap.xml")
   revalidatePath("/admin")
+  // Cached catalog reads (lib/apis/queries.ts, lib/ai/catalog.ts, llms.txt):
+  // expire now so the edit shows on the very next request.
+  revalidateTag(CATALOG_TAG, { expire: 0 })
   invalidateCatalogCache()
 }
 

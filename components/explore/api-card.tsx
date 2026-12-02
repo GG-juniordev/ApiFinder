@@ -2,13 +2,19 @@
 
 import type { CSSProperties, ReactNode } from "react"
 import Link from "next/link"
-import { Bookmark, BookmarkCheck, Sparkles, Star } from "lucide-react"
+import {
+  ArrowUpRight,
+  Bookmark,
+  BookmarkCheck,
+  Sparkles,
+  Star,
+} from "lucide-react"
 
 import { ApiLogo } from "@/components/app/api-logo"
 import { ActionTooltip } from "@/components/explore/action-tooltip"
 import { GetKeyAction } from "@/components/explore/get-key-action"
 import { useSaveApi } from "@/hooks/use-save-api"
-import { NEW_API_DAYS, type Pricing } from "@/lib/apis/constants"
+import { NEW_API_DAYS, type Category, type Pricing } from "@/lib/apis/constants"
 import type { Api } from "@/lib/apis/types"
 import { cn } from "@/lib/utils"
 
@@ -36,16 +42,21 @@ export function PricingBadge({ pricing }: { pricing: Pricing }) {
   )
 }
 
-/** Quiet pricing label for cards: a colored dot and muted text. */
+/** Pricing pill for the card footer: a colored dot inside a tinted badge. */
 const pricingDot: Record<Pricing, string> = {
   Free: "bg-emerald-500",
   Freemium: "bg-sky-500",
-  Paid: "bg-zinc-400 dark:bg-zinc-500",
+  Paid: "bg-zinc-400 dark:bg-zinc-400",
 }
 
 function PricingLabel({ pricing }: { pricing: Pricing }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
+    <span
+      className={cn(
+        "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold ring-1 ring-inset",
+        pricingStyles[pricing]
+      )}
+    >
       <span
         aria-hidden="true"
         className={cn("size-1.5 rounded-full", pricingDot[pricing])}
@@ -55,14 +66,33 @@ function PricingLabel({ pricing }: { pricing: Pricing }) {
   )
 }
 
+/** Small outlined tag (protocol, languages). */
+function Chip({
+  children,
+  mono = false,
+}: {
+  children: ReactNode
+  mono?: boolean
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-5 shrink-0 items-center rounded-md border border-border bg-muted/40 px-1.5 text-[11px] leading-none text-muted-foreground",
+        mono && "font-display font-medium tracking-wide text-foreground/75"
+      )}
+    >
+      {children}
+    </span>
+  )
+}
+
 /**
  * Shared look for the card's action buttons (footer, always visible): quiet
- * icon buttons that sit above the card's stretched link. Dimmed at rest so
- * a grid of cards isn't a wall of icons; full strength while the card is
- * hovered or focused, and always on touch screens (no hover there).
+ * icon buttons that sit above the card's stretched link. Muted at rest
+ * (but never washed out, so they don't read as disabled), brighter on hover.
  */
 const cardActionBase =
-  "relative z-10 flex h-8 items-center justify-center rounded-md text-muted-foreground opacity-60 transition-[color,background-color,opacity] duration-150 outline-none group-focus-within/card:opacity-100 group-hover/card:opacity-100 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 [@media(hover:none)]:opacity-100 [&_svg]:size-4"
+  "relative z-10 flex h-8 items-center justify-center rounded-md text-muted-foreground transition-[color,background-color] duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 [&_svg]:size-4"
 
 /** Square icon button. */
 export const cardActionClasses = `${cardActionBase} w-8`
@@ -72,7 +102,7 @@ const cardCountActionClasses = `${cardActionBase} gap-1.5 px-2 text-xs font-medi
 
 /** Added to a save button in its saved state (never dimmed). */
 export const cardActionSavedClasses =
-  "bg-sky-500/12 text-sky-600 opacity-100 hover:bg-sky-500/20 hover:text-sky-700 dark:text-sky-300 dark:hover:text-sky-200"
+  "bg-sky-500/12 text-sky-600 hover:bg-sky-500/20 hover:text-sky-700 dark:text-sky-300 dark:hover:text-sky-200"
 
 export type ApiCardData = Pick<
   Api,
@@ -85,7 +115,13 @@ export type ApiCardData = Pick<
   | "pricing"
   | "isFeatured"
   | "isSponsored"
->
+> & {
+  /** Shown under the name; optional for previews without one yet. */
+  category?: Category | null
+}
+
+/** Languages shown as chips; the rest collapse into "+N". */
+const MAX_LANGUAGE_CHIPS = 3
 
 /**
  * The API card, presentational: one bordered surface that opens the API page
@@ -116,7 +152,7 @@ export function ApiCardView({
   /** Under the card (e.g. an error). */
   footnote?: ReactNode
 }) {
-  const shownLanguages = api.languages.slice(0, 2)
+  const shownLanguages = api.languages.slice(0, MAX_LANGUAGE_CHIPS)
   const extraLanguages = api.languages.length - shownLanguages.length
 
   return (
@@ -134,10 +170,19 @@ export function ApiCardView({
           "transition-[border-color,box-shadow,translate] duration-200 ease-out",
           // Hover is read from the article (which never moves), so the lift
           // can't push the card out from under the pointer and flicker.
-          "group-hover/card:border-foreground/20 group-hover/card:shadow-[0_10px_28px_-16px_rgb(0_0_0/0.35)] motion-safe:group-hover/card:-translate-y-0.5",
-          "motion-reduce:transition-none"
+          "group-hover/card:border-foreground/20 group-hover/card:shadow-[0_12px_32px_-18px_rgb(0_0_0/0.45)] motion-safe:group-hover/card:-translate-y-0.5",
+          "motion-reduce:transition-none",
+          // Faint top highlight: gives the surface a little depth in dark mode.
+          "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-linear-to-r before:from-transparent before:via-foreground/10 before:to-transparent"
         )}
       >
+        {/* "Opens the API page" hint, top-right, on hover/focus. */}
+        {href && (
+          <ArrowUpRight
+            aria-hidden="true"
+            className="pointer-events-none absolute top-4 right-4 size-4 text-muted-foreground opacity-0 transition-[opacity,translate] duration-200 group-focus-within/card:opacity-100 group-hover/card:translate-x-0.5 group-hover/card:-translate-y-0.5 group-hover/card:opacity-100"
+          />
+        )}
         <div className="flex flex-1 flex-col p-5 pb-4">
           {/* ------------------------------ Header ------------------------------ */}
           <div className="flex items-start gap-3.5">
@@ -149,7 +194,7 @@ export function ApiCardView({
               priority={index < 8}
               className="size-11 rounded-xl"
             />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 pr-5">
               <div className="flex items-center gap-2">
                 <h3 className="min-w-0 truncate text-[15px] leading-6 font-semibold tracking-tight">
                   {href ? (
@@ -193,32 +238,37 @@ export function ApiCardView({
                 )}
               </div>
               <p className="truncate text-xs leading-5 text-muted-foreground">
-                <span className="text-foreground/70">{api.protocol}</span>
-                {shownLanguages.length > 0 && (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="px-1.5 text-muted-foreground/50"
-                    >
-                      ·
-                    </span>
-                    {shownLanguages.join(", ")}
-                    {extraLanguages > 0 && ` +${extraLanguages}`}
-                  </>
-                )}
+                {api.category ?? api.protocol}
               </p>
             </div>
           </div>
 
           {/* ------------------------------ Tagline ----------------------------- */}
           {/* Two lines reserved, so the footers line up across a row. */}
-          <p className="mt-3.5 line-clamp-2 min-h-10 text-sm leading-5 text-foreground/70">
+          <p className="mt-3.5 line-clamp-2 min-h-10 text-sm leading-5 text-foreground/75">
             {api.tagline || (href ? "" : "A one-line tagline")}
           </p>
+
+          {/* -------------------------- Protocol + languages ------------------------ */}
+          {/* One line, always: extra languages collapse into "+N". */}
+          <div className="mt-auto flex items-center gap-1.5 overflow-hidden pt-4">
+            <Chip mono>{api.protocol}</Chip>
+            {shownLanguages.map((language) => (
+              <Chip key={language}>{language}</Chip>
+            ))}
+            {extraLanguages > 0 && (
+              <span
+                title={api.languages.slice(MAX_LANGUAGE_CHIPS).join(", ")}
+                className="shrink-0 text-[11px] font-medium text-muted-foreground"
+              >
+                +{extraLanguages}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* ---------------------- Footer (full-width band) --------------------- */}
-        <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/30 py-2 pr-3.5 pl-5">
+        <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/30 py-2 pr-3 pl-4">
           <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             <PricingLabel pricing={api.pricing} />
             {meta && (

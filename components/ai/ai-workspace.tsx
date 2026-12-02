@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 import { PanelLeft } from "lucide-react"
+import { toast } from "sonner"
 
 import {
   ChatSidebar,
@@ -11,7 +12,10 @@ import {
   type SidebarActions,
 } from "@/components/ai/chat-sidebar"
 import { ChatView, type PlanInfo } from "@/components/ai/chat-view"
-import { UpgradeDialog, type UpgradeReason } from "@/components/ai/upgrade-dialog"
+import {
+  UpgradeDialog,
+  type UpgradeReason,
+} from "@/components/ai/upgrade-dialog"
 import { useAppChrome } from "@/components/app/app-chrome"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import type { CurrentUser } from "@/lib/auth/dal"
@@ -70,6 +74,8 @@ export type ActiveChat = {
   session: ChatSession
   messages: ChatUIMessage[]
   stack: StackItem[]
+  /** Its stack is shared with the user's team (see /team). */
+  sharedWithTeam: boolean
 }
 
 /**
@@ -82,6 +88,7 @@ export function AiWorkspace({
   sessions: serverSessions,
   activeChat,
   seedApi,
+  initialPrompt,
   initialContext,
   planInfo,
 }: {
@@ -89,6 +96,8 @@ export function AiWorkspace({
   sessions: ChatSessionSummary[]
   activeChat: ActiveChat | null
   seedApi: SeedApi | null
+  /** Pre-filled message (?prompt=) for the draft chat opened with the page. */
+  initialPrompt: string | null
   initialContext: ChatContext
   planInfo: PlanInfo
 }) {
@@ -97,6 +106,9 @@ export function AiWorkspace({
   const collapsed = useSidebarCollapsed()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [draftId, setDraftId] = useState(() => crypto.randomUUID())
+  // The pre-filled prompt belongs to the first draft only: a "New chat"
+  // started afterwards opens empty.
+  const [promptDraftId] = useState(draftId)
 
   // Optimistic overlay on the server list.
   const [created, setCreated] = useState<ChatSessionSummary | null>(null)
@@ -109,7 +121,11 @@ export function AiWorkspace({
     const list = serverSessions
       .filter((s) => !removed.has(s.id))
       .map((s) => ({ ...s, ...overrides[s.id] }))
-    if (created && !removed.has(created.id) && !list.some((s) => s.id === created.id)) {
+    if (
+      created &&
+      !removed.has(created.id) &&
+      !list.some((s) => s.id === created.id)
+    ) {
       list.unshift({ ...created, ...overrides[created.id] })
     }
     return list.sort(
@@ -120,14 +136,16 @@ export function AiWorkspace({
   }, [serverSessions, removed, overrides, created])
 
   const chatId = activeChat?.session.id ?? draftId
-  const activeId = activeChat?.session.id ?? (created?.id === draftId ? draftId : null)
+  const activeId =
+    activeChat?.session.id ?? (created?.id === draftId ? draftId : null)
 
   const [upgrade, setUpgrade] = useState<{
     reason: UpgradeReason
     resetAt: string | null
   } | null>(null)
   const openUpgrade = useCallback(
-    (reason: UpgradeReason, resetAt: string | null = null) => setUpgrade({ reason, resetAt }),
+    (reason: UpgradeReason, resetAt: string | null = null) =>
+      setUpgrade({ reason, resetAt }),
     []
   )
 
@@ -153,8 +171,10 @@ export function AiWorkspace({
   }, [])
 
   const setOverride = useCallback(
-    (id: string, patch: Partial<Pick<ChatSessionSummary, "title" | "pinned">>) =>
-      setOverrides((all) => ({ ...all, [id]: { ...all[id], ...patch } })),
+    (
+      id: string,
+      patch: Partial<Pick<ChatSessionSummary, "title" | "pinned">>
+    ) => setOverrides((all) => ({ ...all, [id]: { ...all[id], ...patch } })),
     []
   )
 
@@ -170,12 +190,18 @@ export function AiWorkspace({
         const previous = sessions.find((s) => s.id === id)?.title
         setOverride(id, { title })
         const result = await renameChat(id, title)
-        if (!result.ok && previous) setOverride(id, { title: previous })
+        if (!result.ok) {
+          if (previous) setOverride(id, { title: previous })
+          toast.error(result.error || "Couldn't rename this chat. Try again.")
+        }
       },
       onTogglePin: async (id, pinned) => {
         setOverride(id, { pinned })
         const result = await setChatPinned(id, pinned)
-        if (!result.ok) setOverride(id, { pinned: !pinned })
+        if (!result.ok) {
+          setOverride(id, { pinned: !pinned })
+          toast.error(result.error || "Couldn't update this chat. Try again.")
+        }
       },
       onDelete: async (id) => {
         setRemoved((set) => new Set(set).add(id))
@@ -186,6 +212,7 @@ export function AiWorkspace({
             next.delete(id)
             return next
           })
+          toast.error(result.error || "Couldn't delete this chat. Try again.")
           return
         }
         if (id === chatId) newChat()
@@ -201,10 +228,14 @@ export function AiWorkspace({
       setCreated({
         id,
         title:
-          text.length > 60 ? `${text.slice(0, 57).trimEnd()}…` : text || "New project chat",
+          text.length > 60
+            ? `${text.slice(0, 57).trimEnd()}…`
+            : text || "New project chat",
         pinned: false,
         seedApiSlug: seedApi?.slug ?? null,
-        seedApi: seedApi ? { name: seedApi.name, logoUrl: seedApi.logoUrl } : null,
+        seedApi: seedApi
+          ? { name: seedApi.name, logoUrl: seedApi.logoUrl }
+          : null,
         createdAt: now,
         updatedAt: now,
       })
@@ -247,7 +278,10 @@ export function AiWorkspace({
       : initialContext
   )
   const savedAgentPrompt = activeChat?.session.agentPrompt
-    ? { text: activeChat.session.agentPrompt, at: activeChat.session.agentPromptAt }
+    ? {
+        text: activeChat.session.agentPrompt,
+        at: activeChat.session.agentPromptAt,
+      }
     : null
 
   return (
@@ -280,7 +314,10 @@ export function AiWorkspace({
         <SheetContent
           side="left"
           showCloseButton={false}
-          className={cn(marketingFonts, "w-[85%] gap-0 bg-sidebar p-0 font-text sm:max-w-xs")}
+          className={cn(
+            marketingFonts,
+            "w-[85%] gap-0 bg-sidebar p-0 font-text sm:max-w-xs"
+          )}
         >
           <SheetTitle className="sr-only">Project chats</SheetTitle>
           <ChatSidebar
@@ -298,8 +335,14 @@ export function AiWorkspace({
         persisted={!!activeChat}
         initialMessages={activeChat?.messages ?? []}
         initialStack={activeChat?.stack ?? []}
+        initialShared={activeChat?.sharedWithTeam ?? false}
         initialContext={context}
         initialAgentPrompt={savedAgentPrompt}
+        initialPrompt={
+          !activeChat && chatId === promptDraftId
+            ? (initialPrompt ?? undefined)
+            : undefined
+        }
         seedApi={seedApi}
         planInfo={planInfo}
         projectCount={sessions.length}

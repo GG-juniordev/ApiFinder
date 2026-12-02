@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { ImageResponse } from "next/og"
 
 import { CATALOG_SIZE_LABEL } from "@/lib/marketing/showcase"
+import { SITE_URL } from "@/lib/site"
 
 /** Default share card for every page (light brand card, 1200×630). */
 
@@ -96,7 +97,7 @@ export default async function Image() {
               fontWeight: 700,
             }}
           >
-            apifinder.dev
+            {new URL(SITE_URL).host}
           </div>
         </div>
       </div>

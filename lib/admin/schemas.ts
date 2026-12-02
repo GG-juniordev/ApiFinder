@@ -125,6 +125,8 @@ export type AdminApi = {
 export type AdminSubmission = {
   id: string
   submitterEmail: string | null
+  /** Submitted by a Pro or Team subscriber: reviewed first. */
+  priority: boolean
   name: string
   tagline: string | null
   description: string | null

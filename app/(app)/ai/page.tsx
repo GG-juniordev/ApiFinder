@@ -19,6 +19,7 @@ import { LANGUAGES, type Language } from "@/lib/apis/constants"
 import { getApiBySlug } from "@/lib/apis/queries"
 import { getProfile, withProfile } from "@/lib/account/queries"
 import { requireUser } from "@/lib/auth/dal"
+import { getMembership, isProjectShared } from "@/lib/team/queries"
 
 export const metadata: Metadata = {
   title: "AI Workspace",
@@ -37,6 +38,8 @@ function param(value: string | string[] | undefined) {
  *   ?api=<slug>&lang=<L>  start a chat about one API (from "Ask AI" buttons)
  *   ?budget=<Budget>      preselect a budget (free, indie, startup, growth, enterprise)
  *   ?pm=<id>              preselect a package manager (npm, pnpm, uv…)
+ *   ?prompt=<text>        pre-fill the message box of a new chat (e.g. the
+ *                         "Compare with AI" link); the user still sends it
  */
 export default async function AiPage({
   searchParams,
@@ -46,7 +49,9 @@ export default async function AiPage({
   const params = await searchParams
   const chatParam = param(params.chat)
   const query = new URLSearchParams(
-    Object.entries(params).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : []))
+    Object.entries(params).flatMap(([k, v]) =>
+      typeof v === "string" ? [[k, v]] : []
+    )
   ).toString()
   const [authUser, profile] = await Promise.all([
     requireUser(query ? `/ai?${query}` : "/ai"),
@@ -57,13 +62,24 @@ export default async function AiPage({
   const chatId = chatParam && isUuid(chatParam) ? chatParam : null
   const plan = await getUserPlan()
 
-  const [rawSessions, catalog, usage, session, messages, stack] = await Promise.all([
+  const [
+    rawSessions,
+    catalog,
+    usage,
+    session,
+    messages,
+    stack,
+    membership,
+    shared,
+  ] = await Promise.all([
     getChatSessions(),
     getCatalog(),
     getUsage(plan),
     chatId ? getSessionRow(chatId) : null,
     chatId ? getChatMessages(chatId) : [],
     chatId ? getStack(chatId) : [],
+    getMembership(),
+    chatId ? isProjectShared(chatId) : false,
   ])
 
   // Unknown, deleted or someone else's chat: start fresh.
@@ -91,7 +107,9 @@ export default async function AiPage({
 
   const lang = param(params.lang)
   // URL params (from "Ask AI" links) win; otherwise the Settings defaults.
-  const langParam = LANGUAGES.includes(lang as Language) ? (lang as Language) : null
+  const langParam = LANGUAGES.includes(lang as Language)
+    ? (lang as Language)
+    : null
   const initialContext: ChatContext = withPackageManager({
     language: langParam ?? profile.defaultLanguage,
     budget: normalizeBudget(param(params.budget)) ?? profile.defaultBudget,
@@ -104,8 +122,17 @@ export default async function AiPage({
     // The seed snapshot is server-only context; don't ship it to the browser.
     const { seedContext, ...clientSession } = session
     void seedContext
-    activeChat = { session: clientSession, messages, stack }
+    activeChat = {
+      session: clientSession,
+      messages,
+      stack,
+      sharedWithTeam: shared,
+    }
   }
+
+  // Pre-filled message for a new chat, never sent automatically (each
+  // message counts against the daily allowance). Capped and trimmed.
+  const prompt = param(params.prompt)?.replace(/\s+/g, " ").trim().slice(0, 600)
 
   return (
     <AiWorkspace
@@ -113,8 +140,14 @@ export default async function AiPage({
       sessions={sessions}
       activeChat={activeChat}
       seedApi={seedApi}
+      initialPrompt={!activeChat && prompt ? prompt : null}
       initialContext={initialContext}
-      planInfo={{ plan, modelLabel: MODEL_BY_PLAN[plan].label, usage }}
+      planInfo={{
+        plan,
+        modelLabel: MODEL_BY_PLAN[plan].label,
+        usage,
+        team: membership ? { name: membership.teamName } : null,
+      }}
     />
   )
 }

@@ -7,12 +7,21 @@ import { PricingFaq } from "@/components/pricing/pricing-faq"
 import { PricingPlans } from "@/components/pricing/pricing-plans"
 import { getUserPlan } from "@/lib/ai/plan"
 import { getCurrentUser } from "@/lib/auth/dal"
-import type { BillingCycle } from "@/lib/pricing"
+import { CATALOG_SIZE_LABEL } from "@/lib/apis/constants"
+import {
+  AI_MODEL_LABELS,
+  PLANS,
+  PRO_DAILY_MESSAGES,
+  priceFor,
+  type BillingCycle,
+} from "@/lib/pricing"
 import { shareMetadata } from "@/lib/site"
 
 const TITLE = "Pricing"
-const DESCRIPTION =
-  "Start free with Explorer: 250+ curated APIs, direct API key links and a daily AI allowance. Pro unlocks unlimited AI project chats on Claude Sonnet for $12/month, or $9/month billed yearly."
+const PRO = PLANS.find((p) => p.id === "pro")!
+const PRO_MONTHLY = priceFor(PRO, "monthly").perMonth
+const PRO_YEARLY = priceFor(PRO, "yearly").perMonth
+const DESCRIPTION = `Start free with Explorer: ${CATALOG_SIZE_LABEL} curated APIs, direct API key links and a daily AI allowance. Pro adds unlimited AI project chats and up to ${PRO_DAILY_MESSAGES} messages a day on Claude ${AI_MODEL_LABELS.paid} for $${PRO_MONTHLY}/month, or $${PRO_YEARLY}/month billed yearly.`
 
 export const metadata: Metadata = {
   title: TITLE,

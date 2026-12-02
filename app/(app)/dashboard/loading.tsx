@@ -7,7 +7,7 @@ const cardHeader =
 /** Same layout as the dashboard, so nothing jumps when data lands. */
 export default function DashboardLoading() {
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6" aria-busy="true" aria-label="Loading dashboard">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6" role="status" aria-busy="true" aria-label="Loading dashboard">
       {/* Profile header */}
       <div className="flex flex-col gap-4 pt-5 pb-4 sm:flex-row sm:items-center sm:justify-between sm:pt-6 sm:pb-5">
         <div className="flex items-center gap-3.5">

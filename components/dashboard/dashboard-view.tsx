@@ -342,23 +342,21 @@ export function DashboardView({
             icon={MessageSquare}
             label="AI messages left"
             delay={40}
-            value={daily.limit !== null ? daily.remaining : "Unlimited"}
-            suffix={daily.limit !== null ? `/ ${daily.limit}` : undefined}
+            value={daily.remaining}
+            suffix={`/ ${daily.limit}`}
             footer={
-              daily.limit !== null
-                ? daily.resetAt && daily.used > 0
-                  ? `More ${relativeTime(daily.resetAt, now)}`
-                  : "Rolling 24h window"
-                : "No daily cap"
+              daily.resetAt && daily.used > 0
+                ? `More ${relativeTime(daily.resetAt, now)}`
+                : usage.free
+                  ? "Rolling 24h window"
+                  : "Fair use, rolling 24h window"
             }
           >
-            {daily.limit !== null && (
-              <ProgressBar
-                value={daily.used}
-                max={daily.limit}
-                label="Daily AI messages used"
-              />
-            )}
+            <ProgressBar
+              value={daily.used}
+              max={daily.limit}
+              label="Daily AI messages used"
+            />
           </Metric>
 
           <Metric

@@ -7,6 +7,7 @@ import { Hero } from "@/components/marketing/hero"
 import { HowItWorks } from "@/components/marketing/how-it-works"
 import { LogoMarquee } from "@/components/marketing/logo-marquee"
 import { JsonLd } from "@/components/seo/json-ld"
+import { LEGAL } from "@/lib/legal"
 import { LANDING_FAQ } from "@/lib/marketing/faq"
 import { PLANS } from "@/lib/pricing"
 import {
@@ -24,10 +25,29 @@ export const metadata: Metadata = {
   ...shareMetadata({ path: "/" }),
 }
 
-/** WebSite (+ sitelinks search box), SoftwareApplication and FAQPage. */
+/**
+ * Organization (publisher), WebSite (+ sitelinks search box),
+ * SoftwareApplication with its plans, and FAQPage.
+ */
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      url: absoluteUrl("/"),
+      logo: {
+        "@type": "ImageObject",
+        url: absoluteUrl("/icon.png"),
+        width: 452,
+        height: 452,
+      },
+      email: LEGAL.billingEmail,
+      // Add official profiles (GitHub, X, LinkedIn, Product Hunt) once live:
+      // they help search engines and AI assistants identify the brand.
+      sameAs: [] as string[],
+    },
     {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
@@ -35,6 +55,7 @@ const structuredData = {
       name: SITE_NAME,
       description: SITE_DESCRIPTION,
       inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#organization` },
       potentialAction: {
         "@type": "SearchAction",
         target: {
@@ -52,12 +73,24 @@ const structuredData = {
       description: SITE_DESCRIPTION,
       applicationCategory: "DeveloperApplication",
       operatingSystem: "Web",
+      publisher: { "@id": `${SITE_URL}/#organization` },
       offers: PLANS.map((plan) => ({
         "@type": "Offer",
         name: plan.name,
         price: plan.monthlyPrice.toFixed(2),
         priceCurrency: "USD",
         url: absoluteUrl("/pricing"),
+        ...(plan.monthlyPrice > 0
+          ? {
+              priceSpecification: {
+                "@type": "UnitPriceSpecification",
+                price: plan.monthlyPrice.toFixed(2),
+                priceCurrency: "USD",
+                billingDuration: "P1M",
+                unitCode: "MON",
+              },
+            }
+          : {}),
       })),
     },
     {

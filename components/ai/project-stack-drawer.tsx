@@ -1,7 +1,8 @@
 "use client"
 
-import { useTransition } from "react"
+import { useState, useTransition } from "react"
 import Link from "next/link"
+import { toast } from "sonner"
 import {
   ArrowRight,
   ArrowUpRight,
@@ -11,6 +12,7 @@ import {
   Loader2,
   Terminal,
   Trash2,
+  Users,
 } from "lucide-react"
 
 import { WebApiLogo } from "@/components/ai/web-api-logo"
@@ -27,6 +29,7 @@ import { TIER_LABELS } from "@/lib/ai/schemas"
 import { combinedInstalls, estimatedMonthlyCost, usd } from "@/lib/ai/stack"
 import type { StackItem } from "@/lib/ai/types"
 import { marketingFonts } from "@/lib/marketing/fonts"
+import { setProjectShared } from "@/lib/team/actions"
 import { cn } from "@/lib/utils"
 
 function StackRow({
@@ -96,6 +99,93 @@ function StackRow({
  * Slide-over summary of the APIs collected in this project chat: combined
  * install commands per language and an estimated monthly cost.
  */
+/** "Share with team" switch: the stack shows up on /team for teammates. */
+function TeamShare({ team }: { team: TeamShareProps }) {
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+
+  function toggle() {
+    const next = !team.shared
+    setError(null)
+    team.onSharedChange(next)
+    startTransition(async () => {
+      const result = await setProjectShared(team.chatId, next)
+      if (!result.ok) {
+        team.onSharedChange(!next)
+        setError(result.error)
+        return
+      }
+      toast.success(
+        next ? `Shared with ${team.name}.` : "No longer shared with your team."
+      )
+    })
+  }
+
+  return (
+    <section className="mt-2 rounded-xl border bg-card p-3.5">
+      <div className="flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 ring-1 ring-sky-500/20 dark:text-sky-300">
+          <Users aria-hidden="true" className="size-4.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p id="team-share-label" className="text-sm font-semibold">
+            Share with team
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {team.shared ? (
+              <>
+                Visible to {team.name} on the{" "}
+                <Link
+                  href="/team"
+                  className="font-medium text-sky-700 hover:underline dark:text-sky-300"
+                >
+                  Team page
+                </Link>
+              </>
+            ) : (
+              `Let ${team.name} see this stack`
+            )}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={team.shared}
+          aria-labelledby="team-share-label"
+          disabled={pending}
+          onClick={toggle}
+          className={cn(
+            "relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60",
+            team.shared
+              ? "bg-sky-500"
+              : "bg-muted ring-1 ring-border ring-inset"
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "inline-block size-4.5 rounded-full bg-white shadow-sm transition-transform duration-200",
+              team.shared ? "translate-x-4.5" : "translate-x-0.75"
+            )}
+          />
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </section>
+  )
+}
+
+type TeamShareProps = {
+  name: string
+  chatId: string
+  shared: boolean
+  onSharedChange: (shared: boolean) => void
+}
+
 export function ProjectStackDrawer({
   open,
   onOpenChange,
@@ -103,6 +193,7 @@ export function ProjectStackDrawer({
   onRemove,
   onGenerateAgentPrompt,
   onDownloadSkills,
+  team = null,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -110,6 +201,8 @@ export function ProjectStackDrawer({
   onRemove: (id: string) => Promise<void>
   onGenerateAgentPrompt: () => void
   onDownloadSkills: () => void
+  /** The user's team (null without a seat): shows the share switch. */
+  team?: TeamShareProps | null
 }) {
   const installs = combinedInstalls(items)
   const cost = estimatedMonthlyCost(items)
@@ -144,7 +237,9 @@ export function ProjectStackDrawer({
               <Terminal aria-hidden="true" className="size-4.5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">Generate Agent Prompt</span>
+              <span className="block text-sm font-semibold">
+                Generate Agent Prompt
+              </span>
               <span className="block text-xs text-zinc-400">
                 {items.length
                   ? `Setup prompt for Cursor or Claude Code with your ${items.length} API${items.length === 1 ? "" : "s"}`
@@ -167,7 +262,9 @@ export function ProjectStackDrawer({
               <FolderArchive aria-hidden="true" className="size-4.5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">Download Agent Skills (.zip)</span>
+              <span className="block text-sm font-semibold">
+                Download Agent Skills (.zip)
+              </span>
               <span className="block text-xs text-muted-foreground">
                 {items.length
                   ? `Claude Code skills · Cursor & Windsurf rules · MCP config for ${items.length} API${items.length === 1 ? "" : "s"}`
@@ -180,14 +277,22 @@ export function ProjectStackDrawer({
             />
           </button>
 
+          {/* Only once there's something to share (the chat is saved by then). */}
+          {team && (items.length > 0 || team.shared) && (
+            <TeamShare team={team} />
+          )}
+
           {items.length === 0 ? (
             <div className="flex flex-col items-center py-16 text-center">
               <span className="flex size-12 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 ring-1 ring-sky-500/20 dark:text-sky-300">
                 <Layers aria-hidden="true" className="size-5" />
               </span>
               <p className="mt-4 max-w-60 text-sm text-muted-foreground">
-                Click <span className="font-medium text-foreground">Add to Project Stack</span> on
-                any recommended API to start building your stack.
+                Click{" "}
+                <span className="font-medium text-foreground">
+                  Add to Project Stack
+                </span>{" "}
+                on any recommended API to start building your stack.
               </p>
             </div>
           ) : (
@@ -198,17 +303,19 @@ export function ProjectStackDrawer({
                 </h3>
                 <p className="mt-1 font-display text-2xl font-semibold tracking-tight">
                   {usd.format(cost.total)}
-                  <span className="text-sm font-normal text-muted-foreground">/mo</span>
+                  <span className="text-sm font-normal text-muted-foreground">
+                    /mo
+                  </span>
                 </p>
                 {cost.usageBased > 0 && (
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    + {cost.usageBased} usage-based API{cost.usageBased === 1 ? "" : "s"} (pay as
-                    you go)
+                    + {cost.usageBased} usage-based API
+                    {cost.usageBased === 1 ? "" : "s"} (pay as you go)
                   </p>
                 )}
-                <p className="mt-1 text-[11px] text-muted-foreground/80">
-                  Rough estimate for an early-stage production app. Check each provider&apos;s
-                  pricing page.
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Rough estimate for an early-stage production app. Check each
+                  provider&apos;s pricing page.
                 </p>
               </section>
 
@@ -229,19 +336,26 @@ export function ProjectStackDrawer({
                     <h3 className="font-display text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                       Install everything
                     </h3>
-                    <CopyButton value={allCommands} label="Copy all install commands" />
+                    <CopyButton
+                      value={allCommands}
+                      label="Copy all install commands"
+                    />
                   </div>
                   <div className="mt-2 space-y-3">
                     {installs.map((group) => (
                       <div key={group.language}>
-                        <p className="mb-1 text-xs font-medium">{group.language}</p>
+                        <p className="mb-1 text-xs font-medium">
+                          {group.language}
+                        </p>
                         <div className="rounded-lg bg-zinc-950 p-3 ring-1 ring-white/10">
                           {group.commands.map((command) => (
                             <code
                               key={command}
                               className="block font-display text-xs leading-relaxed break-all whitespace-pre-wrap text-zinc-100"
                             >
-                              <span className="text-sky-400 select-none">$ </span>
+                              <span className="text-sky-400 select-none">
+                                ${" "}
+                              </span>
                               {command}
                             </code>
                           ))}

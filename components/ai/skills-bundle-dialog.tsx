@@ -280,7 +280,7 @@ function FileTree({
                   </span>
                 )}
                 {row.tentative && !row.locked && (
-                  <span className="text-[10px] text-muted-foreground/80">if available</span>
+                  <span className="text-[10px] text-muted-foreground">if available</span>
                 )}
               </button>
             </motion.li>

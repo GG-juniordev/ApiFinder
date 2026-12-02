@@ -32,6 +32,8 @@ export type Submission = {
   id: string
   name: string
   tagline: string | null
+  description: string | null
+  apiKeyUrl: string | null
   docsUrl: string
   websiteUrl: string | null
   logoUrl: string | null

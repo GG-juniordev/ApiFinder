@@ -1,4 +1,5 @@
 import { cache } from "react"
+import { unstable_cache } from "next/cache"
 import { cookies } from "next/headers"
 
 import type {
@@ -10,13 +11,26 @@ import type {
 } from "@/lib/apis/types"
 import { NEW_API_DAYS } from "@/lib/apis/constants"
 import { installsFor, sdkFromLegacy } from "@/lib/apis/install-commands"
+import { getCurrentUser } from "@/lib/auth/dal"
+import {
+  CATALOG_REVALIDATE,
+  CATALOG_TAG,
+  createPublicClient,
+} from "@/lib/supabase/public"
 import { createClient } from "@/lib/supabase/server"
 
 /**
- * Server-side reads for the API directory. Every query goes through the
- * user's Supabase client, so RLS applies (APIs are public; saved_apis rows
- * are only ever the current user's).
+ * Server-side reads for the API directory.
+ *
+ * Public catalog reads (counts, pages, details, search index) use a
+ * cookie-less anon client inside `unstable_cache`: they are identical for
+ * every visitor, so a traffic spike is served from the Next.js data cache
+ * instead of Postgres. Admin edits revalidate the `catalog` tag
+ * (lib/admin/actions.ts). Per-user reads (saved APIs) use the user's client,
+ * so RLS limits them to the current user, and are skipped when signed out.
  */
+
+const catalogCache = { tags: [CATALOG_TAG], revalidate: CATALOG_REVALIDATE }
 
 /** Columns that exist since the first migration. */
 export const BASE_API_COLUMNS =
@@ -134,24 +148,29 @@ function applyFilters<Q>(builder: Q, filters: ExploreFilters): Q {
 
 /** ISO timestamp NEW_API_DAYS ago: APIs created after it count as "New". */
 export function newApiCutoff(now = Date.now()) {
-  return new Date(now - NEW_API_DAYS * 24 * 60 * 60 * 1000).toISOString()
+  // Rounded down to the hour so the cutoff (part of a cache key) is stable.
+  const hour = 60 * 60 * 1000
+  const cutoff = now - NEW_API_DAYS * 24 * hour
+  return new Date(cutoff - (cutoff % hour)).toISOString()
 }
 
 /**
  * How many APIs matching the filters were added since `since` (ISO), for the
  * "N new" shortcut on /explore. HEAD request: no rows transferred.
  */
-export async function getNewApiCount(
-  filters: ExploreFilters,
-  since: string
-): Promise<number> {
-  const supabase = createClient(await cookies())
-  const { count, error } = await applyFilters(
-    supabase.from("apis").select("id", { count: "exact", head: true }),
-    filters
-  ).gte("created_at", since)
-  return error ? 0 : (count ?? 0)
-}
+export const getNewApiCount = unstable_cache(
+  async (filters: ExploreFilters, since: string): Promise<number> => {
+    const { count, error } = await applyFilters(
+      createPublicClient()
+        .from("apis")
+        .select("id", { count: "exact", head: true }),
+      filters
+    ).gte("created_at", since)
+    return error ? 0 : (count ?? 0)
+  },
+  ["apis:new-count"],
+  catalogCache
+)
 
 /**
  * One page of APIs matching the /explore filters. Ordering always ends with
@@ -164,7 +183,26 @@ export async function getApiPage(
   offset = 0,
   limit = EXPLORE_PAGE_SIZE
 ): Promise<{ items: Api[]; total: number | null }> {
-  const supabase = createClient(await cookies())
+  // "Saved" depends on the user: never cached.
+  if (filters.saved) {
+    return queryApiPage(createClient(await cookies()), filters, offset, limit)
+  }
+  return cachedApiPage(filters, offset, limit)
+}
+
+const cachedApiPage = unstable_cache(
+  (filters: ExploreFilters, offset: number, limit: number) =>
+    queryApiPage(createPublicClient(), filters, offset, limit),
+  ["apis:page"],
+  catalogCache
+)
+
+async function queryApiPage(
+  supabase: ReturnType<typeof createPublicClient>,
+  filters: ExploreFilters,
+  offset: number,
+  limit: number
+): Promise<{ items: Api[]; total: number | null }> {
 
   const build = (columns: string) => {
     let query = applyFilters(
@@ -203,31 +241,42 @@ export async function getApiPage(
 }
 
 /** Total number of APIs (HEAD request: no rows transferred). */
-export const getApiCount = cache(async (): Promise<number> => {
-  const supabase = createClient(await cookies())
-  const { count } = await supabase
-    .from("apis")
-    .select("id", { count: "exact", head: true })
-  return count ?? 0
-})
+export const getApiCount = cache(
+  unstable_cache(
+    async (): Promise<number> => {
+      const { count } = await createPublicClient()
+        .from("apis")
+        .select("id", { count: "exact", head: true })
+      return count ?? 0
+    },
+    ["apis:count"],
+    catalogCache
+  )
+)
 
 /** API count per category, for the filter pills (one narrow column). */
 export const getCategoryCounts = cache(
-  async (): Promise<Record<string, number>> => {
-    const supabase = createClient(await cookies())
-    const { data } = await supabase.from("apis").select("category")
-    const counts: Record<string, number> = {}
-    for (const row of (data ?? []) as { category: string }[]) {
-      counts[row.category] = (counts[row.category] ?? 0) + 1
-    }
-    return counts
-  }
+  unstable_cache(
+    async (): Promise<Record<string, number>> => {
+      const { data } = await createPublicClient().from("apis").select("category")
+      const counts: Record<string, number> = {}
+      for (const row of (data ?? []) as { category: string }[]) {
+        counts[row.category] = (counts[row.category] ?? 0) + 1
+      }
+      return counts
+    },
+    ["apis:category-counts"],
+    catalogCache
+  )
 )
 
 /** All APIs in the lightweight shape the ⌘K palette needs. */
-export const getSearchIndex = cache(async (): Promise<ApiSearchItem[]> => {
-  const supabase = createClient(await cookies())
-  const { data, error } = await supabase
+export const getSearchIndex = cache(
+  unstable_cache(fetchSearchIndex, ["apis:search-index"], catalogCache)
+)
+
+async function fetchSearchIndex(): Promise<ApiSearchItem[]> {
+  const { data, error } = await createPublicClient()
     .from("apis")
     .select(
       "slug, name, tagline, category, protocol, pricing, languages, logo_url"
@@ -245,7 +294,7 @@ export const getSearchIndex = cache(async (): Promise<ApiSearchItem[]> => {
     languages: row.languages ?? [],
     logoUrl: row.logo_url,
   }))
-})
+}
 
 const DETAIL_EXTRA =
   ", website_url, base_url, github_url, status_url, curl_example, sdks"
@@ -309,7 +358,13 @@ const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 export const getApiBySlug = cache(
   async (slug: string): Promise<ApiDetails | null> => {
     if (slug.length > 80 || !SLUG_PATTERN.test(slug)) return null
-    const supabase = createClient(await cookies())
+    return cachedApiBySlug(slug)
+  }
+)
+
+const cachedApiBySlug = unstable_cache(
+  async (slug: string): Promise<ApiDetails | null> => {
+    const supabase = createPublicClient()
     const fetchRow = (columns: string) =>
       supabase.from("apis").select(columns).eq("slug", slug).maybeSingle()
 
@@ -330,7 +385,9 @@ export const getApiBySlug = cache(
       curlExample: row.curl_example ?? null,
       sdks: toSdks(row.sdks),
     }
-  }
+  },
+  ["apis:by-slug"],
+  catalogCache
 )
 
 /** Most popular APIs in the same category, excluding the current one. */
@@ -338,23 +395,33 @@ export async function getSimilarApis(
   api: Pick<Api, "category" | "slug">,
   limit = 4
 ): Promise<Api[]> {
-  const supabase = createClient(await cookies())
-  const { data, error } = await withApiColumns((columns) =>
-    supabase
-      .from("apis")
-      .select(columns)
-      .eq("category", api.category)
-      .neq("slug", api.slug)
-      .order("popularity_score", { ascending: false })
-      .order("slug", { ascending: true })
-      .limit(limit)
-  )
-  if (error) return []
-  return (data as unknown as ApiRow[]).map(toApi)
+  return cachedSimilarApis(api.category, api.slug, limit)
 }
+
+const cachedSimilarApis = unstable_cache(
+  async (category: string, slug: string, limit: number): Promise<Api[]> => {
+    const supabase = createPublicClient()
+    const { data, error } = await withApiColumns((columns) =>
+      supabase
+        .from("apis")
+        .select(columns)
+        .eq("category", category)
+        .neq("slug", slug)
+        .order("popularity_score", { ascending: false })
+        .order("slug", { ascending: true })
+        .limit(limit)
+    )
+    if (error) return []
+    return (data as unknown as ApiRow[]).map(toApi)
+  },
+  ["apis:similar"],
+  catalogCache
+)
 
 /** IDs of APIs the current user has saved (empty when signed out). */
 export const getSavedApiIds = cache(async (): Promise<Set<string>> => {
+  // Signed out: no query at all (public pages stay database-free).
+  if (!(await getCurrentUser())) return new Set()
   const supabase = createClient(await cookies())
   const { data, error } = await supabase.from("saved_apis").select("api_id")
   if (error || !data) return new Set()
@@ -375,17 +442,12 @@ export async function getApiKeyFacts(
     { authType: Api["authType"]; apiKeyUrl: string | null }
   >()
   if (!slugs.length) return facts
-  const supabase = createClient(await cookies())
-  const run = (columns: string) =>
-    supabase.from("apis").select(columns).in("slug", slugs)
-  let { data, error } = await run("slug, auth_type, api_key_url")
-  if (error?.code === MISSING_COLUMN)
-    ({ data, error } = await run("slug, auth_type"))
-  if (error || !data) return facts
-  for (const row of data as unknown as Pick<
-    ApiRow,
-    "slug" | "auth_type" | "api_key_url"
-  >[]) {
+  // Public catalog data: cached like every other catalog read (a Map can't
+  // be cached, so the rows are, keyed by the sorted slugs).
+  const rows = await cachedApiKeyRows([...new Set(slugs)].sort()).catch(
+    () => [] as ApiKeyRow[]
+  )
+  for (const row of rows) {
     facts.set(row.slug, {
       authType: row.auth_type,
       apiKeyUrl: row.api_key_url ?? null,
@@ -393,3 +455,19 @@ export async function getApiKeyFacts(
   }
   return facts
 }
+
+type ApiKeyRow = Pick<ApiRow, "slug" | "auth_type" | "api_key_url">
+
+const cachedApiKeyRows = unstable_cache(
+  async (slugs: string[]): Promise<ApiKeyRow[]> => {
+    const { data, error } = await createPublicClient()
+      .from("apis")
+      .select("slug, auth_type, api_key_url")
+      .in("slug", slugs)
+    // Throw instead of caching an empty result for an hour.
+    if (error || !data) throw new DirectoryUnavailableError(error?.message ?? "no data")
+    return data as unknown as ApiKeyRow[]
+  },
+  ["apis:key-facts"],
+  catalogCache
+)

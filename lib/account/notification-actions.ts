@@ -8,6 +8,7 @@ import {
   type ReviewNotification,
 } from "@/lib/account/notifications"
 import { getCurrentUser } from "@/lib/auth/dal"
+import { limitAccount } from "@/lib/rate-limit"
 import { createClient } from "@/lib/supabase/server"
 
 /**
@@ -17,6 +18,8 @@ import { createClient } from "@/lib/supabase/server"
 export async function openNotifications(): Promise<ReviewNotification[]> {
   const user = await getCurrentUser()
   if (!user) return []
+  // Opening the menu writes notifications_seen_at: keep it within limits.
+  if (await limitAccount(user.id)) return getReviewNotifications()
   const notifications = await getReviewNotifications()
 
   if (notifications.some((n) => n.unread)) {

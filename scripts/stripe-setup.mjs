@@ -17,10 +17,29 @@ import Stripe from "stripe"
 
 dotenv.config({ path: ".env.local", quiet: true })
 
-/** Whole USD. Yearly = round(monthly × 0.75) × 12 (YEARLY_DISCOUNT = 0.25). */
+/**
+ * Whole USD. Yearly = round(monthly × 0.75) × 12 (YEARLY_DISCOUNT = 0.25).
+ *
+ * taxCode: Stripe product tax code. Required when Managed Payments (Stripe
+ * as merchant of record, on by default for new accounts) is enabled, and
+ * used by Stripe Tax either way. SaaS: txcd_10103000 = personal use,
+ * txcd_10103001 = business use.
+ */
 const CATALOG = [
-  { plan: "pro", name: "API Finder Pro Developer", monthly: 12, yearly: 108 },
-  { plan: "team", name: "API Finder Team", monthly: 39, yearly: 348 },
+  {
+    plan: "pro",
+    name: "API Finder Pro Developer",
+    monthly: 12,
+    yearly: 108,
+    taxCode: "txcd_10103000",
+  },
+  {
+    plan: "team",
+    name: "API Finder Team",
+    monthly: 39,
+    yearly: 348,
+    taxCode: "txcd_10103001",
+  },
 ]
 
 const key = process.env.STRIPE_SECRET_KEY
@@ -51,9 +70,18 @@ for (const entry of CATALOG) {
   if (!product) {
     product = await stripe.products.create({
       name: entry.name,
+      tax_code: entry.taxCode,
       metadata: { apifinder_plan: entry.plan },
     })
     console.log(`+ product ${product.id} (${entry.name})`)
+  } else if (
+    (typeof product.tax_code === "string" ? product.tax_code : product.tax_code?.id) !==
+    entry.taxCode
+  ) {
+    // Products created before tax codes were set: Checkout rejects them
+    // under Managed Payments ("the product tax code is missing").
+    product = await stripe.products.update(product.id, { tax_code: entry.taxCode })
+    console.log(`~ product ${product.id} (${entry.name}): tax code ${entry.taxCode}`)
   } else {
     console.log(`= product ${product.id} (${entry.name})`)
   }

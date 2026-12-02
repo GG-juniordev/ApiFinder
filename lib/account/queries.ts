@@ -100,6 +100,8 @@ type SubmissionRow = {
   id: string
   name: string
   tagline?: string | null
+  description?: string | null
+  api_key_url?: string | null
   docs_url: string
   website_url: string | null
   logo_url?: string | null
@@ -116,7 +118,7 @@ type SubmissionRow = {
 
 const SUBMISSION_BASE =
   "id, name, docs_url, website_url, suggested_category, pricing, status, created_at"
-const SUBMISSION_FULL = `${SUBMISSION_BASE}, tagline, logo_url, protocol, auth_type, languages, wants_featured`
+const SUBMISSION_FULL = `${SUBMISSION_BASE}, tagline, description, api_key_url, logo_url, protocol, auth_type, languages, wants_featured`
 /** Never `review_note`: that one is internal to the admin console. */
 const SUBMISSION_REVIEWED = `${SUBMISSION_FULL}, review_message`
 
@@ -131,13 +133,17 @@ export async function getSubmissions(): Promise<Submission[]> {
       .limit(100)
   let { data, error } = await fetchRows(SUBMISSION_REVIEWED)
   // 42703: newer migrations not applied yet; step back one schema at a time.
-  if (error?.code === "42703") ({ data, error } = await fetchRows(SUBMISSION_FULL))
-  if (error?.code === "42703") ({ data, error } = await fetchRows(SUBMISSION_BASE))
+  if (error?.code === "42703")
+    ({ data, error } = await fetchRows(SUBMISSION_FULL))
+  if (error?.code === "42703")
+    ({ data, error } = await fetchRows(SUBMISSION_BASE))
   if (error || !data) return []
   return (data as unknown as SubmissionRow[]).map((row) => ({
     id: row.id,
     name: row.name,
     tagline: row.tagline ?? null,
+    description: row.description ?? null,
+    apiKeyUrl: row.api_key_url ?? null,
     docsUrl: row.docs_url,
     websiteUrl: row.website_url,
     logoUrl: row.logo_url ?? null,
@@ -150,7 +156,7 @@ export async function getSubmissions(): Promise<Submission[]> {
     status: row.status,
     createdAt: row.created_at,
     reviewMessage:
-      row.status === "rejected" ? (row.review_message?.trim() || null) : null,
+      row.status === "rejected" ? row.review_message?.trim() || null : null,
   }))
 }
 
@@ -169,7 +175,10 @@ export async function getRecentChats(limit = 5): Promise<RecentChat[]> {
   let { data, error } = await fetchRows(
     "id, title, language, budget, package_manager, agent_prompt_at, updated_at"
   )
-  if (error?.code === "42703") ({ data, error } = await fetchRows("id, title, language, budget, updated_at"))
+  if (error?.code === "42703")
+    ({ data, error } = await fetchRows(
+      "id, title, language, budget, updated_at"
+    ))
   if (error || !data) return []
   const rows = data as unknown as {
     id: string
@@ -192,14 +201,19 @@ export async function getRecentChats(limit = 5): Promise<RecentChat[]> {
         rows.map((r) => r.id)
       )
     for (const item of (items ?? []) as { session_id: string }[]) {
-      stackCounts.set(item.session_id, (stackCounts.get(item.session_id) ?? 0) + 1)
+      stackCounts.set(
+        item.session_id,
+        (stackCounts.get(item.session_id) ?? 0) + 1
+      )
     }
   }
 
   return rows.map((row) => ({
     id: row.id,
     title: row.title,
-    language: LANGUAGES.includes(row.language as Language) ? (row.language as Language) : null,
+    language: LANGUAGES.includes(row.language as Language)
+      ? (row.language as Language)
+      : null,
     budget: normalizeBudget(row.budget),
     packageManager: row.package_manager ?? null,
     stackCount: stackCounts.get(row.id) ?? 0,
@@ -220,7 +234,9 @@ export async function getRecentChats(limit = 5): Promise<RecentChat[]> {
  */
 export async function getAiActivity(days = 14): Promise<string[]> {
   const supabase = createClient(await cookies())
-  const since = new Date(Date.now() - (days + 1) * 24 * 60 * 60 * 1000).toISOString()
+  const since = new Date(
+    Date.now() - (days + 1) * 24 * 60 * 60 * 1000
+  ).toISOString()
   const { data, error } = await supabase
     .from("chat_messages")
     .select("created_at")
@@ -264,45 +280,52 @@ export type ActivityItem = {
  */
 export async function getActivityFeed(limit = 8): Promise<ActivityItem[]> {
   const supabase = createClient(await cookies())
-  const [chats, prompts, stack, saved, submissions, reviews] = await Promise.all([
-    supabase
-      .from("chat_sessions")
-      .select("id, title, created_at")
-      .order("created_at", { ascending: false })
-      .limit(limit),
-    supabase
-      .from("chat_sessions")
-      .select("id, title, agent_prompt_at")
-      .not("agent_prompt_at", "is", null)
-      .order("agent_prompt_at", { ascending: false })
-      .limit(limit),
-    supabase
-      .from("project_stack_items")
-      .select("id, name, logo_url, created_at, session_id, chat_sessions(title)")
-      .order("created_at", { ascending: false })
-      .limit(limit),
-    supabase
-      .from("saved_apis")
-      .select("api_id, created_at, apis(name, slug, logo_url)")
-      .order("created_at", { ascending: false })
-      .limit(limit),
-    supabase
-      .from("api_submissions")
-      .select("id, name, created_at")
-      .order("created_at", { ascending: false })
-      .limit(limit),
-    // Fails (and is skipped) before the admin console migration adds reviewed_at.
-    supabase
-      .from("api_submissions")
-      .select("id, name, status, logo_url, reviewed_at, apis(slug, logo_url)")
-      .in("status", ["approved", "rejected"])
-      .not("reviewed_at", "is", null)
-      .order("reviewed_at", { ascending: false })
-      .limit(limit),
-  ])
+  const [chats, prompts, stack, saved, submissions, reviews] =
+    await Promise.all([
+      supabase
+        .from("chat_sessions")
+        .select("id, title, created_at")
+        .order("created_at", { ascending: false })
+        .limit(limit),
+      supabase
+        .from("chat_sessions")
+        .select("id, title, agent_prompt_at")
+        .not("agent_prompt_at", "is", null)
+        .order("agent_prompt_at", { ascending: false })
+        .limit(limit),
+      supabase
+        .from("project_stack_items")
+        .select(
+          "id, name, logo_url, created_at, session_id, chat_sessions(title)"
+        )
+        .order("created_at", { ascending: false })
+        .limit(limit),
+      supabase
+        .from("saved_apis")
+        .select("api_id, created_at, apis(name, slug, logo_url)")
+        .order("created_at", { ascending: false })
+        .limit(limit),
+      supabase
+        .from("api_submissions")
+        .select("id, name, created_at")
+        .order("created_at", { ascending: false })
+        .limit(limit),
+      // Fails (and is skipped) before the admin console migration adds reviewed_at.
+      supabase
+        .from("api_submissions")
+        .select("id, name, status, logo_url, reviewed_at, apis(slug, logo_url)")
+        .in("status", ["approved", "rejected"])
+        .not("reviewed_at", "is", null)
+        .order("reviewed_at", { ascending: false })
+        .limit(limit),
+    ])
 
   const items: ActivityItem[] = []
-  for (const row of (chats.data ?? []) as { id: string; title: string; created_at: string }[]) {
+  for (const row of (chats.data ?? []) as {
+    id: string
+    title: string
+    created_at: string
+  }[]) {
     items.push({
       id: `project-${row.id}`,
       kind: "project",
@@ -314,7 +337,11 @@ export async function getActivityFeed(limit = 8): Promise<ActivityItem[]> {
     })
   }
   if (!prompts.error) {
-    for (const row of (prompts.data ?? []) as { id: string; title: string; agent_prompt_at: string }[]) {
+    for (const row of (prompts.data ?? []) as {
+      id: string
+      title: string
+      agent_prompt_at: string
+    }[]) {
       items.push({
         id: `prompt-${row.id}`,
         kind: "prompt",
@@ -360,7 +387,11 @@ export async function getActivityFeed(limit = 8): Promise<ActivityItem[]> {
       at: row.created_at,
     })
   }
-  for (const row of (submissions.data ?? []) as { id: string; name: string; created_at: string }[]) {
+  for (const row of (submissions.data ?? []) as {
+    id: string
+    name: string
+    created_at: string
+  }[]) {
     items.push({
       id: `submission-${row.id}`,
       kind: "submission",

@@ -11,6 +11,7 @@ import {
   WELCOME_COOKIE_OPTIONS,
   type WelcomeKind,
 } from "@/lib/auth/welcome"
+import { clientIpKey, limitAccount, rateLimit, waitText } from "@/lib/rate-limit"
 import { createClient } from "@/lib/supabase/server"
 import { EMAIL_PATTERN, MIN_PASSWORD_LENGTH } from "@/lib/auth/validation"
 
@@ -50,6 +51,16 @@ async function getOrigin() {
   const host = h.get("x-forwarded-host") ?? h.get("host")
   const protocol = h.get("x-forwarded-proto") ?? "http"
   return `${protocol}://${host}`
+}
+
+/**
+ * Per-IP throttle for sign-in, sign-up and reset emails (bots, credential
+ * stuffing). Returns the error text when blocked.
+ */
+async function authThrottle(): Promise<string | null> {
+  const limited = await rateLimit("auth", await clientIpKey())
+  if (limited.ok) return null
+  return `Too many attempts. Try again in ${waitText(limited.retryAfter)}.`
 }
 
 /** `/auth/callback?next=…` URL that exchanges a PKCE code for a session. */
@@ -113,6 +124,9 @@ export async function login(
   if (!password) fieldErrors.password = "Enter your password."
   if (hasErrors(fieldErrors)) return { fieldErrors, values: { email } }
 
+  const throttled = await authThrottle()
+  if (throttled) return { error: throttled, values: { email } }
+
   const supabase = createClient(await cookies())
   const { error } = await supabase.auth.signInWithPassword({ email, password })
 
@@ -149,6 +163,9 @@ export async function signup(
     fieldErrors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`
   }
   if (hasErrors(fieldErrors)) return { fieldErrors, values: { name, email } }
+
+  const throttled = await authThrottle()
+  if (throttled) return { error: throttled, values: { name, email } }
 
   const supabase = createClient(await cookies())
   const { data, error } = await supabase.auth.signUp({
@@ -213,6 +230,9 @@ export async function requestPasswordReset(
     }
   }
 
+  const throttled = await authThrottle()
+  if (throttled) return { error: throttled, values: { email } }
+
   const supabase = createClient(await cookies())
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     // The recovery link signs the user in, then lands on the reset form.
@@ -239,6 +259,8 @@ export async function updatePassword(
 ): Promise<AuthFormState> {
   const user = await getCurrentUser()
   if (!user) redirect("/login?next=/reset-password")
+  const limited = await limitAccount(user.id)
+  if (limited) return { error: limited }
 
   const password = getPassword(formData)
   const confirmPassword = getPassword(formData, "confirmPassword")

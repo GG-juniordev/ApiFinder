@@ -1,14 +1,20 @@
-import { createClient } from "@supabase/supabase-js"
+import { unstable_cache } from "next/cache"
 
 import { packageManagerInfo, packageManagersFor } from "@/lib/ai/context"
 import type { Language, Pricing } from "@/lib/apis/constants"
 import { toSdks } from "@/lib/apis/queries"
 import type { ApiDetails, ApiSdk } from "@/lib/apis/types"
+import {
+  CATALOG_REVALIDATE,
+  CATALOG_TAG,
+  createPublicClient,
+} from "@/lib/supabase/public"
 
 /**
- * The API directory as the AI sees it. `public.apis` is public read-only
- * data, so it is read with a cookie-less anon client and memoized across
- * requests (it changes rarely; a few minutes of staleness is fine).
+ * The API directory as the AI sees it (also the sitemap and llms.txt).
+ * `public.apis` is public read-only data, so it is read with a cookie-less
+ * anon client and kept in the Next.js data cache (shared by every server
+ * instance), revalidated hourly and immediately on admin edits.
  */
 
 export type CatalogEntry = {
@@ -22,6 +28,10 @@ export type CatalogEntry = {
   logoUrl: string | null
   docsUrl: string
   sdks: ApiSdk[]
+  /** ISO timestamp the API was added (sitemap lastmod). */
+  createdAt: string
+  /** Number of saves (llms.txt ordering). */
+  popularityScore: number
 }
 
 type CatalogRow = {
@@ -35,37 +45,39 @@ type CatalogRow = {
   logo_url: string | null
   docs_url: string
   sdks?: unknown
+  created_at: string
+  popularity_score: number
 }
 
-const TTL_MS = 5 * 60 * 1000
-let cached: { at: number; entries: CatalogEntry[] } | null = null
+/** Last good copy, served if a refresh fails. */
+let lastGood: CatalogEntry[] = []
 
-function anonClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } }
-  )
-}
-
-/** Drop the in-memory copy so the next read sees admin edits immediately. */
-export function invalidateCatalogCache() {
-  cached = null
-}
+/**
+ * Kept for callers that flush after admin edits. The shared data cache is
+ * expired through the `catalog` tag (lib/admin/actions.ts refreshCatalog).
+ */
+export function invalidateCatalogCache() {}
 
 /** Every catalog API, sorted by slug (stable order keeps prompts cacheable). */
-export async function getCatalog(): Promise<CatalogEntry[]> {
-  if (cached && Date.now() - cached.at < TTL_MS) return cached.entries
+export const getCatalog = unstable_cache(fetchCatalog, ["ai:catalog"], {
+  tags: [CATALOG_TAG],
+  revalidate: CATALOG_REVALIDATE,
+})
 
-  const supabase = anonClient()
+async function fetchCatalog(): Promise<CatalogEntry[]> {
+  const supabase = createPublicClient()
   const base =
-    "id, slug, name, tagline, category, pricing, languages, logo_url, docs_url"
+    "id, slug, name, tagline, category, pricing, languages, logo_url, docs_url, created_at, popularity_score"
   const fetchRows = (columns: string) =>
     supabase.from("apis").select(columns).order("slug", { ascending: true })
   let { data, error } = await fetchRows(`${base}, sdks`)
   // 42703: details migration not applied yet, so there is no `sdks` column.
   if (error?.code === "42703") ({ data, error } = await fetchRows(base))
-  if (error || !data) return cached?.entries ?? []
+  if (error || !data) {
+    // Don't cache a failure as an empty catalog.
+    if (lastGood.length) return lastGood
+    throw new Error(`Catalog unavailable: ${error?.message ?? "no data"}`)
+  }
 
   const entries = (data as unknown as CatalogRow[]).map((row) => ({
     id: row.id,
@@ -78,8 +90,10 @@ export async function getCatalog(): Promise<CatalogEntry[]> {
     logoUrl: row.logo_url,
     docsUrl: row.docs_url,
     sdks: toSdks(row.sdks),
+    createdAt: row.created_at,
+    popularityScore: row.popularity_score ?? 0,
   }))
-  cached = { at: Date.now(), entries }
+  lastGood = entries
   return entries
 }
 

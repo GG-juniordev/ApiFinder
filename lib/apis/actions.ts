@@ -11,6 +11,7 @@ import {
 } from "@/lib/apis/queries"
 import type { Api, ApiSearchItem, ExploreFilters } from "@/lib/apis/types"
 import { getCurrentUser } from "@/lib/auth/dal"
+import { clientIpKey, rateLimit, waitText } from "@/lib/rate-limit"
 import { createClient } from "@/lib/supabase/server"
 
 const UUID_PATTERN =
@@ -33,6 +34,14 @@ export async function setApiSaved(
 
   const user = await getCurrentUser()
   if (!user) return { ok: false, error: "Log in to save APIs.", code: "UNAUTHENTICATED" }
+
+  const limited = await rateLimit("saveApi", user.id)
+  if (!limited.ok) {
+    return {
+      ok: false,
+      error: `Too many changes at once. Try again in ${waitText(limited.retryAfter)}.`,
+    }
+  }
 
   const supabase = createClient(await cookies())
 
@@ -71,6 +80,7 @@ export async function loadApiPage(
   offset: number
 ): Promise<{ items: Api[] }> {
   if (filters.saved && !(await getCurrentUser())) return { items: [] }
+  if (!(await rateLimit("catalog", await clientIpKey())).ok) return { items: [] }
   const safeFilters = parseExploreFilters(
     Object.fromEntries(filtersToSearchParams(filters))
   )
@@ -107,5 +117,6 @@ export async function loadSavedApis(): Promise<ApiSearchItem[]> {
  * Public catalog data, so visitors on /explore can search too.
  */
 export async function loadSearchIndex(): Promise<ApiSearchItem[]> {
+  if (!(await rateLimit("catalog", await clientIpKey())).ok) return []
   return getSearchIndex()
 }

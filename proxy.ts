@@ -50,9 +50,11 @@ export const config = {
     /*
      * Run on everything except:
      * - _next/static, _next/image (build output, image optimizer)
-     * - favicon.ico, icon.png, robots.txt, sitemap.xml (metadata files)
+     * - favicon.ico, icon.png, robots.txt, sitemap.xml, llms*.txt,
+     *   manifest.webmanifest, OG/Twitter images (public metadata files)
+     * - api/webhooks (Stripe: signature-verified, no user session)
      * - any file with a static asset extension (public/ images, fonts…)
      */
-    "/((?!_next/static|_next/image|favicon\\.ico|icon\\.png|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|icon\\.png|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt|manifest\\.webmanifest|api/webhooks/|(?:.*/)?opengraph-image|(?:.*/)?twitter-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff2?)$).*)",
   ],
 }

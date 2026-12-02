@@ -5,19 +5,21 @@ import { Check, Clock, Crown, FolderKanban, MessageSquare } from "lucide-react"
 
 import { Modal } from "@/components/ui/modal"
 import {
+  AI_MODEL_LABELS,
   EXPLORER_DAILY_MESSAGES,
   EXPLORER_PROJECT_LIMIT,
   PLANS,
+  PRO_DAILY_MESSAGES,
 } from "@/lib/pricing"
 
 export type UpgradeReason = "projects" | "messages"
 
-const PRO_PRICE = PLANS.find((p) => p.id === "pro")?.monthlyPrice ?? 15
+const PRO_PRICE = PLANS.find((p) => p.id === "pro")!.monthlyPrice
 
 const BENEFITS = [
   "Unlimited project chats",
-  "Unlimited AI messages, no daily cap",
-  "Claude Sonnet 5.5 for sharper recommendations",
+  `Up to ${PRO_DAILY_MESSAGES} AI messages a day`,
+  `Claude ${AI_MODEL_LABELS.paid} for sharper recommendations`,
   "Longer answers and full agent setup prompts",
 ]
 
@@ -65,7 +67,7 @@ export function UpgradeDialog({
       description={
         projects
           ? `The free plan keeps up to ${EXPLORER_PROJECT_LIMIT} saved project chats. Upgrade for unlimited projects, or delete an old one to free up a slot.`
-          : "Free messages come back 24 hours after you use them. Upgrade to keep building without limits."
+          : `Free messages come back 24 hours after you use them. Upgrade to Pro for up to ${PRO_DAILY_MESSAGES} messages a day.`
       }
       footer={
         <>
@@ -91,7 +93,7 @@ export function UpgradeDialog({
             </button>
           )}
           <Link
-            href="/pricing"
+            href="/checkout?plan=pro&billing=monthly"
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-sky-500 px-4 text-sm font-semibold text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] outline-none hover:bg-sky-400 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-popover"
           >
             <Crown aria-hidden="true" className="size-4" />

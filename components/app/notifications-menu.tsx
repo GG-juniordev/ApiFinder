@@ -33,6 +33,7 @@ export function NotificationsMenu({
   const [unread, setUnread] = useState(initialUnread)
   const [items, setItems] = useState<ReviewNotification[] | null>(null)
   const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
   const lastCheck = useRef(0)
 
   useEffect(() => {
@@ -55,13 +56,17 @@ export function NotificationsMenu({
 
   async function load() {
     setLoading(true)
+    setFailed(false)
     try {
       const list = await openNotifications()
       setItems(list)
       setUnread(0)
       lastCheck.current = Date.now()
     } catch {
+      // Keep what was shown before; with nothing to show, say it failed
+      // (not "No notifications yet", which would be wrong).
       setItems((current) => current ?? [])
+      setFailed(true)
     } finally {
       setLoading(false)
     }
@@ -79,7 +84,7 @@ export function NotificationsMenu({
         aria-label={label}
         title="Notifications"
         className={cn(
-          "relative flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 data-popup-open:bg-muted data-popup-open:text-foreground",
+          "relative flex size-10 items-center md:size-9 justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 data-popup-open:bg-muted data-popup-open:text-foreground",
           className
         )}
       >
@@ -119,6 +124,20 @@ export function NotificationsMenu({
                     </div>
                   </div>
                 ))}
+              </div>
+            ) : failed && items.length === 0 ? (
+              <div role="alert" className="px-5 py-8 text-center">
+                <p className="text-sm font-medium">Couldn&apos;t load notifications</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Check your connection and try again.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void load()}
+                  className="mt-3 inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-medium transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sky-500"
+                >
+                  Try again
+                </button>
               </div>
             ) : items.length === 0 ? (
               <div className="px-5 py-8 text-center">
