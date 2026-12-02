@@ -118,11 +118,13 @@ export function HeroPreview() {
   return (
     <div ref={root}>
       <BrowserFrame url="apifinder.dev/explore">
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_330px]">
+        {/* grid-cols-1 (minmax(0,1fr)), not the implicit `auto` column: that one
+            grows to its widest nowrap line and spills past the frame on phones. */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_330px]">
           {/* Explore */}
           <div className="p-3 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-slate-200/80 bg-white px-3 text-xs text-slate-500 sm:max-w-xs">
+              <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-slate-200/80 bg-white px-3 text-xs text-slate-500 sm:max-w-xs dark:bg-background">
                 <Search aria-hidden="true" className="size-3.5" />
                 Search {CATALOG_SIZE_LABEL} APIs
                 <kbd className="ml-auto rounded border border-slate-200 px-1 font-display text-[10px] text-slate-400">
@@ -214,7 +216,7 @@ function ArchitectDrawer({
           />
           AI Architect
         </p>
-        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-white px-2 py-0.5 text-[11px] text-slate-600 tabular-nums">
+        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-white px-2 py-0.5 text-[11px] text-slate-600 tabular-nums dark:bg-background">
           <Layers aria-hidden="true" className="size-3 text-sky-500" />
           Stack ·{" "}
           <motion.span
@@ -258,11 +260,11 @@ function ArchitectDrawer({
                   pending ? "opacity-100" : "opacity-0"
                 )}
               >
-                <div className="absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/90 to-transparent motion-safe:animate-shimmer" />
+                <div className="absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/90 to-transparent motion-safe:animate-shimmer dark:via-white/10" />
               </div>
               <div
                 className={cn(
-                  "absolute inset-0 flex items-center gap-2.5 rounded-lg border bg-white px-2.5 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  "absolute inset-0 flex items-center gap-2.5 rounded-lg border bg-white px-2.5 dark:bg-background transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
                   shown ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0",
                   pick.tier === "Best value" ? "border-sky-300" : "border-slate-200/80"
                 )}
@@ -299,7 +301,7 @@ function ArchitectDrawer({
             "relative flex h-9 w-full items-center justify-center gap-2 overflow-hidden rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow,opacity] duration-300",
             done
               ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
-              : "bg-sky-500 text-slate-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]",
+              : "bg-sky-500 text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]",
             stage < 5 && "opacity-55"
           )}
         >

@@ -7,7 +7,10 @@ import type { SdkSpec } from "./install-commands"
  * expands each package into every package manager's install line
  * (see install-commands.ts) and stores them in `apis.sdks`.
  *
- * Package format per language: see PACKAGE_FORMAT in install-commands.ts.
+ * Package format per language: Python PyPI name, TypeScript npm name, Go
+ * module path, Java/Kotlin Maven group:artifact, C# NuGet id, Rust crate
+ * name, Ruby gem name, PHP Composer vendor/package, Swift Git repository
+ * URL, C++ vcpkg port.
  * A plain string is an official SDK. Any language an API lists without an
  * entry here gets the recommended HTTP client, so every language listed on
  * an API has a quick install.

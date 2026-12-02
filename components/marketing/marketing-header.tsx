@@ -45,7 +45,9 @@ export function MarketingHeader({ children }: { children: ReactNode }) {
       onFocusCapture={() => setHidden(false)}
       className={cn(
         "sticky top-0 z-50 border-b backdrop-blur-md backdrop-saturate-150 transition-[background-color,border-color] duration-200",
-        scrolled ? "border-slate-200/80 bg-white/90" : "border-slate-200/60 bg-white/75"
+        scrolled
+          ? "border-slate-200/80 bg-white/90 dark:bg-background/90"
+          : "border-slate-200/60 bg-white/75 dark:bg-background/75"
       )}
     >
       {children}

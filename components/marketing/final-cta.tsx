@@ -78,13 +78,13 @@ function LogoScan() {
 
 /**
  * The page's one dark band: copy and actions on the left, the catalog being
- * searched on the right. Explicit zinc/white classes (not `dark:`), since
- * the marketing surface is pinned light.
+ * searched on the right. Dark in both themes, so it uses zinc/white classes,
+ * which the `.marketing` dark-mode palette remap leaves alone.
  */
 export function FinalCta() {
   return (
     <section aria-labelledby="final-cta-title" className="px-4 pb-24 sm:px-6 sm:pb-32">
-      <Reveal className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-3xl bg-zinc-950 ring-1 ring-black/5">
+      <Reveal className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-3xl bg-zinc-950 ring-1 ring-black/5 dark:ring-white/10">
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(255_255_255/0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.045)_1px,transparent_1px)] mask-[radial-gradient(ellipse_80%_90%_at_75%_50%,black,transparent)] bg-size-[44px_44px]"

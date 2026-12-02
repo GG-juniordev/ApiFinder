@@ -8,13 +8,12 @@ import {
   LayoutDashboard,
   LoaderCircle,
   LogOut,
-  Palette,
   Send,
   Settings,
   ShieldCheck,
 } from "lucide-react"
 
-import { ThemeSegmented } from "@/components/app/theme-switcher"
+import { ThemeSubmenu } from "@/components/app/theme-switcher"
 import { logout } from "@/lib/auth/actions"
 import type { CurrentUser } from "@/lib/auth/dal"
 import { marketingFonts } from "@/lib/marketing/fonts"
@@ -129,14 +128,8 @@ export function ProfileMenu({
 
             <Menu.Separator className="my-1 h-px bg-border" />
 
-            {/* Theme, one click away (also in the navbar and Settings). */}
-            <div className="flex h-10 items-center justify-between gap-3 px-2.5">
-              <span className="flex items-center gap-2.5 text-sm">
-                <Palette aria-hidden="true" className="size-4 text-muted-foreground" />
-                Theme
-              </span>
-              <ThemeSegmented />
-            </div>
+            {/* Theme submenu (also in Settings). */}
+            <ThemeSubmenu itemClassName={itemClasses} />
 
             <Menu.Separator className="my-1 h-px bg-border" />
 

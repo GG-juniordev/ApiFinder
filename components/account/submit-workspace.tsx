@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Circle,
   Loader2,
+  MessageSquareText,
   Plus,
   Send,
   Sparkles,
@@ -582,6 +583,15 @@ function MySubmissions({
             <div className="flex justify-end">
               <StatusPill status={s.status} />
             </div>
+            {s.reviewMessage && (
+              <div className="col-span-full flex gap-2.5 rounded-lg border border-border bg-muted/40 px-3 py-2.5 md:ml-12">
+                <MessageSquareText aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <p className="min-w-0 text-[13px] leading-relaxed whitespace-pre-line text-foreground/85">
+                  <span className="font-medium text-foreground">Message from the reviewer: </span>
+                  {s.reviewMessage}
+                </p>
+              </div>
+            )}
           </li>
         ))}
       </ul>

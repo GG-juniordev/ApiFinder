@@ -12,7 +12,7 @@ import { normalizeBudget } from "@/lib/ai/context"
 import { LANGUAGES, type Language } from "@/lib/apis/constants"
 import { toApi, withApiColumns, type ApiRow } from "@/lib/apis/queries"
 import type { Api } from "@/lib/apis/types"
-import { getCurrentUser, type CurrentUser } from "@/lib/auth/dal"
+import type { CurrentUser } from "@/lib/auth/dal"
 import { createClient } from "@/lib/supabase/server"
 
 /**
@@ -61,13 +61,6 @@ export function withProfile(user: CurrentUser, profile: Profile): CurrentUser {
     avatarUrl: profile.avatarUrl ?? user.avatarUrl,
   }
 }
-
-/** The signed-in user as shown in the app chrome, or null. */
-export const getViewer = cache(async (): Promise<CurrentUser | null> => {
-  const user = await getCurrentUser()
-  if (!user) return null
-  return withProfile(user, await getProfile())
-})
 
 // -----------------------------------------------------------------------------
 // Saved APIs
@@ -118,11 +111,14 @@ type SubmissionRow = {
   wants_featured?: boolean | null
   status: SubmissionStatus
   created_at: string
+  review_message?: string | null
 }
 
 const SUBMISSION_BASE =
   "id, name, docs_url, website_url, suggested_category, pricing, status, created_at"
 const SUBMISSION_FULL = `${SUBMISSION_BASE}, tagline, logo_url, protocol, auth_type, languages, wants_featured`
+/** Never `review_note`: that one is internal to the admin console. */
+const SUBMISSION_REVIEWED = `${SUBMISSION_FULL}, review_message`
 
 /** The user's API submissions, newest first. */
 export async function getSubmissions(): Promise<Submission[]> {
@@ -133,8 +129,9 @@ export async function getSubmissions(): Promise<Submission[]> {
       .select(columns)
       .order("created_at", { ascending: false })
       .limit(100)
-  let { data, error } = await fetchRows(SUBMISSION_FULL)
-  // 42703: migration 20261124000500 not applied yet.
+  let { data, error } = await fetchRows(SUBMISSION_REVIEWED)
+  // 42703: newer migrations not applied yet; step back one schema at a time.
+  if (error?.code === "42703") ({ data, error } = await fetchRows(SUBMISSION_FULL))
   if (error?.code === "42703") ({ data, error } = await fetchRows(SUBMISSION_BASE))
   if (error || !data) return []
   return (data as unknown as SubmissionRow[]).map((row) => ({
@@ -152,6 +149,8 @@ export async function getSubmissions(): Promise<Submission[]> {
     wantsFeatured: !!row.wants_featured,
     status: row.status,
     createdAt: row.created_at,
+    reviewMessage:
+      row.status === "rejected" ? (row.review_message?.trim() || null) : null,
   }))
 }
 
@@ -237,7 +236,14 @@ export async function getAiActivity(days = 14): Promise<string[]> {
 // Recent activity feed
 // -----------------------------------------------------------------------------
 
-export type ActivityKind = "project" | "stack" | "prompt" | "saved" | "submission"
+export type ActivityKind =
+  | "project"
+  | "stack"
+  | "prompt"
+  | "saved"
+  | "submission"
+  | "approved"
+  | "rejected"
 
 export type ActivityItem = {
   id: string
@@ -253,11 +259,12 @@ export type ActivityItem = {
 
 /**
  * The user's latest actions across the app, newest first: projects started,
- * APIs added to a stack, agent prompts, saves and submissions.
+ * APIs added to a stack, agent prompts, saves and submissions, plus the
+ * reviews of their submissions (approved / rejected).
  */
 export async function getActivityFeed(limit = 8): Promise<ActivityItem[]> {
   const supabase = createClient(await cookies())
-  const [chats, prompts, stack, saved, submissions] = await Promise.all([
+  const [chats, prompts, stack, saved, submissions, reviews] = await Promise.all([
     supabase
       .from("chat_sessions")
       .select("id, title, created_at")
@@ -283,6 +290,14 @@ export async function getActivityFeed(limit = 8): Promise<ActivityItem[]> {
       .from("api_submissions")
       .select("id, name, created_at")
       .order("created_at", { ascending: false })
+      .limit(limit),
+    // Fails (and is skipped) before the admin console migration adds reviewed_at.
+    supabase
+      .from("api_submissions")
+      .select("id, name, status, logo_url, reviewed_at, apis(slug, logo_url)")
+      .in("status", ["approved", "rejected"])
+      .not("reviewed_at", "is", null)
+      .order("reviewed_at", { ascending: false })
       .limit(limit),
   ])
 
@@ -355,6 +370,27 @@ export async function getActivityFeed(limit = 8): Promise<ActivityItem[]> {
       logoUrl: null,
       at: row.created_at,
     })
+  }
+  if (!reviews.error) {
+    for (const row of (reviews.data ?? []) as unknown as {
+      id: string
+      name: string
+      status: "approved" | "rejected"
+      logo_url: string | null
+      reviewed_at: string
+      apis: { slug: string; logo_url: string | null } | null
+    }[]) {
+      const live = row.status === "approved" && row.apis?.slug
+      items.push({
+        id: `review-${row.id}`,
+        kind: row.status,
+        subject: row.name,
+        context: null,
+        href: live ? `/api/${row.apis!.slug}` : "/submit?tab=mine",
+        logoUrl: row.apis?.logo_url ?? row.logo_url,
+        at: row.reviewed_at,
+      })
+    }
   }
 
   return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit)

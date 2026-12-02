@@ -1,4 +1,5 @@
 import { PageContainer } from "@/components/account/page-header"
+import { CardSkeleton } from "@/components/explore/grid-skeleton"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function SubmitLoading() {
@@ -33,15 +34,8 @@ export default function SubmitLoading() {
         </div>
         <div className="space-y-4">
           <Skeleton className="h-3 w-24" />
-          <div className="rounded-2xl border p-5">
-            <Skeleton className="aspect-[8/7] w-full rounded-2xl" />
-            <div className="flex gap-2.5 pt-3">
-              <Skeleton className="size-8 rounded-lg" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-3.5 w-1/2" />
-                <Skeleton className="h-3 w-3/4" />
-              </div>
-            </div>
+          <div className="rounded-2xl border bg-muted/20 p-5">
+            <CardSkeleton />
           </div>
         </div>
       </div>

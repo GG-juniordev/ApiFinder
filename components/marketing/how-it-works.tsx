@@ -69,21 +69,33 @@ export function HowItWorks() {
 
           {STEPS.map((step, i) => (
             <li key={step.title} className="relative md:pt-9">
+              {/* Node: a gray dot that grows, with the lit sky dot (and its
+                  halo) fading in on top. Colors are classes, not animated
+                  values, so they follow the theme. */}
               <motion.span
                 aria-hidden="true"
                 variants={{
-                  hidden: { scale: 0.6, backgroundColor: "#cbd5e1", boxShadow: "0 0 0 0px rgb(224 242 254)" },
+                  hidden: { scale: 0.6 },
                   show: {
                     scale: 1,
-                    backgroundColor: "#0ea5e9",
-                    boxShadow: "0 0 0 5px rgb(224 242 254)",
                     transition: reduceMotion
                       ? { duration: 0 }
                       : { delay: reach(i), type: "spring", stiffness: 420, damping: 18 },
                   },
                 }}
-                className="absolute top-1 -left-7 size-2.5 rounded-full md:top-0 md:left-0 md:-translate-y-[4.5px]"
-              />
+                className="absolute top-1 -left-7 size-2.5 rounded-full bg-slate-300 md:top-0 md:left-0 md:-translate-y-[4.5px]"
+              >
+                <motion.span
+                  variants={{
+                    hidden: { opacity: 0 },
+                    show: {
+                      opacity: 1,
+                      transition: { delay: reduceMotion ? 0 : reach(i), duration: reduceMotion ? 0 : 0.25 },
+                    },
+                  }}
+                  className="absolute inset-0 rounded-full bg-sky-500 ring-[5px] ring-sky-100 dark:ring-sky-500/20"
+                />
+              </motion.span>
               <motion.div
                 variants={{
                   hidden: { opacity: 0.25, y: reduceMotion ? 0 : 6 },

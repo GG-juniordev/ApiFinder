@@ -23,7 +23,7 @@ function CardHeader({
   description: string
 }) {
   return (
-    <div className="px-6 pt-6 sm:px-8 sm:pt-8">
+    <div className="px-5 pt-5 sm:px-8 sm:pt-8">
       <h3 className="font-display text-[17px] font-semibold tracking-[-0.02em] text-slate-950">
         {title}
       </h3>
@@ -42,6 +42,7 @@ function Segmented<T extends string>({
   value,
   onChange,
   size = "md",
+  className,
 }: {
   id: string
   label: string
@@ -49,12 +50,16 @@ function Segmented<T extends string>({
   value: T
   onChange: (value: T) => void
   size?: "sm" | "md"
+  className?: string
 }) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex max-w-full min-w-0 [scrollbar-width:none] overflow-x-auto rounded-lg border border-slate-200/80 bg-slate-50 p-0.5"
+      className={cn(
+        "inline-flex max-w-full min-w-0 [scrollbar-width:none] overflow-x-auto rounded-lg border border-slate-200/80 bg-slate-50 p-0.5",
+        className
+      )}
     >
       {options.map((option) => {
         const active = option.value === value
@@ -75,7 +80,7 @@ function Segmented<T extends string>({
               <motion.span
                 layoutId={`seg-${id}`}
                 transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgb(15_23_42/0.08)] ring-1 ring-slate-200/80"
+                className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgb(15_23_42/0.08)] ring-1 ring-slate-200/80 dark:bg-muted"
               />
             )}
             <span className="relative">{option.label}</span>
@@ -139,7 +144,7 @@ export function DirectoryCard() {
         title="A catalog you can scan in seconds"
         description="Every API gets a card with its logo, SDK languages and pricing. Filter by language and price."
       />
-      <div className="mt-auto px-6 pt-6 pb-6 sm:px-8 sm:pb-8">
+      <div className="mt-auto px-5 pt-6 pb-5 sm:px-8 sm:pb-8">
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
             id="dir-lang"
@@ -203,7 +208,7 @@ export function GetKeyCard() {
         title="Get keys in one click"
         description="Each listing links straight to the provider's API key page."
       />
-      <ul className="mx-6 mt-6 mb-6 divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 sm:mx-8 sm:mb-8 lg:mt-auto">
+      <ul className="mx-5 mt-6 mb-5 divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 sm:mx-8 sm:mb-8 lg:mt-auto">
         {KEY_APIS.map((api) => (
           <li key={api.slug}>
             <a
@@ -381,7 +386,7 @@ export function ArchitectCard() {
         title="A stack that fits your toolchain"
         description="Choose a language, package manager and budget. Get two free picks and one best-value pick from our catalog and the web."
       />
-      <div className="mt-auto px-6 pt-6 pb-6 sm:px-8 sm:pb-8">
+      <div className="mt-auto px-5 pt-6 pb-5 sm:px-8 sm:pb-8">
         <div className="flex flex-wrap gap-2">
           <Segmented
             id="arch-lang"
@@ -400,10 +405,12 @@ export function ArchitectCard() {
               })
             }
           />
+          {/* Fixed width so swapping pnpm/npm ↔ uv/pip ↔ cargo never shifts the row */}
           <Segmented
             id="arch-pm"
             label="Package manager"
             size="sm"
+            className="w-24 [&>button]:flex-1"
             options={PMS[language]}
             value={manager.value}
             onChange={(next) => rethink(() => setPm(next))}
@@ -427,45 +434,38 @@ export function ArchitectCard() {
             SaaS with auth, email and payments in {language} ({manager.label})
           </p>
 
-          <div className="min-h-[200px]">
-            {thinking ? (
-              <div className="space-y-2" aria-label="Thinking">
-                {[0, 1, 2].map((i) => (
-                  <div
+          {/* Rows have a fixed height and stay mounted: the skeleton is an
+              overlay on top of each row, so nothing below or above ever moves. */}
+          <div>
+            <ul className="space-y-2" aria-busy={thinking}>
+              {recs.map((rec, i) => {
+                const api = rec.slug ? showcaseApi(rec.slug) : null
+                return (
+                  <li
                     key={i}
-                    className="relative h-12 overflow-hidden rounded-lg bg-slate-100"
+                    className={cn(
+                      "relative h-12 overflow-hidden rounded-lg border transition-colors duration-300",
+                      i === recommended
+                        ? "border-sky-300 bg-sky-50/40"
+                        : "border-slate-200/80 bg-white dark:bg-background"
+                    )}
                   >
-                    <div className="absolute inset-0 -translate-x-full animate-shimmer bg-linear-to-r from-transparent via-white/80 to-transparent" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <motion.ul
-                key={`${language}-${manager.value}-${budget}`}
-                initial="hidden"
-                animate="show"
-                variants={{ show: { transition: { staggerChildren: 0.07 } } }}
-                className="space-y-2"
-              >
-                {recs.map((rec, i) => {
-                  const api = rec.slug ? showcaseApi(rec.slug) : null
-                  return (
-                    <motion.li
-                      key={rec.name}
-                      variants={{
-                        hidden: { opacity: 0, y: 6 },
-                        show: {
-                          opacity: 1,
-                          y: 0,
-                          transition: { duration: 0.3, ease: EASE_OUT },
-                        },
-                      }}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded-lg border px-2.5 py-2",
-                        i === recommended
-                          ? "border-sky-300 bg-sky-50/40"
-                          : "border-slate-200/80"
-                      )}
+                    <motion.div
+                      initial={false}
+                      animate={
+                        thinking
+                          ? { opacity: 0, y: 4, transition: { duration: 0 } }
+                          : {
+                              opacity: 1,
+                              y: 0,
+                              transition: {
+                                duration: 0.3,
+                                ease: EASE_OUT,
+                                delay: 0.08 + i * 0.07,
+                              },
+                            }
+                      }
+                      className="flex h-full items-center gap-2.5 px-2.5"
                     >
                       <ApiLogo
                         name={rec.name}
@@ -500,11 +500,24 @@ export function ArchitectCard() {
                           {rec.source}
                         </span>
                       </span>
-                    </motion.li>
-                  )
-                })}
-              </motion.ul>
-            )}
+                    </motion.div>
+                    <AnimatePresence initial={false}>
+                      {thinking && (
+                        <motion.div
+                          aria-hidden="true"
+                          initial={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.2, ease: EASE_OUT }}
+                          className="absolute inset-0 overflow-hidden bg-slate-100"
+                        >
+                          <div className="absolute inset-0 -translate-x-full animate-shimmer bg-linear-to-r from-transparent via-white/80 to-transparent dark:via-white/10" />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </li>
+                )
+              })}
+            </ul>
             <code className="mt-3 block truncate rounded-md bg-zinc-950 px-3 py-2 font-display text-[11px] text-zinc-300">
               <span className="text-zinc-500">$</span> {install}
             </code>
@@ -704,7 +717,7 @@ export function SkillsBundleCard() {
         title="Agent Skills & MCP, zipped in one click"
         description="Download a .zip for your stack: a skill per API for Claude Code, rules for Cursor and Windsurf, MCP configs and a .env.example. Drop it in your repo root."
       />
-      <div className="mt-auto px-6 pt-6 pb-6 sm:px-8 sm:pb-8">
+      <div className="mt-auto px-5 pt-6 pb-5 sm:px-8 sm:pb-8">
         <Segmented
           id="bundle-agent"
           label="Coding agent"
@@ -799,7 +812,7 @@ export function SkillsBundleCard() {
           {MCP_APIS.map((api) => (
             <span
               key={api.slug}
-              className="flex h-7 items-center gap-1.5 rounded-md border border-slate-200/80 bg-white pr-2.5 pl-1 text-xs text-slate-700"
+              className="flex h-7 items-center gap-1.5 rounded-md border border-slate-200/80 bg-white pr-2.5 pl-1 text-xs text-slate-700 dark:bg-background"
             >
               <ApiLogo name={api.name} logoUrl={api.logoUrl} className="size-5" />
               {api.name}

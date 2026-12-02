@@ -199,6 +199,7 @@ export async function submitApi(
       wantsFeatured: s.wantsFeatured,
       status: inserted.status,
       createdAt: inserted.created_at,
+      reviewMessage: null,
     },
   }
 }

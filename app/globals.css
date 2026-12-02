@@ -4,7 +4,7 @@
 
 /*
  * `.force-light` pins a subtree to the light tokens even when <html> is dark
- * (marketing, public catalog for visitors, auth). Dark islands inside it use
+ * (auth). Dark islands inside it use
  * explicit zinc classes, not the `dark:` variant.
  */
 @custom-variant dark (&:is(.dark *):not(.force-light *));
@@ -124,6 +124,49 @@
 
 .force-light {
     color-scheme: light;
+}
+
+/*
+ * The marketing surface (MarketingShell and its mobile sheet, marked
+ * `.marketing`) is designed in Tailwind's slate scale. In dark mode that
+ * scale is remapped to a neutral dark ramp matching the app's dark tokens
+ * (slate-50 washes become slightly raised surfaces, slate-950 text becomes
+ * near-white), so the light design gets a dark twin without a `dark:` class
+ * on every slate utility. Opacity variants (`border-slate-200/80`) compile
+ * to color-mix() over these variables, so they follow too.
+ *
+ * Not remapped, on purpose: `white` (logo tiles, and the dark islands' white
+ * text/hairlines) and `zinc` (the dark islands themselves: code panels, the
+ * closing CTA band). `bg-white` surfaces carry their own `dark:` classes.
+ * Pale tints and dark text shades of the accent colors flip as well.
+ */
+.dark .marketing {
+    --color-slate-50: oklch(0.235 0 0);
+    --color-slate-100: oklch(0.27 0 0);
+    --color-slate-200: oklch(0.31 0 0);
+    --color-slate-300: oklch(0.4 0 0);
+    --color-slate-400: oklch(0.56 0 0);
+    --color-slate-500: oklch(0.66 0 0);
+    --color-slate-600: oklch(0.74 0 0);
+    --color-slate-700: oklch(0.82 0 0);
+    --color-slate-800: oklch(0.88 0 0);
+    --color-slate-900: oklch(0.93 0 0);
+    --color-slate-950: oklch(0.985 0 0);
+
+    --color-sky-50: oklch(0.29 0.045 237);
+    --color-sky-200: oklch(0.42 0.09 237);
+    --color-sky-600: oklch(0.746 0.16 232.661);
+    --color-sky-700: oklch(0.828 0.111 230.318);
+    --color-sky-800: oklch(0.901 0.058 230.902);
+
+    --color-emerald-50: oklch(0.3 0.05 163);
+    --color-emerald-200: oklch(0.42 0.08 163);
+    --color-emerald-700: oklch(0.765 0.177 163.223);
+    --color-emerald-800: oklch(0.845 0.143 164.978);
+
+    --color-amber-700: oklch(0.828 0.189 84.429);
+
+    color-scheme: dark;
 }
 
 @layer base {

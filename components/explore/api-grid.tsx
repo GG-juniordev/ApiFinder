@@ -1,9 +1,22 @@
 import Link from "next/link"
-import { Bookmark, LogIn, RotateCcw, SearchX } from "lucide-react"
+import {
+  ArrowRight,
+  Bookmark,
+  LogIn,
+  RotateCcw,
+  SearchX,
+  Sparkle,
+} from "lucide-react"
 
 import { ApiResults } from "@/components/explore/api-results"
-import { activeFilterCount } from "@/lib/apis/filters"
-import { getApiPage, getSavedApiIds } from "@/lib/apis/queries"
+import { NEW_API_DAYS } from "@/lib/apis/constants"
+import { activeFilterCount, exploreHref } from "@/lib/apis/filters"
+import {
+  getApiPage,
+  getNewApiCount,
+  getSavedApiIds,
+  newApiCutoff,
+} from "@/lib/apis/queries"
 import type { ExploreFilters } from "@/lib/apis/types"
 
 /**
@@ -20,9 +33,15 @@ export async function ApiGrid({
 }) {
   if (filters.saved && !signedIn) return <SignInToSee />
 
-  const [{ items, total }, savedIds] = await Promise.all([
+  // "New" = added in the last NEW_API_DAYS days. Computed once per request
+  // on the server, so every card (including later pages) uses one cutoff.
+  const newSince = newApiCutoff()
+  const showNewShortcut = filters.sort !== "recent" && !filters.saved
+
+  const [{ items, total }, savedIds, newCount] = await Promise.all([
     getApiPage(filters),
     getSavedApiIds(),
+    showNewShortcut ? getNewApiCount(filters, newSince) : Promise.resolve(0),
   ])
   const count = total ?? items.length
 
@@ -30,24 +49,56 @@ export async function ApiGrid({
 
   return (
     <section aria-labelledby="results-heading">
-      <h2 id="results-heading" className="mb-5 text-sm text-muted-foreground">
-        <span className="font-semibold text-foreground tabular-nums">
-          {count}
-        </span>{" "}
-        {count === 1 ? "API" : "APIs"}
-        {filters.saved && " saved"}
-        {filters.q && (
-          <>
-            {" "}
-            for <span className="font-medium text-foreground">&ldquo;{filters.q}&rdquo;</span>
-          </>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id="results-heading" className="text-sm text-muted-foreground">
+          <span className="font-semibold text-foreground tabular-nums">
+            {count}
+          </span>{" "}
+          {count === 1 ? "API" : "APIs"}
+          {filters.saved && " saved"}
+          {filters.q && (
+            <>
+              {" "}
+              for{" "}
+              <span className="font-medium text-foreground">
+                &ldquo;{filters.q}&rdquo;
+              </span>
+            </>
+          )}
+          {filters.sort === "recent" && <span> · newest first</span>}
+        </h2>
+
+        {showNewShortcut && newCount > 0 && (
+          <Link
+            // The "Free" sort also filters; keep that as a pricing filter so
+            // the newest list matches the count.
+            href={exploreHref(filters, {
+              sort: "recent",
+              ...(filters.sort === "free" ? { pricing: "Free" as const } : {}),
+            })}
+            className="group inline-flex h-8 items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 pr-2.5 pl-3 text-xs font-medium text-sky-700 transition-colors outline-none hover:border-sky-500/50 hover:bg-sky-500/15 focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-sky-300"
+          >
+            <Sparkle aria-hidden="true" className="size-3.5 fill-current" />
+            <span>
+              <span className="font-semibold tabular-nums">{newCount}</span> new
+              in the last {NEW_API_DAYS} days
+            </span>
+            <span className="flex items-center gap-0.5 text-sky-700/80 dark:text-sky-300/80">
+              See newest
+              <ArrowRight
+                aria-hidden="true"
+                className="size-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+              />
+            </span>
+          </Link>
         )}
-      </h2>
+      </div>
       <ApiResults
         filters={filters}
         initialItems={items}
         total={count}
         savedIds={[...savedIds]}
+        newSince={newSince}
       />
     </section>
   )
@@ -96,7 +147,8 @@ function SignInToSee() {
         Log in to see your saved APIs
       </h2>
       <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
-        Save APIs from any card or detail page and they collect here, on every device.
+        Save APIs from any card or detail page and they collect here, on every
+        device.
       </p>
       <Link
         href={`/login?next=${encodeURIComponent("/explore?saved=1")}`}

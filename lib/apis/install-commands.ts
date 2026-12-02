@@ -9,21 +9,6 @@ import type { ApiInstall, ApiSdk, SdkKind } from "./types"
  * Runs under plain Node (type stripping): keep imports type-only.
  */
 
-/** Package identifier conventions per language. */
-export const PACKAGE_FORMAT: Record<string, string> = {
-  Python: "PyPI name",
-  TypeScript: "npm name",
-  Go: "module path",
-  Java: "Maven group:artifact",
-  Kotlin: "Maven group:artifact",
-  "C#": "NuGet id",
-  Rust: "crate name",
-  Ruby: "gem name",
-  PHP: "Composer vendor/package",
-  Swift: "Git repository URL",
-  "C++": "vcpkg port",
-}
-
 /**
  * Recommended HTTP client per language, used when an API has no SDK in a
  * language it supports, so every language still has a quick install.

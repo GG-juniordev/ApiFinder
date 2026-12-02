@@ -8,7 +8,12 @@ import { toast } from "sonner"
 
 import { relativeTime } from "@/components/account/plan-pill"
 import { useAppChrome } from "@/components/app/app-chrome"
-import { ApiCardView, cardActionClasses } from "@/components/explore/api-card"
+import { ActionTooltip } from "@/components/explore/action-tooltip"
+import {
+  ApiCardView,
+  cardActionClasses,
+  cardActionSavedClasses,
+} from "@/components/explore/api-card"
 import { GetKeyAction } from "@/components/explore/get-key-action"
 import { ScrollRow } from "@/components/ui/scroll-row"
 import type { SavedApi } from "@/lib/account/queries"
@@ -241,7 +246,7 @@ export function SavedLibrary({ initial }: { initial: SavedApi[] }) {
           </button>
         </div>
       ) : (
-        <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <AnimatePresence initial={false} mode="popLayout">
             {visible.map((api, index) => (
               <motion.li
@@ -253,30 +258,28 @@ export function SavedLibrary({ initial }: { initial: SavedApi[] }) {
                 <ApiCardView
                   api={api}
                   index={index}
-                  actionsPinned
                   actions={
                     <>
-                      <button
-                        type="button"
-                        onClick={() => void remove(api)}
-                        aria-label={`Remove ${api.name} from Saved`}
-                        title="Remove from Saved"
-                        className={cn(
-                          cardActionClasses,
-                          "group/remove border-sky-500/50 bg-sky-500 text-zinc-950 hover:bg-sky-400 hover:text-zinc-950 dark:border-sky-400/50 dark:bg-sky-500 dark:text-zinc-950 dark:hover:bg-sky-400 dark:hover:text-zinc-950"
-                        )}
-                      >
-                        <BookmarkCheck aria-hidden="true" className="size-4 group-hover/remove:hidden" />
-                        <BookmarkX aria-hidden="true" className="hidden size-4 group-hover/remove:block" />
-                      </button>
-                      <Link
-                        href={`/ai?api=${encodeURIComponent(api.slug)}`}
-                        aria-label={`Ask AI about ${api.name}`}
-                        title="Ask AI"
-                        className={cn(cardActionClasses, "text-sky-600 dark:text-sky-300")}
-                      >
-                        <Sparkles aria-hidden="true" className="size-4" />
-                      </Link>
+                      <ActionTooltip label="Remove from Saved">
+                        <button
+                          type="button"
+                          onClick={() => void remove(api)}
+                          aria-label={`Remove ${api.name} from Saved`}
+                          className={cn(cardActionClasses, cardActionSavedClasses, "group/remove")}
+                        >
+                          <BookmarkCheck aria-hidden="true" className="group-hover/remove:hidden" />
+                          <BookmarkX aria-hidden="true" className="hidden group-hover/remove:block" />
+                        </button>
+                      </ActionTooltip>
+                      <ActionTooltip label="Ask AI about this API">
+                        <Link
+                          href={`/ai?api=${encodeURIComponent(api.slug)}`}
+                          aria-label={`Ask AI about ${api.name}`}
+                          className={cn(cardActionClasses, "hover:text-sky-600 dark:hover:text-sky-300")}
+                        >
+                          <Sparkles aria-hidden="true" />
+                        </Link>
+                      </ActionTooltip>
                       <GetKeyAction
                         name={api.name}
                         authType={api.authType}
@@ -287,7 +290,7 @@ export function SavedLibrary({ initial }: { initial: SavedApi[] }) {
                   }
                   meta={
                     <span
-                      className="text-[11px] text-muted-foreground tabular-nums"
+                      className="tabular-nums"
                       suppressHydrationWarning
                     >
                       Saved {relativeTime(api.savedAt)}

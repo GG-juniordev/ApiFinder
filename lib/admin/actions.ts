@@ -210,16 +210,32 @@ type SubmissionRow = {
   status: string
 }
 
-/** Update review fields, falling back to just the status before the migration. */
+/**
+ * Update review fields. Before the migrations: retries without the
+ * submitter message (review notifications migration), then with just the
+ * status (admin console migration).
+ */
 async function markSubmission(
   db: SupabaseClient,
   id: string,
-  values: { status: "approved" | "rejected"; review_note?: string | null; published_api_id?: string }
+  values: {
+    status: "approved" | "rejected"
+    review_note?: string | null
+    review_message?: string | null
+    published_api_id?: string
+  }
 ) {
+  const update = (row: Record<string, unknown>) =>
+    db.from("api_submissions").update(row).eq("id", id)
   const full = { ...values, reviewed_at: new Date().toISOString() }
-  let { error } = await db.from("api_submissions").update(full).eq("id", id)
+  let { error } = await update(full)
+  if (error && MISSING_COLUMN.has(error.code ?? "") && "review_message" in full) {
+    const { review_message: _omit, ...rest } = full
+    void _omit
+    ;({ error } = await update(rest))
+  }
   if (error && MISSING_COLUMN.has(error.code ?? "")) {
-    ;({ error } = await db.from("api_submissions").update({ status: values.status }).eq("id", id))
+    ;({ error } = await update({ status: values.status }))
   }
   return error
 }
@@ -288,15 +304,24 @@ export async function approveSubmission(
   return { ok: true, data: { slug: api.slug } }
 }
 
-export async function rejectSubmission(id: string, note: string): Promise<AdminResult> {
+/**
+ * Reject a submission. `message` is shown to the submitter (notifications,
+ * their submissions list); `note` stays internal.
+ */
+export async function rejectSubmission(
+  id: string,
+  message: string,
+  note: string
+): Promise<AdminResult> {
   const db = await adminDb()
   if (!db) return NOT_FOUND
-  const parsed = rejectSchema.safeParse({ id, note })
+  const parsed = rejectSchema.safeParse({ id, message, note })
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid request." }
 
   const error = await markSubmission(db, parsed.data.id, {
     status: "rejected",
     review_note: parsed.data.note || null,
+    review_message: parsed.data.message || null,
   })
   if (error) return { ok: false, error: "Couldn't reject the submission. Try again." }
   revalidatePath("/admin")

@@ -22,11 +22,14 @@ export function ApiResults({
   initialItems,
   total,
   savedIds,
+  newSince,
 }: {
   filters: ExploreFilters
   initialItems: Api[]
   total: number
   savedIds: string[]
+  /** ISO cutoff from the server: APIs created after it get a "New" badge. */
+  newSince: string
 }) {
   const [items, setItems] = useState(initialItems)
   const [error, setError] = useState(false)
@@ -83,6 +86,7 @@ export function ApiResults({
               // Stagger only within each newly loaded page.
               index={index % initialItems.length}
               initiallySaved={saved.has(api.id)}
+              isNew={api.createdAt >= newSince}
             />
           </li>
         ))}

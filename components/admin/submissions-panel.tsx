@@ -186,7 +186,16 @@ function SubmissionRow({
             </Detail>
             <Detail label="Website URL">{s.websiteUrl ? <ExternalUrl href={s.websiteUrl} /> : "—"}</Detail>
             <Detail label="API key URL">{s.apiKeyUrl ? <ExternalUrl href={s.apiKeyUrl} /> : "—"}</Detail>
-            {s.reviewNote && <Detail label="Review note">{s.reviewNote}</Detail>}
+            {s.reviewMessage && (
+              <Detail label="Message to submitter" long>
+                {s.reviewMessage}
+              </Detail>
+            )}
+            {s.reviewNote && (
+              <Detail label="Internal note" long>
+                {s.reviewNote}
+              </Detail>
+            )}
             {s.reviewedAt && (
               <Detail label="Reviewed">
                 <RelativeTime iso={s.reviewedAt} />
@@ -199,11 +208,20 @@ function SubmissionRow({
   )
 }
 
-function Detail({ label, children }: { label: string; children: ReactNode }) {
+function Detail({
+  label,
+  children,
+  long = false,
+}: {
+  label: string
+  children: ReactNode
+  /** Free text: spans the full row and wraps instead of truncating. */
+  long?: boolean
+}) {
   return (
-    <div className="min-w-0">
+    <div className={cn("min-w-0", long && "sm:col-span-2 lg:col-span-3")}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 truncate">{children}</dd>
+      <dd className={cn("mt-0.5", long ? "whitespace-pre-line wrap-break-word" : "truncate")}>{children}</dd>
     </div>
   )
 }
@@ -223,18 +241,20 @@ function ExternalUrl({ href }: { href: string }) {
 }
 
 function RejectModal({ submission, onClose }: { submission: AdminSubmission | null; onClose: () => void }) {
+  const [message, setMessage] = useState("")
   const [note, setNote] = useState("")
   const [pending, startTransition] = useTransition()
 
   function reject() {
     if (!submission) return
     startTransition(async () => {
-      const result = await rejectSubmission(submission.id, note)
+      const result = await rejectSubmission(submission.id, message, note)
       if (!result.ok) {
         toast.error(result.error)
         return
       }
       toast.success(`Rejected ${submission.name}`)
+      setMessage("")
       setNote("")
       onClose()
     })
@@ -245,7 +265,7 @@ function RejectModal({ submission, onClose }: { submission: AdminSubmission | nu
       open={submission !== null}
       onOpenChange={(open) => !open && onClose()}
       title={`Reject ${submission?.name ?? "submission"}?`}
-      description="The submitter sees it as rejected in their dashboard. The note is internal."
+      description="The submitter is notified and sees your message. The internal note is for admins only."
       footer={
         <>
           <button type="button" onClick={onClose} className={buttonClass.ghost} disabled={pending}>
@@ -258,12 +278,28 @@ function RejectModal({ submission, onClose }: { submission: AdminSubmission | nu
         </>
       }
     >
-      <label htmlFor="reject-note" className="text-[13px] font-medium">
-        Internal note <span className="font-normal text-muted-foreground">(optional)</span>
+      <label htmlFor="reject-message" className="text-[13px] font-medium">
+        Message to submitter <span className="font-normal text-muted-foreground">(optional)</span>
+      </label>
+      <textarea
+        id="reject-message"
+        rows={3}
+        maxLength={500}
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        placeholder="e.g. This API is already listed as Open Food Facts. Thanks for suggesting it!"
+        className={cn(inputClass, "mt-1.5 h-auto py-2")}
+      />
+      <p className="mt-1.5 text-xs text-muted-foreground">
+        Shown in their notifications and submissions list.
+      </p>
+
+      <label htmlFor="reject-note" className="mt-4 block text-[13px] font-medium">
+        Internal note <span className="font-normal text-muted-foreground">(optional, admins only)</span>
       </label>
       <textarea
         id="reject-note"
-        rows={3}
+        rows={2}
         maxLength={500}
         value={note}
         onChange={(e) => setNote(e.target.value)}

@@ -28,19 +28,22 @@ export function Hero() {
       {/* Blueprint grid, fading out from the top: the directory's "graph paper". */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(226_232_240/0.7)_1px,transparent_1px),linear-gradient(to_bottom,rgb(226_232_240/0.7)_1px,transparent_1px)] mask-[radial-gradient(ellipse_70%_55%_at_50%_0%,black,transparent)] bg-size-[44px_44px]"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(226_232_240/0.7)_1px,transparent_1px),linear-gradient(to_bottom,rgb(226_232_240/0.7)_1px,transparent_1px)] mask-[radial-gradient(ellipse_70%_55%_at_50%_0%,black,transparent)] bg-size-[44px_44px] dark:bg-[linear-gradient(to_right,rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.05)_1px,transparent_1px)]"
       />
       <div className="mx-auto max-w-6xl px-4 pt-16 pb-20 sm:px-6 sm:pt-24 sm:pb-28">
         <div className="mx-auto flex max-w-5xl flex-col items-center text-center">
           <p
             className={cn(
               enter,
-              "inline-flex max-w-full items-center gap-2 rounded-full border border-slate-200/80 bg-white px-3 py-1 text-[13px] text-slate-600 shadow-[0_1px_2px_rgb(15_23_42/0.04)]"
+              "inline-flex max-w-full items-center gap-2 rounded-full border border-slate-200/80 bg-white px-3 py-1 text-[13px] text-slate-600 shadow-[0_1px_2px_rgb(15_23_42/0.04)] dark:bg-card"
             )}
           >
             <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-sky-500" />
+            {/* Shorter on phones, so it fits instead of truncating mid-word. */}
             <span className="truncate">
-              API Finder · The Developer API Directory & AI Stack Architect
+              <span className="max-sm:hidden">API Finder · The Developer </span>
+              <span className="sm:hidden">The </span>
+              API Directory & AI Stack Architect
             </span>
           </p>
 

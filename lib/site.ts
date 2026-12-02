@@ -7,15 +7,15 @@ import { CATALOG_SIZE_LABEL } from "@/lib/marketing/showcase"
  * in a build that forgot the env var.
  */
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://apifinder.dev").replace(
-  /\/+$/,
-  ""
-)
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://apifinder.app"
+).replace(/\/+$/, "")
 
 export const SITE_NAME = "API Finder"
 
 /** Default <title> for the home page (subpages use "%s | API Finder"). */
-export const SITE_TITLE = "API Finder — Find the Best APIs & Build Your Stack with AI"
+export const SITE_TITLE =
+  "API Finder — Find the Best APIs & Build Your Stack with AI"
 
 export const SITE_DESCRIPTION = `API Finder is the developer API directory: compare ${CATALOG_SIZE_LABEL} curated APIs, jump straight to direct API key links, and export AI coding agent skills & MCPs for Cursor and Claude Code.`
 
@@ -37,7 +37,8 @@ export function absoluteUrl(path = "/") {
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`
 }
 
-const SHARE_IMAGE_ALT = "API Finder: find the right APIs and build your stack with AI"
+const SHARE_IMAGE_ALT =
+  "API Finder: find the right APIs and build your stack with AI"
 
 /**
  * Canonical + complete Open Graph / Twitter tags for a page. Next.js
@@ -68,7 +69,14 @@ export function shareMetadata({
       url: path,
       title: shareTitle,
       description: shareDescription,
-      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: SHARE_IMAGE_ALT }],
+      images: [
+        {
+          url: "/opengraph-image",
+          width: 1200,
+          height: 630,
+          alt: SHARE_IMAGE_ALT,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image" as const,

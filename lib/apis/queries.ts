@@ -8,6 +8,7 @@ import type {
   ApiSearchItem,
   ExploreFilters,
 } from "@/lib/apis/types"
+import { NEW_API_DAYS } from "@/lib/apis/constants"
 import { installsFor, sdkFromLegacy } from "@/lib/apis/install-commands"
 import { createClient } from "@/lib/supabase/server"
 
@@ -34,10 +35,9 @@ let noSponsoredColumn = false
  * (admin migration) and then `api_key_url` when those migrations aren't
  * applied yet, so the directory keeps working.
  */
-export async function withApiColumns<R extends { error: { code?: string } | null }>(
-  run: (columns: string) => PromiseLike<R>,
-  extra = ""
-): Promise<R> {
+export async function withApiColumns<
+  R extends { error: { code?: string } | null },
+>(run: (columns: string) => PromiseLike<R>, extra = ""): Promise<R> {
   if (!noSponsoredColumn) {
     const result = await run(`${API_COLUMNS}, is_sponsored${extra}`)
     if (result.error?.code !== MISSING_COLUMN) return result
@@ -100,6 +100,59 @@ export class DirectoryUnavailableError extends Error {
 /** Cards per page on /explore (divides evenly into 1, 2, 3 and 5 columns). */
 export const EXPLORE_PAGE_SIZE = 30
 
+/** The filter-builder methods applyFilters uses (each returns the builder). */
+type Filterable = {
+  eq(column: string, value: unknown): Filterable
+  contains(column: string, value: unknown): Filterable
+  or(filters: string): Filterable
+}
+
+/**
+ * The narrowing /explore filters (everything but ordering and "saved").
+ * Loosely typed inside (Supabase's builder types are too deep to constrain
+ * generically); callers keep their exact builder type.
+ */
+function applyFilters<Q>(builder: Q, filters: ExploreFilters): Q {
+  let query = builder as unknown as Filterable
+  if (filters.category) query = query.eq("category", filters.category)
+  if (filters.language) query = query.contains("languages", [filters.language])
+  if (filters.protocol) query = query.eq("protocol", filters.protocol)
+  if (filters.pricing) query = query.eq("pricing", filters.pricing)
+  if (filters.sort === "free") query = query.eq("pricing", "Free")
+  // `q` is sanitized by parseExploreFilters (no commas, parens or wildcards).
+  if (filters.q) {
+    // Every word must match somewhere ("stripe billing", "email api"):
+    // separate .or() groups are ANDed by PostgREST.
+    for (const word of filters.q.split(" ").filter(Boolean).slice(0, 6)) {
+      query = query.or(
+        `name.ilike.*${word}*,tagline.ilike.*${word}*,description.ilike.*${word}*,category.ilike.*${word}*`
+      )
+    }
+  }
+  return query as unknown as Q
+}
+
+/** ISO timestamp NEW_API_DAYS ago: APIs created after it count as "New". */
+export function newApiCutoff(now = Date.now()) {
+  return new Date(now - NEW_API_DAYS * 24 * 60 * 60 * 1000).toISOString()
+}
+
+/**
+ * How many APIs matching the filters were added since `since` (ISO), for the
+ * "N new" shortcut on /explore. HEAD request: no rows transferred.
+ */
+export async function getNewApiCount(
+  filters: ExploreFilters,
+  since: string
+): Promise<number> {
+  const supabase = createClient(await cookies())
+  const { count, error } = await applyFilters(
+    supabase.from("apis").select("id", { count: "exact", head: true }),
+    filters
+  ).gte("created_at", since)
+  return error ? 0 : (count ?? 0)
+}
+
 /**
  * One page of APIs matching the /explore filters. Ordering always ends with
  * `slug` so pages are stable: no API is skipped or repeated between pages.
@@ -114,25 +167,12 @@ export async function getApiPage(
   const supabase = createClient(await cookies())
 
   const build = (columns: string) => {
-    let query = supabase
-      .from("apis")
-      .select(columns, offset === 0 ? { count: "exact" } : undefined)
-
-    if (filters.category) query = query.eq("category", filters.category)
-    if (filters.language) query = query.contains("languages", [filters.language])
-    if (filters.protocol) query = query.eq("protocol", filters.protocol)
-    if (filters.pricing) query = query.eq("pricing", filters.pricing)
-    if (filters.sort === "free") query = query.eq("pricing", "Free")
-    // `q` is sanitized by parseExploreFilters (no commas, parens or wildcards).
-    if (filters.q) {
-      // Every word must match somewhere ("stripe billing", "email api"):
-      // separate .or() groups are ANDed by PostgREST.
-      for (const word of filters.q.split(" ").filter(Boolean).slice(0, 6)) {
-        query = query.or(
-          `name.ilike.*${word}*,tagline.ilike.*${word}*,description.ilike.*${word}*,category.ilike.*${word}*`
-        )
-      }
-    }
+    let query = applyFilters(
+      supabase
+        .from("apis")
+        .select(columns, offset === 0 ? { count: "exact" } : undefined),
+      filters
+    )
 
     switch (filters.sort) {
       case "recent":
@@ -148,7 +188,9 @@ export async function getApiPage(
           .order("popularity_score", { ascending: false })
     }
 
-    return query.order("slug", { ascending: true }).range(offset, offset + limit - 1)
+    return query
+      .order("slug", { ascending: true })
+      .range(offset, offset + limit - 1)
   }
 
   // `!inner` join turns saved_apis into a filter; RLS limits it to the user.
@@ -205,7 +247,8 @@ export const getSearchIndex = cache(async (): Promise<ApiSearchItem[]> => {
   }))
 })
 
-const DETAIL_EXTRA = ", website_url, base_url, github_url, status_url, curl_example, sdks"
+const DETAIL_EXTRA =
+  ", website_url, base_url, github_url, status_url, curl_example, sdks"
 
 type ApiDetailsRow = ApiRow & {
   website_url: string | null
@@ -273,7 +316,8 @@ export const getApiBySlug = cache(
     let { data, error } = await withApiColumns(fetchRow, DETAIL_EXTRA)
     // 42703 = undefined column: the details migration hasn't been applied
     // yet. Degrade to the base page instead of failing.
-    if (error?.code === MISSING_COLUMN) ({ data, error } = await withApiColumns(fetchRow))
+    if (error?.code === MISSING_COLUMN)
+      ({ data, error } = await withApiColumns(fetchRow))
     if (error) throw new DirectoryUnavailableError(error.message)
     if (!data) return null
     const row = data as unknown as Partial<ApiDetailsRow> & ApiRow
@@ -309,20 +353,6 @@ export async function getSimilarApis(
   return (data as unknown as ApiRow[]).map(toApi)
 }
 
-/** 1-based popularity rank within the API's category (HEAD count only). */
-export async function getCategoryRank(
-  api: Pick<Api, "category" | "popularityScore">
-): Promise<number | null> {
-  const supabase = createClient(await cookies())
-  const { count, error } = await supabase
-    .from("apis")
-    .select("id", { count: "exact", head: true })
-    .eq("category", api.category)
-    .gt("popularity_score", api.popularityScore)
-  if (error || count === null) return null
-  return count + 1
-}
-
 /** IDs of APIs the current user has saved (empty when signed out). */
 export const getSavedApiIds = cache(async (): Promise<Set<string>> => {
   const supabase = createClient(await cookies())
@@ -337,16 +367,29 @@ export const getSavedApiIds = cache(async (): Promise<Set<string>> => {
  */
 export async function getApiKeyFacts(
   slugs: string[]
-): Promise<Map<string, { authType: Api["authType"]; apiKeyUrl: string | null }>> {
-  const facts = new Map<string, { authType: Api["authType"]; apiKeyUrl: string | null }>()
+): Promise<
+  Map<string, { authType: Api["authType"]; apiKeyUrl: string | null }>
+> {
+  const facts = new Map<
+    string,
+    { authType: Api["authType"]; apiKeyUrl: string | null }
+  >()
   if (!slugs.length) return facts
   const supabase = createClient(await cookies())
-  const run = (columns: string) => supabase.from("apis").select(columns).in("slug", slugs)
+  const run = (columns: string) =>
+    supabase.from("apis").select(columns).in("slug", slugs)
   let { data, error } = await run("slug, auth_type, api_key_url")
-  if (error?.code === MISSING_COLUMN) ({ data, error } = await run("slug, auth_type"))
+  if (error?.code === MISSING_COLUMN)
+    ({ data, error } = await run("slug, auth_type"))
   if (error || !data) return facts
-  for (const row of data as unknown as Pick<ApiRow, "slug" | "auth_type" | "api_key_url">[]) {
-    facts.set(row.slug, { authType: row.auth_type, apiKeyUrl: row.api_key_url ?? null })
+  for (const row of data as unknown as Pick<
+    ApiRow,
+    "slug" | "auth_type" | "api_key_url"
+  >[]) {
+    facts.set(row.slug, {
+      authType: row.auth_type,
+      apiKeyUrl: row.api_key_url ?? null,
+    })
   }
   return facts
 }

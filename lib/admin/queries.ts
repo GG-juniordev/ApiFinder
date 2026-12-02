@@ -125,14 +125,19 @@ type SubmissionRow = {
   status: AdminSubmission["status"]
   created_at: string
   review_note?: string | null
+  review_message?: string | null
   reviewed_at?: string | null
   published_api_id?: string | null
 }
 
+const REVIEW_COLUMNS = "review_note, reviewed_at, published_api_id"
+
 async function getSubmissionRows(db: SupabaseClient) {
   const run = (columns: string) =>
     db.from("api_submissions").select(columns).order("created_at", { ascending: false }).limit(500)
-  let { data, error } = await run(`${SUBMISSION_BASE}, review_note, reviewed_at, published_api_id`)
+  // Newest schema first, then without the submitter message, then the base.
+  let { data, error } = await run(`${SUBMISSION_BASE}, ${REVIEW_COLUMNS}, review_message`)
+  if (error?.code === MISSING_COLUMN) ({ data, error } = await run(`${SUBMISSION_BASE}, ${REVIEW_COLUMNS}`))
   if (error?.code === MISSING_COLUMN) ({ data, error } = await run(SUBMISSION_BASE))
   if (error) throw new Error(`Couldn't load submissions: ${error.message}`)
   return data as unknown as SubmissionRow[]
@@ -191,6 +196,7 @@ export async function getAdminData(): Promise<AdminData> {
     status: row.status,
     createdAt: row.created_at,
     reviewNote: row.review_note ?? null,
+    reviewMessage: row.review_message ?? null,
     reviewedAt: row.reviewed_at ?? null,
     publishedSlug: row.published_api_id ? (slugById.get(row.published_api_id) ?? null) : null,
   }))

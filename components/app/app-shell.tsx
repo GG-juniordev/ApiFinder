@@ -6,6 +6,7 @@ import { AppNavbar } from "@/components/app/app-navbar"
 import { CommandPalette } from "@/components/app/command-palette"
 import { AppToaster } from "@/components/app/app-toaster"
 import { CookieBanner } from "@/components/legal/cookie-banner"
+import { getUnreadNotificationCount } from "@/lib/account/notifications"
 import { getProfile, withProfile } from "@/lib/account/queries"
 import { isAdminEmail } from "@/lib/admin/auth"
 import { getUserPlan } from "@/lib/ai/plan"
@@ -25,10 +26,11 @@ export async function AppShell({
   user: CurrentUser
   children: ReactNode
 }) {
-  const [apiCount, profile, plan] = await Promise.all([
+  const [apiCount, profile, plan, unreadNotifications] = await Promise.all([
     getApiCount(),
     getProfile(),
     getUserPlan(), // cached: shared with pages that read the plan too
+    getUnreadNotificationCount(),
   ])
   // Name and avatar from the editable profile (Settings) win over auth metadata.
   const viewer = withProfile(user, profile)
@@ -48,6 +50,7 @@ export async function AppShell({
               apiCount={apiCount}
               plan={plan}
               isAdmin={isAdminEmail(user.email)}
+              unreadNotifications={unreadNotifications}
             />
           }
         >
