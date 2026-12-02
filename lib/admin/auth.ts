@@ -4,14 +4,23 @@ import { notFound } from "next/navigation"
 import { getCurrentUser, type CurrentUser } from "@/lib/auth/dal"
 
 /**
- * Owner-only access for /admin. Server-side only: the comparison uses
- * ADMIN_EMAIL (never sent to the client) against the verified session email,
- * trimmed and case-insensitive. Unset ADMIN_EMAIL means nobody is an admin.
+ * Admin access for /admin. Server-side only: the verified session email is
+ * compared (trimmed, case-insensitive) against ADMIN_EMAIL, which is never
+ * sent to the client. ADMIN_EMAIL holds one address or a comma-separated
+ * list ("me@x.com, teammate@x.com"). Unset or empty means nobody is an admin.
  */
+function adminEmails(): Set<string> {
+  return new Set(
+    (process.env.ADMIN_EMAIL ?? "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean)
+  )
+}
+
 export function isAdminEmail(email: string | null | undefined) {
-  const admin = process.env.ADMIN_EMAIL?.trim().toLowerCase()
-  if (!admin || !email) return false
-  return email.trim().toLowerCase() === admin
+  if (!email) return false
+  return adminEmails().has(email.trim().toLowerCase())
 }
 
 /** The signed-in admin, or null (memoized per request). */

@@ -13,6 +13,7 @@ import {
 import { recommendationOptionSchema } from "@/lib/ai/schemas"
 import type { StackItem } from "@/lib/ai/types"
 import { getCurrentUser } from "@/lib/auth/dal"
+import { limitAccount, rateLimit } from "@/lib/rate-limit"
 import { createClient } from "@/lib/supabase/server"
 
 export type ActionResult<T = undefined> =
@@ -21,6 +22,16 @@ export type ActionResult<T = undefined> =
 
 const SIGNED_OUT = { ok: false as const, error: "Log in to use the AI Workspace." }
 const INVALID = { ok: false as const, error: "Invalid chat." }
+
+/** Signed in, and within the account write limit: the user id, or an error. */
+async function guard(): Promise<
+  { userId: string } | { ok: false; error: string }
+> {
+  const user = await getCurrentUser()
+  if (!user) return SIGNED_OUT
+  const limited = await limitAccount(user.id)
+  return limited ? { ok: false, error: limited } : { userId: user.id }
+}
 
 // -----------------------------------------------------------------------------
 // Chats (sidebar)
@@ -33,7 +44,8 @@ export async function renameChat(
   if (!isUuid(id)) return INVALID
   const clean = title.replace(/\s+/g, " ").trim().slice(0, 120)
   if (!clean) return { ok: false, error: "Title can't be empty." }
-  if (!(await getCurrentUser())) return SIGNED_OUT
+  const allowed = await guard()
+  if ("error" in allowed) return allowed
 
   const supabase = createClient(await cookies())
   const { error } = await supabase
@@ -49,7 +61,8 @@ export async function setChatPinned(
   pinned: boolean
 ): Promise<ActionResult> {
   if (!isUuid(id)) return INVALID
-  if (!(await getCurrentUser())) return SIGNED_OUT
+  const allowed = await guard()
+  if ("error" in allowed) return allowed
 
   const supabase = createClient(await cookies())
   const { error } = await supabase
@@ -62,7 +75,8 @@ export async function setChatPinned(
 
 export async function deleteChat(id: string): Promise<ActionResult> {
   if (!isUuid(id)) return INVALID
-  if (!(await getCurrentUser())) return SIGNED_OUT
+  const allowed = await guard()
+  if ("error" in allowed) return allowed
 
   const supabase = createClient(await cookies())
   // Messages and stack items go with it (on delete cascade).
@@ -94,7 +108,8 @@ export async function addToStack(
     return { ok: false, error: "Invalid API." }
   }
   const { sessionId, option, submitToCatalog } = parsed.data
-  if (!(await getCurrentUser())) return SIGNED_OUT
+  const allowed = await guard()
+  if ("error" in allowed) return allowed
 
   const entry = findCatalogEntry(
     await getCatalog(),
@@ -139,7 +154,14 @@ export async function addToStack(
     return { ok: false, error: "Couldn't add this API to your stack." }
   }
 
-  if (submitToCatalog && !entry) {
+  // Same daily cap as the Submit page (rateLimit "submitApi"): a stack
+  // must not become a way around it. Over the cap, the API still joins the
+  // stack; it just isn't sent for review.
+  const submitAllowed =
+    submitToCatalog &&
+    !entry &&
+    (await rateLimit("submitApi", allowed.userId)).ok
+  if (submitAllowed) {
     const pricing =
       option.tier === "free" ? "Free" : option.tier === "freemium" ? "Freemium" : "Paid"
     const { error: submitError } = await supabase.from("api_submissions").insert({
@@ -164,7 +186,8 @@ export async function addToStack(
 
 export async function removeFromStack(id: string): Promise<ActionResult> {
   if (!isUuid(id)) return { ok: false, error: "Invalid item." }
-  if (!(await getCurrentUser())) return SIGNED_OUT
+  const allowed = await guard()
+  if ("error" in allowed) return allowed
 
   const supabase = createClient(await cookies())
   const { error } = await supabase

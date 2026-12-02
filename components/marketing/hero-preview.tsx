@@ -117,7 +117,7 @@ export function HeroPreview() {
 
   return (
     <div ref={root}>
-      <BrowserFrame url="apifinder.dev/explore">
+      <BrowserFrame url="apifinder.app/explore">
         {/* grid-cols-1 (minmax(0,1fr)), not the implicit `auto` column: that one
             grows to its widest nowrap line and spills past the frame on phones. */}
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_330px]">

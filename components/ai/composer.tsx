@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  useEffect,
   useRef,
   useState,
   type FormEvent,
@@ -23,6 +24,7 @@ export function Composer({
   disabled,
   placeholder = "Describe your project or ask about an API…",
   autoFocus,
+  initialText,
   toolbar,
   className,
 }: {
@@ -33,13 +35,27 @@ export function Composer({
   disabled?: boolean
   placeholder?: string
   autoFocus?: boolean
+  /** Pre-filled text (e.g. from a "Compare with AI" link). */
+  initialText?: string
   /** Left side of the toolbar (context selectors). */
   toolbar?: ReactNode
   className?: string
 }) {
-  const [text, setText] = useState("")
+  const [text, setText] = useState(initialText ?? "")
   const ref = useRef<HTMLTextAreaElement>(null)
   const canSend = !!text.trim() && !busy && !disabled
+
+  // Autofocus only with a precise pointer (mouse/trackpad). On phones it
+  // would pop the keyboard and scroll the page under the header on load.
+  useEffect(() => {
+    if (!autoFocus || disabled) return
+    if (!window.matchMedia("(pointer: fine)").matches) return
+    const el = ref.current
+    if (!el) return
+    el.focus({ preventScroll: true })
+    // With pre-filled text, put the caret at the end, ready to edit or send.
+    el.setSelectionRange(el.value.length, el.value.length)
+  }, [autoFocus, disabled])
 
   function submit(event?: FormEvent) {
     event?.preventDefault()
@@ -79,7 +95,6 @@ export function Composer({
         id="ai-composer"
         ref={ref}
         value={text}
-        autoFocus={autoFocus}
         disabled={disabled}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKeyDown}
@@ -90,7 +105,7 @@ export function Composer({
       />
       <div className="flex items-center gap-2 px-2 pb-2">
         <div className="min-w-0 flex-1">{toolbar}</div>
-        <span className="hidden text-[11px] text-muted-foreground/70 select-none md:inline">
+        <span className="hidden text-[11px] text-muted-foreground select-none md:inline">
           <kbd className="font-display">↵</kbd> send ·{" "}
           <kbd className="font-display">⇧↵</kbd> new line
         </span>

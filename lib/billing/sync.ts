@@ -8,6 +8,9 @@ import { createAdminClient } from "@/lib/supabase/admin"
 /** Statuses that keep paid features on (past_due: while Stripe retries the card). */
 const ENTITLED = new Set<Stripe.Subscription.Status>(["active", "trialing", "past_due"])
 
+/** Statuses a subscription never comes back from. */
+const ENDED = new Set<Stripe.Subscription.Status>(["canceled", "incomplete_expired"])
+
 const toIso = (seconds: number | null | undefined) =>
   seconds ? new Date(seconds * 1000).toISOString() : null
 
@@ -71,7 +74,9 @@ export async function syncSubscription(subscriptionId: string, fallbackUserId?: 
       user_id: userId,
       plan,
       stripe_customer_id: customerId,
-      stripe_subscription_id: subscription.id,
+      // Forget a subscription once it has ended, so the next upgrade goes
+      // through checkout instead of the billing portal.
+      stripe_subscription_id: ENDED.has(subscription.status) ? null : subscription.id,
       subscription_status: subscription.status,
       billing_cycle: parsed?.cycle ?? null,
       current_period_end: toIso(periodEnd),
@@ -80,6 +85,12 @@ export async function syncSubscription(subscriptionId: string, fallbackUserId?: 
     },
     { onConflict: "user_id" }
   )
+  // 23503: the user no longer exists (account deleted). Nothing to sync, and
+  // throwing would make Stripe retry this event for days.
+  if (error?.code === "23503") {
+    console.warn("[billing] subscription for a deleted user", subscription.id)
+    return null
+  }
   if (error) throw new Error(`[billing] user_plans upsert failed: ${error.message}`)
   return { userId, plan }
 }

@@ -4,6 +4,7 @@ import { getUserPlan, isLimited } from "@/lib/ai/plan"
 import { getStack, isUuid } from "@/lib/ai/queries"
 import { detectTooling, type DetectedTooling } from "@/lib/apis/agent-tooling"
 import { getCurrentUser } from "@/lib/auth/dal"
+import { limitAccount } from "@/lib/rate-limit"
 
 export type StackToolingResult =
   | { ok: true; locked: false; apis: DetectedTooling[] }
@@ -19,7 +20,10 @@ const MAX_SKILLS = 12
  */
 export async function getStackTooling(chatId: string): Promise<StackToolingResult> {
   if (!isUuid(chatId)) return { ok: false, error: "Invalid chat." }
-  if (!(await getCurrentUser())) return { ok: false, error: "Log in to use the AI Workspace." }
+  const user = await getCurrentUser()
+  if (!user) return { ok: false, error: "Log in to use the AI Workspace." }
+  const limited = await limitAccount(user.id)
+  if (limited) return { ok: false, error: limited }
 
   const [plan, stack] = await Promise.all([getUserPlan(), getStack(chatId)])
   const apis = detectTooling(stack)

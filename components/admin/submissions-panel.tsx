@@ -126,6 +126,11 @@ function SubmissionRow({
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="truncate text-sm font-semibold">{s.name}</span>
               <StatusBadge status={s.status} />
+              {s.priority && (
+                <span className="inline-flex h-5 items-center rounded-md bg-sky-500/10 px-1.5 text-[11px] font-semibold text-sky-700 ring-1 ring-sky-500/30 ring-inset dark:text-sky-300">
+                  Priority
+                </span>
+              )}
               {s.wantsFeatured && (
                 <span className="inline-flex h-5 items-center gap-1 rounded-md bg-amber-500/10 px-1.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-500/30 ring-inset dark:text-amber-300">
                   <Sparkles aria-hidden="true" className="size-3" />

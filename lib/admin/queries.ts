@@ -166,20 +166,22 @@ export async function getAdminData(): Promise<AdminData> {
       getAdminApis(db),
       getSubmissionRows(db),
       getUsers(db),
-      db.from("user_plans").select("plan").in("plan", ["pro", "team"]),
+      db.from("user_plans").select("user_id, plan").in("plan", ["pro", "team"]),
       count(db.from("chat_sessions").select("id", { count: "exact", head: true })),
       count(db.from("chat_messages").select("id", { count: "exact", head: true })),
     ])
 
   const emailById = new Map(users.map((u) => [u.id, u.email]))
   const slugById = new Map(apis.map((a) => [a.id, a.slug]))
-  const paid = (plans.data ?? []) as { plan: string }[]
+  const paid = (plans.data ?? []) as { user_id: string; plan: string }[]
+  const paidUsers = new Set(paid.map((p) => p.user_id))
   const pro = paid.filter((p) => p.plan === "pro").length
   const team = paid.filter((p) => p.plan === "team").length
 
   const submissions: AdminSubmission[] = submissionRows.map((row) => ({
     id: row.id,
     submitterEmail: row.user_id ? (emailById.get(row.user_id) ?? null) : null,
+    priority: Boolean(row.user_id && paidUsers.has(row.user_id)),
     name: row.name,
     tagline: row.tagline,
     description: row.description,
@@ -200,6 +202,18 @@ export async function getAdminData(): Promise<AdminData> {
     reviewedAt: row.reviewed_at ?? null,
     publishedSlug: row.published_api_id ? (slugById.get(row.published_api_id) ?? null) : null,
   }))
+  // Review queue: pending first, paid-plan (priority) submissions at the top,
+  // oldest first within each group (first come, first served).
+  submissions.sort((a, b) => {
+    const pendingA = a.status === "pending" ? 0 : 1
+    const pendingB = b.status === "pending" ? 0 : 1
+    if (pendingA !== pendingB) return pendingA - pendingB
+    if (pendingA === 0) {
+      if (a.priority !== b.priority) return a.priority ? -1 : 1
+      return a.createdAt.localeCompare(b.createdAt)
+    }
+    return b.createdAt.localeCompare(a.createdAt)
+  })
 
   const stats: AdminStats = {
     users: { total: totalUsers, pro, team, explorer: Math.max(0, totalUsers - pro - team) },

@@ -74,7 +74,7 @@ export function Field({
           <span
             className={cn(
               "text-xs tabular-nums",
-              counter.value > counter.max ? "text-destructive" : "text-muted-foreground/70"
+              counter.value > counter.max ? "text-destructive" : "text-muted-foreground"
             )}
           >
             {counter.value}/{counter.max}

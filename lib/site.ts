@@ -32,7 +32,7 @@ export const SITE_KEYWORDS = [
   "AI coding agent",
 ]
 
-/** Absolute URL for a site path ("/explore" → "https://apifinder.dev/explore"). */
+/** Absolute URL for a site path ("/explore" → "https://apifinder.app/explore"). */
 export function absoluteUrl(path = "/") {
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`
 }
@@ -53,10 +53,17 @@ export function shareMetadata({
   path,
   title,
   description,
+  ownImages = false,
 }: {
   path: string
   title?: string
   description?: string
+  /**
+   * The route has its own opengraph-image / twitter-image files (e.g.
+   * /api/[slug]): leave `images` out so Next fills them in from those files
+   * (explicit images here would win over them).
+   */
+  ownImages?: boolean
 }) {
   const shareTitle = title ? `${title} | ${SITE_NAME}` : SITE_TITLE
   const shareDescription = description ?? SITE_DESCRIPTION
@@ -69,20 +76,26 @@ export function shareMetadata({
       url: path,
       title: shareTitle,
       description: shareDescription,
-      images: [
-        {
-          url: "/opengraph-image",
-          width: 1200,
-          height: 630,
-          alt: SHARE_IMAGE_ALT,
-        },
-      ],
+      ...(ownImages
+        ? {}
+        : {
+            images: [
+              {
+                url: "/opengraph-image",
+                width: 1200,
+                height: 630,
+                alt: SHARE_IMAGE_ALT,
+              },
+            ],
+          }),
     },
     twitter: {
       card: "summary_large_image" as const,
       title: shareTitle,
       description: shareDescription,
-      images: [{ url: "/twitter-image", alt: SHARE_IMAGE_ALT }],
+      ...(ownImages
+        ? {}
+        : { images: [{ url: "/twitter-image", alt: SHARE_IMAGE_ALT }] }),
     },
   }
 }

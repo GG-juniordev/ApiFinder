@@ -11,6 +11,17 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#ffffff",
     theme_color: "#0ea5e9",
-    icons: [{ src: "/icon.png", sizes: "452x452", type: "image/png" }],
+    // Generated from app/icon.png (public/icons/*): standard install sizes
+    // plus a maskable version with the logo inside the safe zone.
+    icons: [
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      {
+        src: "/icons/maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
+    ],
   }
 }

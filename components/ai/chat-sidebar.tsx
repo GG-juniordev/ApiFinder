@@ -287,7 +287,7 @@ function ChatRow({
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute right-2.5 text-[11px] text-muted-foreground/70 tabular-nums transition-opacity group-focus-within/row:opacity-0 group-hover/row:opacity-0 pointer-coarse:hidden",
+            "pointer-events-none absolute right-2.5 text-[11px] text-muted-foreground tabular-nums transition-opacity group-focus-within/row:opacity-0 group-hover/row:opacity-0 pointer-coarse:hidden",
             menuOpen && "opacity-0"
           )}
         >
@@ -401,7 +401,7 @@ function AccountFooter({ account }: { account: SidebarAccount }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{user.name ?? "Your account"}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {limited ? user.email : `${plan === "team" ? "Team" : "Pro"} plan · unlimited AI`}
+            {limited ? user.email : `${plan === "team" ? "Team" : "Pro"} plan`}
           </p>
         </div>
       </div>
@@ -566,7 +566,7 @@ export function ChatSidebar({
         ) : (
           groups.map((group) => (
             <section key={group.label} aria-label={group.label} className="pb-1">
-              <h2 className="sticky top-0 z-10 bg-sidebar/95 px-2.5 pt-3 pb-1.5 font-display text-[10px] font-semibold tracking-wider text-muted-foreground/80 uppercase backdrop-blur-sm">
+              <h2 className="sticky top-0 z-10 bg-sidebar/95 px-2.5 pt-3 pb-1.5 font-display text-[10px] font-semibold tracking-wider text-muted-foreground uppercase backdrop-blur-sm">
                 {group.label}
                 {q && <span className="ml-1 tabular-nums">· {group.items.length}</span>}
               </h2>

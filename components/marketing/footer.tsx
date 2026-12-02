@@ -99,6 +99,11 @@ export function Footer() {
           <p>© {new Date().getFullYear()} API Finder. All rights reserved.</p>
           <p>Built for developers who&apos;d rather ship than search.</p>
         </div>
+        <p className="mt-3 text-xs text-slate-500/80 dark:text-zinc-500/80">
+          Product names, logos and brands are property of their respective
+          owners and are used for identification only. Listing an API does
+          not imply endorsement.
+        </p>
       </div>
     </footer>
   )

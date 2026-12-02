@@ -203,5 +203,4 @@ export function showcaseApi(slug: string): ShowcaseApi {
   return found
 }
 
-/** Size of the real catalog, for marketing copy (lib/apis/seed-data*.ts). */
-export const CATALOG_SIZE_LABEL = "250+"
+export { CATALOG_SIZE_LABEL } from "@/lib/apis/constants"

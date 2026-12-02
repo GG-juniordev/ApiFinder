@@ -14,6 +14,7 @@ import {
   Bookmark,
   Compass,
   CreditCard,
+  Crown,
   LayoutDashboard,
   LogIn,
   Menu as MenuIcon,
@@ -21,6 +22,7 @@ import {
   Search,
   Send,
   Sparkles,
+  Users,
 } from "lucide-react"
 
 import Icon from "@/components/ui/Icon"
@@ -64,6 +66,14 @@ const PRIMARY: NavItem[] = [
     match: ["/dashboard"],
   },
 ]
+
+/** Team plan (owners and members): the team's shared stacks and favorites. */
+const TEAM_ITEM: NavItem = {
+  href: "/team",
+  label: "Team",
+  icon: Users,
+  match: ["/team"],
+}
 
 /** Extra destinations in the mobile menu (desktop has them elsewhere). */
 const MOBILE_EXTRA: NavItem[] = [
@@ -116,7 +126,12 @@ export function AppNavbar({
   const mod = useModifierKey()
   const visitor = user === null
   const free = !visitor && plan === "explorer"
-  const primary = visitor ? VISITOR_PRIMARY : PRIMARY
+  const team = !visitor && plan === "team"
+  const primary = visitor
+    ? VISITOR_PRIMARY
+    : team
+      ? [...PRIMARY, TEAM_ITEM]
+      : PRIMARY
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     const delta = latest - (scrollY.getPrevious() ?? 0)
@@ -139,17 +154,23 @@ export function AppNavbar({
       // Keyboard users must never tab into a hidden bar.
       onFocusCapture={() => setNavHidden(false)}
       className={cn(
-        "fixed inset-x-0 top-0 z-50 h-16 border-b backdrop-blur-xl backdrop-saturate-150 transition-[background-color,border-color] duration-200",
+        "fixed inset-x-0 top-0 z-50 h-16 border-b transition-[background-color,border-color] duration-200 md:backdrop-blur-md",
+        // Near-opaque on phones (no blur: cheaper scrolling on mobile GPUs).
         scrolled
-          ? "border-border bg-background/85"
-          : "border-border/60 bg-background/70"
+          ? "border-border bg-background/95 md:bg-background/85"
+          : "border-border/60 bg-background/95 md:bg-background/75"
       )}
     >
       <nav
         aria-label="App"
         className="mx-auto flex h-full max-w-[96rem] items-center gap-2 px-4 sm:px-6"
       >
-        <MobileNavMenu pathname={pathname} free={free} visitor={visitor} />
+        <MobileNavMenu
+          pathname={pathname}
+          free={free}
+          visitor={visitor}
+          team={team}
+        />
 
         {/* Brand */}
         <Link
@@ -207,7 +228,7 @@ export function AppNavbar({
             onFocus={prefetchSearchIndex}
             aria-label={`Search ${apiCount} APIs`}
             aria-keyshortcuts="Meta+K Control+K"
-            className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 lg:h-9 lg:w-64 lg:justify-start lg:gap-2 lg:border lg:border-border lg:px-3 lg:hover:border-foreground/15 lg:hover:bg-muted/50"
+            className="flex size-10 items-center justify-center rounded-lg text-muted-foreground md:size-9 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 lg:h-9 lg:w-52 lg:justify-start xl:w-64 lg:gap-2 lg:border lg:border-border lg:px-3 lg:hover:border-foreground/15 lg:hover:bg-muted/50"
           >
             <Search aria-hidden="true" className="size-4 shrink-0" />
             <span className="hidden text-sm lg:inline">Search APIs</span>
@@ -240,9 +261,43 @@ export function AppNavbar({
           {free && (
             <Link
               href="/pricing"
-              className="hidden h-9 items-center rounded-lg px-3 text-sm font-medium text-sky-600 transition-colors outline-none hover:bg-sky-500/10 focus-visible:ring-2 focus-visible:ring-sky-500 lg:flex dark:text-sky-400"
+              title="Upgrade to Pro"
+              // Keep "Upgrade" as-is under browser page translation (Chrome,
+              // Edge…): `translate="no"` is the standard, `notranslate` is
+              // what Google Translate also checks.
+              translate="no"
+              // Premium pill: one-color sky border with a soft sky tint,
+              // crown + gradient label + PRO tag, and a light sweep on
+              // hover. Crown only from lg to xl (the navbar has no room for
+              // the label between 1024 and 1280px); labelled from xl.
+              // Phones and tablets get it in the navigation menu.
+              className="notranslate group/upgrade relative isolate hidden h-9 shrink-0 items-center overflow-hidden rounded-lg border border-sky-500/45 bg-background transition-[border-color,box-shadow,translate] outline-none hover:border-sky-500/80 hover:shadow-[0_4px_18px_-4px_rgb(14_165_233/0.5)] focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:active:translate-y-px lg:flex"
             >
-              Upgrade
+              {/* Decorative layers, under the content (-z-10 inside `isolate`). */}
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 bg-sky-500/10"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-0 left-0 -z-10 w-10 -translate-x-full -skew-x-12 bg-linear-to-r from-transparent via-white/40 to-transparent duration-0 motion-safe:transition-[translate] motion-safe:ease-in-out motion-safe:group-hover/upgrade:translate-x-[10rem] motion-safe:group-hover/upgrade:duration-700 dark:via-white/25"
+              />
+              {/* Content. */}
+              <span className="flex items-center gap-1.5 px-2.5 xl:pr-1.5 xl:pl-3">
+                <Crown
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-amber-500 drop-shadow-[0_1px_2px_rgb(245_158_11/0.35)] dark:text-amber-400"
+                />
+                <span className="sr-only bg-linear-to-r from-sky-600 to-indigo-600 bg-clip-text text-sm font-semibold whitespace-nowrap text-transparent xl:not-sr-only dark:from-sky-300 dark:to-indigo-300">
+                  Upgrade
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="hidden h-5 items-center rounded-[5px] bg-linear-to-r from-sky-500 to-indigo-500 px-1.5 font-display text-[10px] font-semibold tracking-wider text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] xl:inline-flex"
+                >
+                  PRO
+                </span>
+              </span>
             </Link>
           )}
 
@@ -251,12 +306,13 @@ export function AppNavbar({
               {/* Submission reviews: always visible, so the badge is too. */}
               <NotificationsMenu initialUnread={unreadNotifications} />
 
-              {/* Quick access to favorites (also in the profile menu). */}
-              <SavedMenu className="hidden sm:flex" />
+              {/* Quick access to favorites (also in the profile menu); hidden at md,
+                  where the desktop links leave no room for it. */}
+              <SavedMenu className="hidden sm:flex md:hidden lg:flex" />
 
               <Link
                 href="/ai"
-                className="flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3 text-sm font-medium text-background transition-[opacity,translate] outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:active:translate-y-px"
+                className="flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg bg-foreground md:h-9 md:min-w-0 px-3 text-sm font-medium text-background transition-[opacity,translate] outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:active:translate-y-px"
               >
                 <Plus aria-hidden="true" className="size-4" />
                 <span className="hidden sm:inline">New project</span>
@@ -285,16 +341,18 @@ function MobileNavMenu({
   pathname,
   free,
   visitor,
+  team,
 }: {
   pathname: string
   free: boolean
   visitor: boolean
+  team: boolean
 }) {
   return (
     <Menu.Root>
       <Menu.Trigger
         aria-label="Open navigation menu"
-        className="-ml-1.5 flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 data-popup-open:bg-muted data-popup-open:text-foreground md:hidden"
+        className="-ml-1.5 flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 data-popup-open:bg-muted data-popup-open:text-foreground md:hidden"
       >
         <MenuIcon aria-hidden="true" className="size-5" />
       </Menu.Trigger>
@@ -313,7 +371,7 @@ function MobileNavMenu({
           >
             {(visitor
               ? [...VISITOR_PRIMARY, ...VISITOR_MOBILE_EXTRA]
-              : [...PRIMARY, ...MOBILE_EXTRA]
+              : [...PRIMARY, ...(team ? [TEAM_ITEM] : []), ...MOBILE_EXTRA]
             ).map((item) => {
               const active = isActive(item, pathname)
               return (
@@ -358,12 +416,14 @@ function MobileNavMenu({
                 <Menu.Separator className="my-1 h-px bg-border" />
                 <Menu.LinkItem
                   render={<Link href="/pricing" />}
+                  // Not translated by browser page translation (see navbar).
+                  translate="no"
                   className={cn(
                     menuItem,
-                    "text-sky-600 dark:text-sky-400 [&_svg]:text-sky-500"
+                    "notranslate font-semibold text-sky-600 dark:text-sky-400 [&_svg]:text-amber-500"
                   )}
                 >
-                  <Sparkles aria-hidden="true" />
+                  <Crown aria-hidden="true" />
                   Upgrade to Pro
                 </Menu.LinkItem>
               </>

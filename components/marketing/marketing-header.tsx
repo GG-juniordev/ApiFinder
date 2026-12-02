@@ -44,10 +44,10 @@ export function MarketingHeader({ children }: { children: ReactNode }) {
       // Keyboard users must never tab into a hidden bar.
       onFocusCapture={() => setHidden(false)}
       className={cn(
-        "sticky top-0 z-50 border-b backdrop-blur-md backdrop-saturate-150 transition-[background-color,border-color] duration-200",
+        "sticky top-0 z-50 border-b transition-[background-color,border-color] duration-200 md:backdrop-blur-md",
         scrolled
-          ? "border-slate-200/80 bg-white/90 dark:bg-background/90"
-          : "border-slate-200/60 bg-white/75 dark:bg-background/75"
+          ? "border-slate-200/80 bg-white/95 md:bg-white/90 dark:bg-background/95 md:dark:bg-background/90"
+          : "border-slate-200/60 bg-white/95 md:bg-white/75 dark:bg-background/95 md:dark:bg-background/75"
       )}
     >
       {children}

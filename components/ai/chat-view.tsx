@@ -7,10 +7,13 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  useTransition,
   type ReactNode,
 } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useChat } from "@ai-sdk/react"
+import { toast } from "sonner"
 import {
   DefaultChatTransport,
   lastAssistantMessageIsCompleteWithToolCalls,
@@ -18,13 +21,16 @@ import {
 import {
   AlertCircle,
   ArrowDown,
+  Check,
   Clock,
   Code2,
   Crown,
   FolderKanban,
   Layers,
+  Loader2,
   MessageSquare,
   RotateCcw,
+  Share2,
   Sparkles,
   Terminal,
   X,
@@ -47,10 +53,14 @@ import {
   SkillsBundleDialog,
   useSkillsBundle,
 } from "@/components/ai/skills-bundle-dialog"
-import type { AddToStack } from "@/components/ai/recommendation-card"
+import type {
+  AddToStack,
+  RemoveFromStack,
+} from "@/components/ai/recommendation-card"
 import type { UpgradeReason } from "@/components/ai/upgrade-dialog"
 import { ApiLogo } from "@/components/app/api-logo"
 import { addToStack, removeFromStack } from "@/lib/ai/actions"
+import { setProjectShared } from "@/lib/team/actions"
 import {
   EMPTY_CONTEXT,
   languageLabel,
@@ -72,6 +82,8 @@ export type PlanInfo = {
   plan: PlanId
   modelLabel: string
   usage: Usage
+  /** The user's team, if they have a seat (enables "Share with team"). */
+  team: { name: string } | null
 }
 
 const PLAN_NAMES: Record<PlanId, string> = {
@@ -155,7 +167,7 @@ function useIsClient() {
   )
 }
 
-/** "11 / 15 daily messages left" for free-plan users. */
+/** "7 / 10 daily messages left" for free-plan users. */
 function DailyCounter({
   remaining,
   limit,
@@ -292,8 +304,10 @@ export function ChatView({
   persisted,
   initialMessages,
   initialStack,
+  initialShared,
   initialContext,
   initialAgentPrompt,
+  initialPrompt,
   seedApi,
   planInfo,
   projectCount,
@@ -308,8 +322,12 @@ export function ChatView({
   persisted: boolean
   initialMessages: ChatUIMessage[]
   initialStack: StackItem[]
+  /** The stack is shared with the user's team. */
+  initialShared: boolean
   initialContext: ChatContext
   initialAgentPrompt: { text: string; at: string | null } | null
+  /** Text to pre-fill in the message box (not sent until the user does). */
+  initialPrompt?: string
   seedApi: SeedApi | null
   planInfo: PlanInfo
   /** Saved project chats right now (optimistic, from the sidebar). */
@@ -327,6 +345,67 @@ export function ChatView({
 
   const [stack, setStack] = useState<StackItem[]>(initialStack)
   const [stackOpen, setStackOpen] = useState(false)
+  const [sharedWithTeam, setSharedWithTeam] = useState(initialShared)
+  const [sharePending, startShare] = useTransition()
+  const router = useRouter()
+
+  function toggleTeamShare() {
+    updateTeamShare(!sharedWithTeam)
+  }
+
+  function updateTeamShare(next: boolean) {
+    if (!planInfo.team) return
+    const teamName = planInfo.team.name
+    setSharedWithTeam(next)
+    startShare(async () => {
+      const result = await setProjectShared(chatId, next)
+      if (!result.ok) {
+        setSharedWithTeam(!next)
+        toast.error(result.error)
+        return
+      }
+      if (next) {
+        toast.success(`Shared with ${teamName}.`, {
+          description: "Teammates can now edit the stack and leave feedback.",
+          action: { label: "Open Team", onClick: () => router.push("/team") },
+        })
+      } else {
+        toast.success("No longer shared with your team.")
+      }
+    })
+  }
+
+  // "Share with your team?" the first time a project's stack gets an API
+  // (0 → 1), once per project. Remembered per browser, so removing and
+  // re-adding APIs doesn't ask again.
+  const prevStackCount = useRef(initialStack.length)
+  const updateTeamShareRef = useRef(updateTeamShare)
+  useEffect(() => {
+    updateTeamShareRef.current = updateTeamShare
+  })
+  const team = planInfo.team
+  useEffect(() => {
+    const before = prevStackCount.current
+    prevStackCount.current = stack.length
+    if (before !== 0 || stack.length !== 1 || !team || sharedWithTeam) return
+    const key = `apifinder:share-asked:${chatId}`
+    try {
+      if (localStorage.getItem(key)) return
+      localStorage.setItem(key, "1")
+    } catch {
+      // Storage blocked: ask anyway (at worst, once per page load).
+    }
+    toast(`Share this project with ${team.name}?`, {
+      description:
+        "Teammates see its stack on the Team page and can add APIs and leave feedback.",
+      duration: 12000,
+      action: {
+        label: "Share",
+        onClick: () => updateTeamShareRef.current(true),
+      },
+      cancel: { label: "Not now", onClick: () => {} },
+    })
+  }, [stack.length, team, sharedWithTeam, chatId])
   const [agentOpen, setAgentOpen] = useState(false)
   const [skillsOpen, setSkillsOpen] = useState(false)
   /** Set when the server reports the daily limit (counter may be stale). */
@@ -337,7 +416,7 @@ export function ChatView({
   const firstMessageRef = useRef<string | null>(null)
 
   const { usage } = planInfo
-  const limited = usage.daily.limit !== null
+  const limited = usage.free
 
   const seedSlug = seedApi?.slug ?? null
   // Only the newest message is sent; the server loads the history. The
@@ -477,21 +556,49 @@ export function ChatView({
   // ---------------------------------------------------------------------------
   const scrollRef = useRef<HTMLDivElement>(null)
   const [atBottom, setAtBottom] = useState(true)
+  // The jump-to-latest arrow shows only while the user scrolls *down* (on
+  // the way to the latest message); scrolling up to read hides it so it
+  // doesn't sit on top of the content.
+  const [showJump, setShowJump] = useState(false)
+  const lastScrollTop = useRef(0)
+  /** True during the smooth scroll started by the arrow itself. */
+  const jumping = useRef(false)
 
   useEffect(() => {
     const el = scrollRef.current
-    if (el && atBottom) el.scrollTop = el.scrollHeight
+    // Follow new messages. An empty chat (welcome + templates) stays at the
+    // top: on phones it's taller than the screen, and jumping to its end
+    // would hide the heading and composer.
+    if (el && atBottom && messages.length > 0) el.scrollTop = el.scrollHeight
   }, [messages, status, atBottom])
 
   function onScroll() {
     const el = scrollRef.current
     if (!el) return
-    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80)
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+    const delta = el.scrollTop - lastScrollTop.current
+    lastScrollTop.current = el.scrollTop
+    setAtBottom(nearBottom)
+
+    if (nearBottom) {
+      jumping.current = false
+      setShowJump(false)
+    } else if (jumping.current && delta >= 0) {
+      return
+    } else if (delta > 2) {
+      setShowJump(true)
+    } else if (delta < -2) {
+      // Scrolling up also cancels an in-progress jump.
+      jumping.current = false
+      setShowJump(false)
+    }
   }
 
   function scrollToBottom() {
     const el = scrollRef.current
     if (!el) return
+    jumping.current = true
+    setShowJump(false)
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" })
   }
 
@@ -602,6 +709,21 @@ export function ChatView({
     [stack]
   )
 
+  /** Remove from a recommendation card, which only knows the API's name. */
+  const onRemoveByName: RemoveFromStack = useCallback(
+    async (name) => {
+      const item = stack.find(
+        (i) => i.name.toLowerCase() === name.toLowerCase()
+      )
+      if (!item) return { ok: true }
+      const result = await removeFromStack(item.id)
+      if (!result.ok) return { ok: false, error: result.error }
+      setStack((items) => items.filter((i) => i.id !== item.id))
+      return { ok: true }
+    },
+    [stack]
+  )
+
   const last = messages.at(-1)
   const pendingQuestion =
     !busy && last?.role === "assistant"
@@ -637,6 +759,7 @@ export function ChatView({
     onAnswerContext,
     isInStack,
     onAdd,
+    onRemove: onRemoveByName,
   }
 
   const showThinking =
@@ -761,6 +884,7 @@ export function ChatView({
         busy={busy}
         disabled={dailyExhausted || projectBlocked}
         autoFocus={empty && !projectBlocked}
+        initialText={empty ? initialPrompt : undefined}
         placeholder={
           dailyExhausted
             ? "Daily free messages used. Upgrade to keep going."
@@ -786,7 +910,7 @@ export function ChatView({
         <div className="mt-2 flex justify-center">
           <DailyCounter
             remaining={dailyRemaining}
-            limit={usage.daily.limit!}
+            limit={usage.daily.limit}
             resetAt={dailyResetAt}
           />
         </div>
@@ -831,6 +955,38 @@ export function ChatView({
         >
           {planInfo.modelLabel} · {PLAN_NAMES[planInfo.plan]}
         </span>
+
+        {/* Team members: share this project's stack in one click. */}
+        {planInfo.team && !empty && (
+          <button
+            type="button"
+            onClick={toggleTeamShare}
+            disabled={sharePending}
+            aria-pressed={sharedWithTeam}
+            title={
+              sharedWithTeam
+                ? `Shared with ${planInfo.team.name}. Click to stop sharing.`
+                : `Share this project's stack with ${planInfo.team.name}`
+            }
+            className={cn(
+              "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-60",
+              sharedWithTeam
+                ? "border-sky-500/40 bg-sky-500/10 text-sky-700 hover:bg-sky-500/15 dark:text-sky-300"
+                : "bg-background hover:bg-muted"
+            )}
+          >
+            {sharePending ? (
+              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            ) : sharedWithTeam ? (
+              <Check aria-hidden="true" className="size-4" />
+            ) : (
+              <Share2 aria-hidden="true" className="size-4 text-sky-500" />
+            )}
+            <span className="hidden sm:inline">
+              {sharedWithTeam ? "Shared" : "Share"}
+            </span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -886,14 +1042,26 @@ export function ChatView({
           )}
         </div>
 
-        {!atBottom && !empty && (
+        {/* Always mounted so it can animate out as well as in. */}
+        {!empty && (
           <button
             type="button"
             onClick={scrollToBottom}
             aria-label="Scroll to latest message"
-            className="absolute bottom-3 left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border bg-background shadow-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sky-500"
+            aria-hidden={!(showJump && !atBottom)}
+            tabIndex={showJump && !atBottom ? 0 : -1}
+            className={cn(
+              "group/jump absolute bottom-4 left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border bg-background/85 text-muted-foreground shadow-lg shadow-black/10 backdrop-blur-md outline-none hover:border-sky-500/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500 active:scale-90",
+              "transition-[opacity,translate,scale,color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity",
+              showJump && !atBottom
+                ? "translate-y-0 scale-100 opacity-100"
+                : "pointer-events-none translate-y-3 scale-90 opacity-0"
+            )}
           >
-            <ArrowDown aria-hidden="true" className="size-4" />
+            <ArrowDown
+              aria-hidden="true"
+              className="size-4 transition-transform duration-200 group-hover/jump:translate-y-0.5"
+            />
           </button>
         )}
       </div>
@@ -927,14 +1095,14 @@ export function ChatView({
                 <span className="ml-auto">
                   <DailyCounter
                     remaining={dailyRemaining}
-                    limit={usage.daily.limit!}
+                    limit={usage.daily.limit}
                     resetAt={dailyResetAt}
                   />
                 </span>
               )}
             </div>
             {composerBlock}
-            <p className="mt-2 text-center text-[11px] text-muted-foreground/70">
+            <p className="mt-2 text-center text-[11px] text-muted-foreground">
               AI recommendations can be wrong. Check pricing and docs before you
               commit.
             </p>
@@ -947,6 +1115,16 @@ export function ChatView({
         onOpenChange={setStackOpen}
         items={stack}
         onRemove={onRemove}
+        team={
+          planInfo.team
+            ? {
+                name: planInfo.team.name,
+                chatId,
+                shared: sharedWithTeam,
+                onSharedChange: setSharedWithTeam,
+              }
+            : null
+        }
         onGenerateAgentPrompt={openAgentPrompt}
         onDownloadSkills={openSkillsBundle}
       />

@@ -104,6 +104,8 @@ export function SavedLibrary({ initial }: { initial: SavedApi[] }) {
       return
     }
     toast(`Removed ${api.name} from Saved`, {
+      // Long enough to reach Undo (the default 4s is tight).
+      duration: 8000,
       action: {
         label: "Undo",
         onClick: async () => {
@@ -137,7 +139,7 @@ export function SavedLibrary({ initial }: { initial: SavedApi[] }) {
           )}
         >
           <Compass aria-hidden="true" className="size-4" />
-          Explore Catalog
+          Browse the catalog
         </Link>
       </div>
     )
@@ -149,7 +151,7 @@ export function SavedLibrary({ initial }: { initial: SavedApi[] }) {
       {/* Follows the hide-on-scroll navbar (as on Explore) so no gap opens above it. */}
       <div
         className={cn(
-          "sticky z-40 -mx-4 mb-6 space-y-3 border-b border-border/70 bg-background/90 px-4 py-3 backdrop-blur-xl backdrop-saturate-150 transition-[top] duration-300 ease-out motion-reduce:transition-none sm:-mx-6 sm:px-6",
+          "sticky z-40 -mx-4 mb-6 space-y-3 border-b border-border/70 bg-background px-4 py-3 transition-[top] duration-300 ease-out motion-reduce:transition-none sm:-mx-6 sm:px-6 md:bg-background/90 md:backdrop-blur-md",
           navHidden ? "top-0" : "top-16"
         )}
       >

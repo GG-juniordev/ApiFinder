@@ -1,4 +1,4 @@
-import { EXPLORER_DAILY_MESSAGES } from "@/lib/pricing"
+import { EXPLORER_DAILY_MESSAGES, PRO_DAILY_MESSAGES } from "@/lib/pricing"
 import { CATALOG_SIZE_LABEL } from "@/lib/marketing/showcase"
 
 /**
@@ -18,7 +18,7 @@ export const LANDING_FAQ = [
   },
   {
     question: "Is API Finder free?",
-    answer: `Yes. Browsing the directory, API key links and SDK snippets are free forever, and the Explorer plan includes ${EXPLORER_DAILY_MESSAGES} AI Architect messages a day with no credit card. Pro adds unlimited AI messages, a stronger model, and MCP configs in your skills bundle.`,
+    answer: `Yes. Browsing the directory, API key links and SDK snippets are free forever, and the Explorer plan includes ${EXPLORER_DAILY_MESSAGES} AI Architect messages a day with no credit card. Pro raises that to ${PRO_DAILY_MESSAGES} messages a day and adds a stronger model and MCP configs in your skills bundle.`,
   },
   {
     question: "How do the direct “Get API Key” links work?",

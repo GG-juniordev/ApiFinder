@@ -15,10 +15,6 @@ import { cn } from "@/lib/utils"
 
 const button =
   "inline-flex h-9 flex-1 items-center justify-center rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-popover"
-const primary = cn(
-  button,
-  "bg-sky-500 font-semibold text-zinc-950 hover:bg-sky-400"
-)
 const secondary = cn(
   button,
   "border border-border bg-background text-foreground hover:bg-muted"
@@ -188,9 +184,10 @@ export function CookieBanner() {
               >
                 Essential only
               </button>
+              {/* Same style as "Essential only": equal prominence (EDPB). */}
               <button
                 type="button"
-                className={primary}
+                className={secondary}
                 onClick={() => choose({ analytics: true })}
               >
                 Accept all

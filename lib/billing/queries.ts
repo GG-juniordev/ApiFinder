@@ -54,6 +54,19 @@ export async function getBilling(): Promise<Billing> {
   }
 }
 
+/** The caller's current Stripe subscription id, if any. */
+export async function getStripeSubscriptionId(): Promise<string | null> {
+  const supabase = createClient(await cookies())
+  const { data } = await supabase
+    .from("user_plans")
+    .select("stripe_subscription_id")
+    .maybeSingle()
+  return (
+    (data as { stripe_subscription_id: string | null } | null)
+      ?.stripe_subscription_id ?? null
+  )
+}
+
 /** The caller's Stripe customer id, if they've ever checked out. */
 export async function getStripeCustomerId(): Promise<string | null> {
   const supabase = createClient(await cookies())
@@ -61,5 +74,8 @@ export async function getStripeCustomerId(): Promise<string | null> {
     .from("user_plans")
     .select("stripe_customer_id")
     .maybeSingle()
-  return (data as { stripe_customer_id: string | null } | null)?.stripe_customer_id ?? null
+  return (
+    (data as { stripe_customer_id: string | null } | null)
+      ?.stripe_customer_id ?? null
+  )
 }

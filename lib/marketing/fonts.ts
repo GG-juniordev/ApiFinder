@@ -12,14 +12,16 @@ const plex = IBM_Plex_Sans({
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  // 700 isn't used with the display font (keep it out of the download).
+  weight: ["400", "500", "600"],
   variable: "--font-jetbrains",
   display: "swap",
 })
 
 /**
- * Defines the marketing font variables (`--font-plex`, `--font-jetbrains`)
- * consumed by the `font-text` / `font-display` utilities. Apply to the layout
- * wrapper and to anything portalled outside it (e.g. the mobile sheet).
+ * Defines the font variables (`--font-plex`, `--font-jetbrains`) consumed
+ * by `font-text` / `font-display` and, through globals.css, by `font-sans` /
+ * `font-mono`. Set on <html> in app/layout.tsx (the only fonts the site
+ * loads); wrappers may also apply it, which is harmless.
  */
 export const marketingFonts = cn(plex.variable, jetbrains.variable)

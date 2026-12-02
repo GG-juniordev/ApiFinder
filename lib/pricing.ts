@@ -1,3 +1,6 @@
+import { CATALOG_SIZE_LABEL } from "@/lib/apis/constants"
+import { LEGAL } from "@/lib/legal"
+
 /**
  * Plans and prices: single source of truth for the /pricing page, checkout,
  * Settings → Billing and the landing page.
@@ -16,7 +19,23 @@ export type PlanId = "explorer" | "pro" | "team"
  */
 export const EXPLORER_PROJECT_LIMIT = 5
 /** AI messages per rolling 24 hours (chat turns and agent prompts). */
-export const EXPLORER_DAILY_MESSAGES = 15
+export const EXPLORER_DAILY_MESSAGES = 10
+
+/**
+ * Fair-use caps for paid plans (AI messages per rolling 24 hours, per
+ * person; on Team each seat gets its own allowance). Generous enough that
+ * real daily use never hits them; they exist to bound the cost of scripted
+ * or shared accounts.
+ */
+export const PRO_DAILY_MESSAGES = 150
+export const TEAM_DAILY_MESSAGES = 300
+
+/** Daily AI message allowance for a plan (rolling 24 hours). */
+export function dailyMessageLimit(plan: PlanId): number {
+  if (plan === "team") return TEAM_DAILY_MESSAGES
+  if (plan === "pro") return PRO_DAILY_MESSAGES
+  return EXPLORER_DAILY_MESSAGES
+}
 
 /** Discount applied to yearly billing (shown as "Save 25%"). */
 export const YEARLY_DISCOUNT = 0.25
@@ -64,7 +83,7 @@ export const PLANS: Plan[] = [
     monthlyPrice: 0,
     badge: "Free forever",
     features: [
-      { label: "Full access to 250+ curated APIs" },
+      { label: `Full access to ${CATALOG_SIZE_LABEL} curated APIs` },
       { label: "Direct “Get API Key” links" },
       { label: `Up to ${EXPLORER_PROJECT_LIMIT} AI project chats` },
       {
@@ -86,11 +105,11 @@ export const PLANS: Plan[] = [
     features: [
       { label: "Unlimited AI project chats" },
       {
-        label: `High-priority AI on Claude ${AI_MODEL_LABELS.paid}, with higher daily limits`,
+        label: `Up to ${PRO_DAILY_MESSAGES} AI messages a day on Claude ${AI_MODEL_LABELS.paid}`,
       },
       {
         label:
-          "Higher-limit 1-click agent setup prompts (Cursor, Claude Code, Windsurf)",
+          "1-click agent setup prompts (Cursor, Claude Code, Windsurf) with long, detailed output",
       },
       { label: "MCP server & Agent Skills detection" },
       { label: "Priority API submission review" },
@@ -106,10 +125,11 @@ export const PLANS: Plan[] = [
     badge: `Up to ${TEAM_SEATS} seats`,
     features: [
       { label: "Everything in Pro" },
-      { label: `Up to ${TEAM_SEATS} developer seats`, soon: true },
-      { label: "Shared project stacks & team API favorites", soon: true },
-      { label: "Priority support" },
-      { label: "1 Featured API placement credit per quarter" },
+      { label: `Up to ${TEAM_SEATS} developer seats` },
+      { label: `Up to ${TEAM_DAILY_MESSAGES} AI messages a day per seat` },
+      { label: "Shared project stacks & team API favorites" },
+      { label: "Priority email support" },
+      { label: "1 Featured API placement per quarter, on request" },
     ],
     guestCta: "Start with Team",
     memberCta: "Upgrade to Team",
@@ -137,7 +157,6 @@ export function planHref(plan: Plan, cycle: BillingCycle, signedIn: boolean) {
 
 /** Feature comparison: values are [Explorer, Pro, Team]. */
 export type ComparisonValue = boolean | string | { soon: true }
-const SOON = { soon: true } as const
 
 export const COMPARISON: {
   group: string
@@ -149,7 +168,7 @@ export const COMPARISON: {
   {
     group: "Discovery",
     rows: [
-      { label: "Browse 250+ curated APIs", values: [true, true, true] },
+      { label: `Browse ${CATALOG_SIZE_LABEL} curated APIs`, values: [true, true, true] },
       { label: "Direct “Get API Key” links", values: [true, true, true] },
       {
         label: "Filter by category, language, protocol and pricing",
@@ -184,8 +203,8 @@ export const COMPARISON: {
         label: "AI messages",
         values: [
           `${EXPLORER_DAILY_MESSAGES} / day`,
-          "Higher limits",
-          "Higher limits",
+          `${PRO_DAILY_MESSAGES} / day`,
+          `${TEAM_DAILY_MESSAGES} / day per seat`,
         ],
       },
       {
@@ -200,7 +219,11 @@ export const COMPARISON: {
     rows: [
       {
         label: "1-click agent setup prompts (Cursor, Claude Code, Windsurf)",
-        values: ["Within daily limit", "Higher limits", "Higher limits"],
+        values: [
+          "Within daily limit",
+          "Within daily limit",
+          "Within daily limit",
+        ],
       },
       {
         label: "MCP server & Agent Skills detection",
@@ -214,14 +237,14 @@ export const COMPARISON: {
       { label: "Developer seats", values: ["1", "1", `Up to ${TEAM_SEATS}`] },
       {
         label: "Shared project stacks & team favorites",
-        values: [false, false, SOON],
+        values: [false, false, true],
       },
       { label: "Priority API submission review", values: [false, true, true] },
       {
         label: "Featured API placement",
-        values: [false, false, "1 / quarter"],
+        values: [false, false, "1 / quarter, on request"],
       },
-      { label: "Priority support", values: [false, false, true] },
+      { label: "Priority email support", values: [false, false, true] },
     ],
   },
 ]
@@ -233,7 +256,7 @@ export const PRICING_FAQ = [
   },
   {
     question: "What happens when I hit the free AI limits?",
-    answer: `You can keep browsing and reading your saved chats. Each message comes back 24 hours after you use it. To free a project slot, delete an old chat. Pro removes the project cap and raises the daily limits.`,
+    answer: `You can keep browsing and reading your saved chats. Each message comes back 24 hours after you use it. To free a project slot, delete an old chat. Pro removes the project cap and raises the allowance to ${PRO_DAILY_MESSAGES} messages a day (${TEAM_DAILY_MESSAGES} per seat on Team).`,
   },
   {
     question: "Which AI models power API Finder?",
@@ -245,16 +268,21 @@ export const PRICING_FAQ = [
       "Yes. You can cancel from Settings → Billing whenever you like. Paid features stay on until the end of your billing period, then your account moves back to Explorer. Plan changes are prorated automatically.",
   },
   {
+    question: "Do prices include tax?",
+    answer:
+      "No. Prices are in USD and exclude VAT and sales tax. Stripe, which sells our subscriptions as merchant of record, calculates any tax from your billing address and shows it before you pay; the checkout page shows an estimate for your country first.",
+  },
+  {
     question: "How does yearly billing work?",
-    answer: `Yearly plans are billed once a year and cost ${YEARLY_DISCOUNT * 100}% less than paying monthly. You can switch between monthly and yearly billing at any time from the billing portal.`,
+    answer: `Yearly plans are billed once a year and cost ${YEARLY_DISCOUNT * 100}% less than paying monthly. You can switch between monthly and yearly billing at any time from Settings → Billing & plan.`,
   },
   {
     question: "How do API submissions work?",
     answer:
-      "Anyone with an account can submit an API for free from the Submit page. We review every submission before it's listed. Pro and Team submissions go to the front of the queue. Team plans also include one Featured placement credit each quarter.",
+      `Anyone with an account can submit an API for free from the Submit page. We review every submission before it's listed. Pro and Team submissions go to the front of the queue. Team plans also include one Featured placement each quarter: email ${LEGAL.billingEmail} with the API you'd like featured.`,
   },
   {
-    question: "Are Team seats available yet?",
-    answer: `Not yet. Seat management for up to ${TEAM_SEATS} developers and shared project stacks are in development; those features are marked “Soon”. Until they ship, a Team plan includes everything in Pro, plus priority support and the Featured placement credit.`,
+    question: "How do Team seats work?",
+    answer: `The Team plan covers up to ${TEAM_SEATS} developers, you included. Create your team on the Team page and share its invite link; teammates join with their own accounts and get the Team plan for as long as your subscription is active. Everyone on the team can share project stacks and keep a list of team favorite APIs.`,
   },
 ]

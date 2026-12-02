@@ -59,7 +59,10 @@ export function FilterBar({
   return (
     <div
       className={cn(
-        "sticky z-40 -mx-4 border-b border-border/70 bg-background/85 px-4 backdrop-blur-xl backdrop-saturate-150 transition-[top] duration-300 ease-out sm:-mx-6 sm:px-6",
+        // Opaque on phones: a blurred layer over a scrolling grid is the
+        // costliest thing to paint on mobile GPUs. (`top` follows the navbar;
+        // a transform would also shift the bar before it is stuck.)
+        "sticky z-40 -mx-4 border-b border-border/70 bg-background px-4 transition-[top] duration-300 ease-out motion-reduce:transition-none sm:-mx-6 sm:px-6 md:bg-background/90 md:backdrop-blur-md",
         navHidden ? "top-0" : "top-16"
       )}
     >
@@ -87,7 +90,9 @@ export function FilterBar({
         <div
           role="toolbar"
           aria-label="Filters and sorting"
-          className="-mx-1 flex scrollbar-none items-center gap-0.5 overflow-x-auto px-1 lg:ml-auto lg:overflow-visible [&::-webkit-scrollbar]:hidden"
+          // Below lg the row scrolls sideways: fade the right edge so the
+          // cut-off control reads as "more this way".
+          className="-mx-1 flex scrollbar-none items-center gap-0.5 overflow-x-auto px-1 pr-8 max-lg:mask-[linear-gradient(to_right,black_calc(100%-3rem),transparent)] lg:ml-auto lg:overflow-visible lg:pr-1 [&::-webkit-scrollbar]:hidden"
         >
           {current.saved && (
             <button
@@ -191,7 +196,7 @@ function CategoryTab({
       )}
     >
       {label}
-      <span className={cn("text-[11px] tabular-nums", selected ? "text-sky-600 dark:text-sky-400" : "text-muted-foreground/70")}>
+      <span className={cn("text-[11px] tabular-nums", selected ? "text-sky-600 dark:text-sky-400" : "text-muted-foreground")}>
         {count}
       </span>
       <span

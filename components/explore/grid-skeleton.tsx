@@ -13,7 +13,7 @@ function Shimmer({ className }: { className?: string }) {
   )
 }
 
-/** Same shape as ApiCardView: header, two tagline lines, footer. */
+/** Same shape as ApiCardView: header, tagline, chips, footer. */
 export function CardSkeleton() {
   return (
     <div
@@ -24,20 +24,22 @@ export function CardSkeleton() {
         <div className="flex items-start gap-3.5">
           <Shimmer className="size-11 rounded-xl" />
           <div className="flex-1 space-y-2 pt-1">
-            <div className="flex items-center justify-between gap-3">
-              <Shimmer className="h-3.5 w-1/2 rounded" />
-              <Shimmer className="h-3 w-10 rounded" />
-            </div>
-            <Shimmer className="h-3 w-2/3 rounded" />
+            <Shimmer className="h-3.5 w-1/2 rounded" />
+            <Shimmer className="h-3 w-1/3 rounded" />
           </div>
         </div>
         <div className="mt-4 space-y-2">
           <Shimmer className="h-3 w-full rounded" />
           <Shimmer className="h-3 w-3/4 rounded" />
         </div>
+        <div className="mt-5 flex gap-1.5">
+          <Shimmer className="h-5 w-11 rounded-md" />
+          <Shimmer className="h-5 w-14 rounded-md" />
+          <Shimmer className="h-5 w-16 rounded-md" />
+        </div>
       </div>
-      <div className="flex h-12 items-center justify-between border-t border-border bg-muted/30 pr-3.5 pl-5">
-        <Shimmer className="h-3 w-14 rounded" />
+      <div className="flex h-12 items-center justify-between border-t border-border bg-muted/30 pr-3 pl-4">
+        <Shimmer className="h-6 w-16 rounded-full" />
         <Shimmer className="h-5 w-28 rounded" />
       </div>
     </div>

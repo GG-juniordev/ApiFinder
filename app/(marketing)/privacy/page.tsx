@@ -10,7 +10,7 @@ import { shareMetadata } from "@/lib/site"
 
 const TITLE = "Privacy Policy"
 const DESCRIPTION =
-  "What API Finder collects, why, who processes it (Supabase, Anthropic, Vercel, Stripe) and how to access, export or delete your data under the GDPR."
+  "What API Finder collects, why, who processes it (Supabase, Anthropic, Vercel, Stripe, Resend, Upstash) and how to access, export or delete your data under the GDPR."
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -25,7 +25,7 @@ const processors = [
   },
   {
     name: "Anthropic",
-    role: "Claude AI models. The messages you send in the AI workspace, and the API context we attach, are sent to Anthropic to generate replies. Anthropic doesn't use API inputs to train its models by default.",
+    role: "Claude AI models. The messages you send in the AI workspace, and the API context we attach, are sent to Anthropic to generate replies. When the AI searches the web for an answer, the search runs through Anthropic's web search tool. Anthropic doesn't use API inputs to train its models by default.",
   },
   {
     name: "Vercel",
@@ -33,7 +33,15 @@ const processors = [
   },
   {
     name: "Stripe",
-    role: "Payments for Pro and Team plans. Stripe collects and stores your card details; we never see or store them.",
+    role: "Sells Pro and Team subscriptions as merchant of record (Stripe Managed Payments): Stripe processes your payment, billing address and tax details as an independent controller under its own privacy policy, and calculates and collects sales tax and VAT. We never see or store your card details; we receive your subscription status, plan and billing period.",
+  },
+  {
+    name: "Resend",
+    role: "Sends our account emails (sign-up confirmation, password reset, security notices) to your email address.",
+  },
+  {
+    name: "Upstash",
+    role: "Short-lived request counters (keyed by account ID or IP address) that protect the service from abuse. They expire automatically within 24 hours.",
   },
   {
     name: "Google and GitHub",
@@ -108,7 +116,11 @@ const sections: LegalSection[] = [
           </li>
           <li>
             Standard <strong>server logs</strong> (IP address, browser, pages
-            requested), kept briefly for security and debugging.
+            requested), kept for up to 30 days for security and debugging.
+          </li>
+          <li>
+            <strong>Rate-limit counters</strong> (account ID or IP address and a
+            request count) that expire within 24 hours.
           </li>
         </ul>
       </>
@@ -146,8 +158,10 @@ const sections: LegalSection[] = [
     content: (
       <>
         <p>
-          We share personal data only with the service providers below. Each one
-          processes it for us under a data processing agreement.
+          We share personal data only with the service providers below. Each
+          one processes it for us under a data processing agreement, except
+          Stripe, which acts as an independent controller when it sells our
+          subscriptions as merchant of record.
         </p>
         <ul>
           {processors.map((p) => (
@@ -156,6 +170,13 @@ const sections: LegalSection[] = [
             </li>
           ))}
         </ul>
+        <p>
+          Logos in the AI workspace and on the Submit page may be loaded from
+          Simple Icons (<code>cdn.simpleicons.org</code>) or Google&apos;s
+          favicon service, which receive your IP address and browser details
+          like any web request. The public directory serves its logos from our
+          own servers.
+        </p>
         <p>We do not sell your personal data or share it for advertising.</p>
       </>
     ),
@@ -168,9 +189,17 @@ const sections: LegalSection[] = [
         <ul>
           <li>
             <strong>Essential</strong>: the Supabase session cookies that keep
-            you signed in, and <code>af_consent</code>, which remembers your
-            cookie choice. These are always on because the service can&apos;t
-            work without them.
+            you signed in; <code>af_consent</code> (1 year), which remembers
+            your cookie choice; and <code>af_welcome</code> (2 minutes), which
+            shows the welcome message once after you sign in. These are always
+            on because the service can&apos;t work without them.
+          </li>
+          <li>
+            <strong>Preferences in your browser</strong> (local storage, never
+            sent to us): your theme, the AI sidebar state, your last-used
+            quick-start tab and package manager, and which chats you were
+            already asked about sharing. Clear them with your browser&apos;s
+            site data settings.
           </li>
           <li>
             <strong>Analytics</strong>: off unless you choose &ldquo;Accept

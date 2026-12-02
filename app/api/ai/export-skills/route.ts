@@ -5,7 +5,7 @@ import { recommendedOptions, transcript } from "@/lib/ai/agent-prompt"
 import { catalogInstallCommand, getCatalog, normalizeLanguage, type CatalogEntry } from "@/lib/ai/catalog"
 import { languageLabel, packageManagerInfo, withPackageManager, type ChatContext } from "@/lib/ai/context"
 import { modelConfig } from "@/lib/ai/models"
-import { consumeAiMessage, getUserPlan, isLimited } from "@/lib/ai/plan"
+import { consumeAiMessage, dailyLimitMessage, getUserPlan, isLimited } from "@/lib/ai/plan"
 import { getChatMessages, getSessionRow, getStack, isUuid } from "@/lib/ai/queries"
 import { chatContextSchema } from "@/lib/ai/schemas"
 import {
@@ -20,6 +20,7 @@ import { describeContext, SKILLS_EXPORT_SYSTEM } from "@/lib/ai/system-prompt"
 import { toolingFor } from "@/lib/apis/agent-tooling"
 import { getApiKeyFacts } from "@/lib/apis/queries"
 import { getCurrentUser } from "@/lib/auth/dal"
+import { rateLimit, tooManyRequests } from "@/lib/rate-limit"
 
 /**
  * POST /api/ai/export-skills — the "Download Agent Skills (.zip)" bundle for
@@ -164,6 +165,9 @@ export async function POST(request: Request) {
   const user = await getCurrentUser()
   if (!user) return jsonError(401, "Log in to use the AI Workspace.")
 
+  const limited = await rateLimit("aiGenerate", user.id)
+  if (!limited.ok) return tooManyRequests(limited.retryAfter)
+
   let body: z.infer<typeof bodySchema>
   try {
     body = bodySchema.parse(await request.json())
@@ -229,8 +233,8 @@ export async function POST(request: Request) {
     }
     return jsonError(
       429,
-      "You've used today's free AI messages. They come back 24 hours after use, or upgrade to Pro for unlimited messages.",
-      "DAILY_LIMIT_REACHED",
+      dailyLimitMessage(plan),
+      isLimited(plan) ? "DAILY_LIMIT_REACHED" : "FAIR_USE_LIMIT",
       { resetAt: consumed.resetAt }
     )
   }

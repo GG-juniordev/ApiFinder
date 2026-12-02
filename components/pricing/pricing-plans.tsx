@@ -99,6 +99,13 @@ export function PricingPlans({
           />
         ))}
       </div>
+
+      {/* Prices are tax-exclusive; Stripe (merchant of record) adds tax. */}
+      <p className="mx-auto mt-6 max-w-2xl text-center text-xs text-pretty text-muted-foreground">
+        Prices are in USD and exclude VAT and sales tax, which are calculated
+        at checkout from your location. Paid plans renew automatically until
+        you cancel.
+      </p>
     </div>
   )
 }
@@ -123,7 +130,8 @@ function PlanCard({
   const isCurrent = signedIn && plan.id === (currentPlan ?? "explorer")
   const onPaidPlan =
     signedIn && currentPlan !== null && currentPlan !== "explorer"
-  // Subscribers change or cancel their plan in the Stripe billing portal.
+  // Subscribers switch paid plans in place on /checkout (prorated); going
+  // back to free is a cancellation in the billing portal.
   const href = onPaidPlan
     ? isFree
       ? "/settings?tab=billing"
@@ -134,7 +142,9 @@ function PlanCard({
     : onPaidPlan
       ? isFree
         ? "Manage billing"
-        : `Switch to ${plan.name}`
+        : plan.id === "team" && currentPlan === "pro"
+          ? "Upgrade to Team"
+          : `Switch to ${plan.name}`
       : plan.memberCta
 
   return (
@@ -200,7 +210,7 @@ function PlanCard({
               initial={reduceMotion ? false : { opacity: 0, width: 0 }}
               animate={{ opacity: 1, width: "auto" }}
               exit={reduceMotion ? undefined : { opacity: 0, width: 0 }}
-              className="overflow-hidden font-display text-2xl font-medium text-muted-foreground/70 tabular-nums line-through decoration-1"
+              className="overflow-hidden font-display text-2xl font-medium text-muted-foreground tabular-nums line-through decoration-1"
             >
               ${plan.monthlyPrice}
             </motion.span>
@@ -227,8 +237,8 @@ function PlanCard({
         {isFree
           ? "No credit card required"
           : cycle === "yearly"
-            ? `Billed $${billedYearly} yearly`
-            : "Billed monthly"}
+            ? `Billed $${billedYearly} yearly, plus tax`
+            : "Billed monthly, plus tax"}
       </p>
 
       {/* CTA */}

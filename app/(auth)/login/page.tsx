@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   title: "Log in",
   description:
     "Log in to API Finder to save APIs, use the AI Solutions Architect and download Agent Skills for your stack.",
+  // Disallowed in robots.txt too: no value in search results.
+  robots: { index: false, follow: true },
   alternates: { canonical: "/login" },
 }
 

@@ -1,6 +1,13 @@
 "use client"
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react"
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { motion, useReducedMotion } from "motion/react"
@@ -19,6 +26,7 @@ import {
   Sun,
   Trash2,
   User,
+  Users,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -36,7 +44,11 @@ import { Avatar } from "@/components/app/profile-menu"
 import { SubmitButton } from "@/components/billing/submit-button"
 import { SoonBadge } from "@/components/pricing/plan-features"
 import { Modal } from "@/components/ui/modal"
-import { deleteAccount, updateDefaults, updateProfile } from "@/lib/account/actions"
+import {
+  deleteAccount,
+  updateDefaults,
+  updateProfile,
+} from "@/lib/account/actions"
 import { fieldErrors, profileSchema } from "@/lib/account/schemas"
 import type { Profile } from "@/lib/account/types"
 import {
@@ -75,9 +87,14 @@ export function SettingsWorkspace({
   usage,
   billing,
   portalError,
+  team,
+  deletion,
   initialTab,
   passwordUpdated,
+  planChanged = false,
 }: {
+  /** Just switched plan or billing period (from /checkout). */
+  planChanged?: boolean
   email: string | null
   authName: string | null
   authAvatarUrl: string | null
@@ -87,6 +104,9 @@ export function SettingsWorkspace({
   usage: Usage
   billing: Billing
   portalError: boolean
+  team: BillingTeam
+  /** What else deleting the account affects (shown in the confirm dialog). */
+  deletion: DeletionImpact
   initialTab: SettingsTab
   passwordUpdated: boolean
 }) {
@@ -104,11 +124,19 @@ export function SettingsWorkspace({
 
   const announced = useRef(false)
   useEffect(() => {
-    if (passwordUpdated && !announced.current) {
+    if (announced.current) return
+    if (passwordUpdated) {
       announced.current = true
       toast.success("Your password was updated.")
+    } else if (planChanged) {
+      announced.current = true
+      toast.success("Your plan was changed. The new price applies right away.")
+      // Don't repeat the toast on refresh.
+      const url = new URL(window.location.href)
+      url.searchParams.delete("billing")
+      window.history.replaceState(null, "", url)
     }
-  }, [passwordUpdated])
+  }, [passwordUpdated, planChanged])
 
   return (
     <div className="grid gap-8 md:grid-cols-[200px_minmax(0,1fr)] lg:gap-12">
@@ -134,7 +162,9 @@ export function SettingsWorkspace({
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "relative flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
-                    active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
+                    active
+                      ? "font-medium text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   {active && (
@@ -143,13 +173,18 @@ export function SettingsWorkspace({
                       aria-hidden="true"
                       className="absolute inset-0 -z-10 rounded-lg bg-muted"
                       transition={
-                        reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 42 }
+                        reduceMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 520, damping: 42 }
                       }
                     />
                   )}
                   <TabIcon
                     aria-hidden="true"
-                    className={cn("size-4", active ? "text-sky-500" : "opacity-70")}
+                    className={cn(
+                      "size-4",
+                      active ? "text-sky-500" : "opacity-70"
+                    )}
                   />
                   {label}
                 </button>
@@ -176,9 +211,10 @@ export function SettingsWorkspace({
             usage={usage}
             billing={billing}
             portalError={portalError}
+            team={team}
           />
         )}
-        {tab === "account" && <AccountSection />}
+        {tab === "account" && <AccountSection deletion={deletion} />}
       </div>
     </div>
   )
@@ -207,7 +243,9 @@ function ProfileSection({
   }
   const [saved, setSaved] = useState(initial)
   const [form, setForm] = useState(initial)
-  const [errors, setErrors] = useState<Partial<Record<keyof typeof initial, string>>>({})
+  const [errors, setErrors] = useState<
+    Partial<Record<keyof typeof initial, string>>
+  >({})
   const [pending, startTransition] = useTransition()
   const dirty = JSON.stringify(form) !== JSON.stringify(saved)
 
@@ -260,8 +298,14 @@ function ProfileSection({
                 Discard
               </button>
             )}
-            <button type="submit" disabled={!dirty || pending} className={primaryButton}>
-              {pending && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
+            <button
+              type="submit"
+              disabled={!dirty || pending}
+              className={primaryButton}
+            >
+              {pending && (
+                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              )}
               Save changes
             </button>
           </>
@@ -279,7 +323,9 @@ function ProfileSection({
             className="size-16 text-xl ring-1 ring-border"
           />
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{form.displayName || authName || "Your name"}</p>
+            <p className="truncate text-sm font-medium">
+              {form.displayName || authName || "Your name"}
+            </p>
             <p className="truncate text-xs text-muted-foreground">
               {form.username ? `@${form.username}` : email}
             </p>
@@ -292,7 +338,9 @@ function ProfileSection({
               <input
                 {...a}
                 value={form.displayName}
-                onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, displayName: e.target.value })
+                }
                 autoComplete="name"
                 maxLength={80}
                 className={inputClasses}
@@ -313,7 +361,9 @@ function ProfileSection({
                 <input
                   {...a}
                   value={form.username}
-                  onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })}
+                  onChange={(e) =>
+                    setForm({ ...form, username: e.target.value.toLowerCase() })
+                  }
                   autoComplete="username"
                   autoCapitalize="none"
                   spellCheck={false}
@@ -327,7 +377,11 @@ function ProfileSection({
         <Field
           label="Avatar URL"
           optional
-          hint={authAvatarUrl ? "Leave empty to use your sign-in provider's picture." : "An https:// image URL. Leave empty for initials."}
+          hint={
+            authAvatarUrl
+              ? "Leave empty to use your sign-in provider's picture."
+              : "An https:// image URL. Leave empty for initials."
+          }
           error={errors.avatarUrl}
         >
           {(a) => (
@@ -344,7 +398,13 @@ function ProfileSection({
         </Field>
         <Field label="Email" hint="Your sign-in email can't be changed here.">
           {(a) => (
-            <input {...a} value={email ?? ""} readOnly disabled className={inputClasses} />
+            <input
+              {...a}
+              value={email ?? ""}
+              readOnly
+              disabled
+              className={inputClasses}
+            />
           )}
         </Field>
       </FormSection>
@@ -388,12 +448,23 @@ function DefaultsSection({ profile }: { profile: Profile }) {
       footer={
         <>
           {dirty && (
-            <button type="button" onClick={() => setValue(saved)} className={secondaryButton}>
+            <button
+              type="button"
+              onClick={() => setValue(saved)}
+              className={secondaryButton}
+            >
               Discard
             </button>
           )}
-          <button type="button" onClick={save} disabled={!dirty || pending} className={primaryButton}>
-            {pending && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
+          <button
+            type="button"
+            onClick={save}
+            disabled={!dirty || pending}
+            className={primaryButton}
+          >
+            {pending && (
+              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            )}
             Save defaults
           </button>
         </>
@@ -401,7 +472,11 @@ function DefaultsSection({ profile }: { profile: Profile }) {
     >
       <div>
         <p className="mb-1.5 text-sm font-medium">Programming language</p>
-        <div role="group" aria-label="Programming language" className="flex flex-wrap gap-1.5">
+        <div
+          role="group"
+          aria-label="Programming language"
+          className="flex flex-wrap gap-1.5"
+        >
           {AI_LANGUAGES.map((lang) => (
             <ToggleChip
               key={lang.value}
@@ -425,7 +500,11 @@ function DefaultsSection({ profile }: { profile: Profile }) {
       {managers.length > 0 && (
         <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1">
           <p className="mb-1.5 text-sm font-medium">Package manager</p>
-          <div role="group" aria-label="Package manager" className="flex flex-wrap gap-1.5">
+          <div
+            role="group"
+            aria-label="Package manager"
+            className="flex flex-wrap gap-1.5"
+          >
             {managers.map((pm) => (
               <ToggleChip
                 key={pm.id}
@@ -456,7 +535,9 @@ function DefaultsSection({ profile }: { profile: Profile }) {
                 }
                 className={cn(
                   "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
-                  selected ? "border-sky-500/60 bg-sky-500/5" : "hover:border-foreground/25"
+                  selected
+                    ? "border-sky-500/60 bg-sky-500/5"
+                    : "hover:border-foreground/25"
                 )}
               >
                 <span
@@ -466,7 +547,9 @@ function DefaultsSection({ profile }: { profile: Profile }) {
                     selected ? "border-sky-500" : "border-muted-foreground/40"
                   )}
                 >
-                  {selected && <span className="size-1.5 rounded-full bg-sky-500" />}
+                  {selected && (
+                    <span className="size-1.5 rounded-full bg-sky-500" />
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
@@ -475,7 +558,9 @@ function DefaultsSection({ profile }: { profile: Profile }) {
                       {option.range}
                     </span>
                   </span>
-                  <span className="block text-xs text-muted-foreground">{option.description}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {option.description}
+                  </span>
                 </span>
               </button>
             )
@@ -508,11 +593,13 @@ function UsageRow({
         <span className="text-muted-foreground tabular-nums">
           {limit === null ? (
             <>
-              <span className="font-medium text-foreground">{used}</span> {unit} · Unlimited
+              <span className="font-medium text-foreground">{used}</span> {unit}{" "}
+              · Unlimited
             </>
           ) : (
             <>
-              <span className="font-medium text-foreground">{used}</span> / {limit} {unit}
+              <span className="font-medium text-foreground">{used}</span> /{" "}
+              {limit} {unit}
             </>
           )}
         </span>
@@ -547,7 +634,10 @@ function billingStatus(
     }
   }
   if (billing.cancelAt) {
-    return { text: `Cancels on ${formatDate(billing.cancelAt)}. You keep every feature until then.`, tone: "warning" }
+    return {
+      text: `Cancels on ${formatDate(billing.cancelAt)}. You keep every feature until then.`,
+      tone: "warning",
+    }
   }
   if (billing.periodEnd) {
     return {
@@ -558,24 +648,36 @@ function billingStatus(
   return null
 }
 
+/**
+ * The user's team for the billing card: `viaSeat` when their Team plan comes
+ * from someone else's subscription (a seat), not their own.
+ */
+export type BillingTeam = {
+  name: string | null
+  viaSeat: boolean
+} | null
+
 function BillingSection({
   plan,
   modelLabel,
   usage,
   billing,
   portalError,
+  team,
 }: {
   plan: PlanId
   modelLabel: string
   usage: Usage
   billing: Billing
   portalError: boolean
+  team: BillingTeam
 }) {
   const details = PLANS.find((p) => p.id === plan) ?? PLANS[0]
   const free = plan === "explorer"
+  const viaSeat = Boolean(team?.viaSeat)
   const cycle = billing.cycle ?? "monthly"
   const { perMonth, billedYearly } = priceFor(details, cycle)
-  const status = billingStatus(billing, free)
+  const status = viaSeat ? null : billingStatus(billing, free)
 
   return (
     <>
@@ -588,12 +690,26 @@ function BillingSection({
                 Couldn&apos;t open the billing portal. Please try again.
               </span>
             )}
-            {free ? (
+            {viaSeat ? (
+              <>
+                <span className="mr-auto text-xs text-muted-foreground">
+                  Included with your seat on {team?.name ?? "your team"}. The
+                  team owner manages billing.
+                </span>
+                <Link href="/team" className={primaryButton}>
+                  <Users aria-hidden="true" className="size-4" />
+                  Go to team
+                </Link>
+              </>
+            ) : free ? (
               <>
                 {/* Past subscribers can still reach invoices and receipts. */}
                 {billing.hasCustomer && (
                   <form action={openBillingPortal}>
-                    <SubmitButton pendingLabel="Opening…" className={secondaryButton}>
+                    <SubmitButton
+                      pendingLabel="Opening…"
+                      className={secondaryButton}
+                    >
                       Billing history
                     </SubmitButton>
                   </form>
@@ -601,20 +717,50 @@ function BillingSection({
                 <Link href="/pricing" className={secondaryButton}>
                   Compare plans
                 </Link>
-                <Link href={checkoutPath("pro", "monthly")} className={primaryButton}>
+                <Link
+                  href={checkoutPath("pro", "monthly")}
+                  className={primaryButton}
+                >
                   Upgrade to Pro
                 </Link>
               </>
             ) : billing.hasCustomer ? (
-              <form action={openBillingPortal}>
-                <SubmitButton pendingLabel="Opening billing portal…" className={primaryButton}>
-                  <CreditCard aria-hidden="true" className="size-4" />
-                  Manage subscription
-                </SubmitButton>
-              </form>
+              <>
+                {plan === "team" && (
+                  <Link href="/team" className={secondaryButton}>
+                    <Users aria-hidden="true" className="size-4" />
+                    {team ? "Manage team" : "Set up your team"}
+                  </Link>
+                )}
+                {plan === "pro" && billing.hasSubscription && (
+                  <Link
+                    href={checkoutPath("team", cycle)}
+                    className={secondaryButton}
+                  >
+                    <Users aria-hidden="true" className="size-4" />
+                    Upgrade to Team
+                  </Link>
+                )}
+                <form action={openBillingPortal}>
+                  <SubmitButton
+                    pendingLabel="Opening billing portal…"
+                    className={primaryButton}
+                  >
+                    <CreditCard aria-hidden="true" className="size-4" />
+                    Manage subscription
+                  </SubmitButton>
+                </form>
+              </>
             ) : (
               <span className="text-xs text-muted-foreground">
-                This plan was set up by our team. Contact support to change it.
+                This plan was set up by our team. Email{" "}
+                <a
+                  href="mailto:support@apifinder.app"
+                  className="underline underline-offset-2 hover:text-foreground"
+                >
+                  support@apifinder.app
+                </a>{" "}
+                to change it.
               </span>
             )}
           </>
@@ -623,10 +769,14 @@ function BillingSection({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-display text-lg font-semibold tracking-tight">{details.name}</h3>
+              <h3 className="font-display text-lg font-semibold tracking-tight">
+                {details.name}
+              </h3>
               <PlanPill plan={plan} />
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{details.description}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {details.description}
+            </p>
             {status && (
               <p
                 className={cn(
@@ -641,13 +791,23 @@ function BillingSection({
             )}
           </div>
           <div className="text-right">
-            <p className="font-display text-2xl font-semibold tracking-tight tabular-nums">
-              ${perMonth}
-              <span className="text-sm font-normal text-muted-foreground">/mo</span>
-            </p>
-            {!free && (
+            {viaSeat ? (
+              <p className="font-display text-2xl font-semibold tracking-tight">
+                Included
+              </p>
+            ) : (
+              <p className="font-display text-2xl font-semibold tracking-tight tabular-nums">
+                ${perMonth}
+                <span className="text-sm font-normal text-muted-foreground">
+                  /mo
+                </span>
+              </p>
+            )}
+            {!free && !viaSeat && (
               <p className="text-xs text-muted-foreground">
-                {cycle === "yearly" ? `Billed $${billedYearly} yearly` : "Billed monthly"}
+                {cycle === "yearly"
+                  ? `Billed $${billedYearly} yearly`
+                  : "Billed monthly"}
               </p>
             )}
           </div>
@@ -662,22 +822,46 @@ function BillingSection({
                   feature.soon ? "text-muted-foreground/60" : "text-sky-500"
                 )}
               />
-              <span className={cn("flex flex-wrap items-center gap-2", feature.soon && "text-muted-foreground")}>
+              <span
+                className={cn(
+                  "flex flex-wrap items-center gap-2",
+                  feature.soon && "text-muted-foreground"
+                )}
+              >
                 {feature.label}
                 {feature.soon && <SoonBadge />}
               </span>
             </li>
           ))}
-          <li className="flex items-start gap-2 text-sm">
-            <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-sky-500" />
-            AI answers by Claude {modelLabel}
-          </li>
+          {/* Only when the plan's own features don't already name the model. */}
+          {!details.features.some((f) => f.label.includes(modelLabel)) && (
+            <li className="flex items-start gap-2 text-sm">
+              <Check
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-sky-500"
+              />
+              AI answers by Claude {modelLabel}
+            </li>
+          )}
         </ul>
       </FormSection>
 
-      <FormSection title="Usage" description="AI Workspace limits on your plan.">
-        <UsageRow label="Saved AI project chats" used={usage.projects.used} limit={usage.projects.limit} unit="projects" />
-        <UsageRow label="AI messages (rolling 24h)" used={usage.daily.used} limit={usage.daily.limit} unit="messages" />
+      <FormSection
+        title="Usage"
+        description="AI Workspace limits on your plan."
+      >
+        <UsageRow
+          label="Saved AI project chats"
+          used={usage.projects.used}
+          limit={usage.projects.limit}
+          unit="projects"
+        />
+        <UsageRow
+          label="AI messages (rolling 24h)"
+          used={usage.daily.used}
+          limit={usage.daily.limit}
+          unit="messages"
+        />
       </FormSection>
     </>
   )
@@ -695,9 +879,24 @@ const THEMES = [
 
 function ThemePreview({ mode }: { mode: "light" | "dark" | "system" }) {
   const pane = (dark: boolean) => (
-    <div className={cn("flex h-full flex-1 flex-col gap-1.5 p-2", dark ? "bg-zinc-950" : "bg-white")}>
-      <div className={cn("h-1.5 w-1/2 rounded-full", dark ? "bg-zinc-700" : "bg-zinc-200")} />
-      <div className={cn("h-1.5 w-3/4 rounded-full", dark ? "bg-zinc-800" : "bg-zinc-100")} />
+    <div
+      className={cn(
+        "flex h-full flex-1 flex-col gap-1.5 p-2",
+        dark ? "bg-zinc-950" : "bg-white"
+      )}
+    >
+      <div
+        className={cn(
+          "h-1.5 w-1/2 rounded-full",
+          dark ? "bg-zinc-700" : "bg-zinc-200"
+        )}
+      />
+      <div
+        className={cn(
+          "h-1.5 w-3/4 rounded-full",
+          dark ? "bg-zinc-800" : "bg-zinc-100"
+        )}
+      />
       <div className="mt-auto h-2.5 w-1/3 rounded bg-sky-500" />
     </div>
   )
@@ -715,17 +914,35 @@ function ThemePreview({ mode }: { mode: "light" | "dark" | "system" }) {
   )
 }
 
-function AccountSection() {
+export type DeletionImpact = {
+  /** Name of the team the user owns (deleting disbands it), if any. */
+  ownedTeam: string | null
+  /** A live Stripe subscription that will be cancelled immediately. */
+  activeSubscription: boolean
+}
+
+function AccountSection({ deletion }: { deletion: DeletionImpact }) {
   const { theme, setTheme } = useTheme()
   // next-themes only knows the theme after mount.
-  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false)
+  const mounted = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false
+  )
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [loggingOut, startLogout] = useTransition()
 
   return (
     <>
-      <FormSection title="Appearance" description="Choose how API Finder looks to you.">
-        <div role="radiogroup" aria-label="Theme" className="grid gap-3 sm:grid-cols-3">
+      <FormSection
+        title="Appearance"
+        description="Choose how API Finder looks to you."
+      >
+        <div
+          role="radiogroup"
+          aria-label="Theme"
+          className="grid gap-3 sm:grid-cols-3"
+        >
           {THEMES.map(({ value, label, icon: ThemeIcon }) => {
             const active = mounted && (theme ?? "system") === value
             return (
@@ -737,14 +954,24 @@ function AccountSection() {
                 onClick={() => setTheme(value)}
                 className={cn(
                   "rounded-xl border p-2 text-left transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
-                  active ? "border-sky-500 ring-1 ring-sky-500" : "hover:border-foreground/25"
+                  active
+                    ? "border-sky-500 ring-1 ring-sky-500"
+                    : "hover:border-foreground/25"
                 )}
               >
                 <ThemePreview mode={value} />
                 <span className="mt-2 flex items-center gap-2 px-1 text-sm font-medium">
-                  <ThemeIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+                  <ThemeIcon
+                    aria-hidden="true"
+                    className="size-4 text-muted-foreground"
+                  />
                   {label}
-                  {active && <Check aria-hidden="true" className="ml-auto size-4 text-sky-500" />}
+                  {active && (
+                    <Check
+                      aria-hidden="true"
+                      className="ml-auto size-4 text-sky-500"
+                    />
+                  )}
                 </span>
               </button>
             )
@@ -756,7 +983,9 @@ function AccountSection() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-medium">Password</p>
-            <p className="text-sm text-muted-foreground">Set a new password for email sign-in.</p>
+            <p className="text-sm text-muted-foreground">
+              Set a new password for email sign-in.
+            </p>
           </div>
           <Link href="/reset-password" className={secondaryButton}>
             <KeyRound aria-hidden="true" className="size-4" />
@@ -766,7 +995,9 @@ function AccountSection() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
           <div>
             <p className="text-sm font-medium">Sign out</p>
-            <p className="text-sm text-muted-foreground">End your session on this device.</p>
+            <p className="text-sm text-muted-foreground">
+              End your session on this device.
+            </p>
           </div>
           <button
             type="button"
@@ -795,8 +1026,8 @@ function AccountSection() {
           <div className="max-w-md">
             <p className="text-sm font-medium">Delete account</p>
             <p className="text-sm text-muted-foreground">
-              Permanently delete your account, project chats, saved APIs and submissions. This
-              can&apos;t be undone.
+              Permanently delete your account, project chats, saved APIs and
+              submissions. This can&apos;t be undone.
             </p>
           </div>
           <button
@@ -810,7 +1041,11 @@ function AccountSection() {
         </div>
       </section>
 
-      <DeleteAccountDialog open={deleteOpen} onOpenChange={setDeleteOpen} />
+      <DeleteAccountDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        deletion={deletion}
+      />
     </>
   )
 }
@@ -818,9 +1053,11 @@ function AccountSection() {
 function DeleteAccountDialog({
   open,
   onOpenChange,
+  deletion,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  deletion: DeletionImpact
 }) {
   const [text, setText] = useState("")
   const [pending, startTransition] = useTransition()
@@ -860,7 +1097,12 @@ function DeleteAccountDialog({
       description="This permanently deletes your account and everything in it: project chats, Project Stacks, saved APIs, submissions and settings."
       footer={
         <>
-          <button type="button" onClick={() => close(false)} disabled={pending} className={secondaryButton}>
+          <button
+            type="button"
+            onClick={() => close(false)}
+            disabled={pending}
+            className={secondaryButton}
+          >
             Cancel
           </button>
           <button
@@ -869,7 +1111,9 @@ function DeleteAccountDialog({
             disabled={!confirmed || pending}
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-destructive px-4 text-sm font-semibold text-white transition-colors outline-none hover:bg-destructive/90 focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2 focus-visible:ring-offset-popover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {pending && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
+            {pending && (
+              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            )}
             Delete account permanently
           </button>
         </>
@@ -881,8 +1125,26 @@ function DeleteAccountDialog({
           if (confirmed && !pending) confirm()
         }}
       >
+        {(deletion.activeSubscription || deletion.ownedTeam) && (
+          <ul className="mb-4 flex list-disc flex-col gap-1.5 rounded-lg border border-destructive/30 bg-destructive/5 py-3 pr-3 pl-7 text-sm">
+            {deletion.activeSubscription && (
+              <li>
+                Your paid subscription is cancelled immediately. The rest of
+                the current billing period isn&apos;t refunded.
+              </li>
+            )}
+            {deletion.ownedTeam && (
+              <li>
+                Your team <span className="font-medium">{deletion.ownedTeam}</span>{" "}
+                is disbanded: every member loses Team access and the stacks
+                shared with it.
+              </li>
+            )}
+          </ul>
+        )}
         <label htmlFor="delete-confirm" className="text-sm">
-          Type <span className="font-display font-semibold">DELETE</span> to confirm.
+          Type <span className="font-display font-semibold">DELETE</span> to
+          confirm.
         </label>
         <input
           id="delete-confirm"

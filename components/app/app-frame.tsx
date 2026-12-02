@@ -24,8 +24,21 @@ export function AppFrame({
 
   return (
     <>
+      {/* First Tab stop: jump past the navbar (WCAG 2.4.1). */}
+      <a
+        href="#main"
+        className="sr-only rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100]"
+      >
+        Skip to content
+      </a>
       {!chromeless && navbar}
-      <main className={chromeless ? undefined : "pt-16"}>{children}</main>
+      <main
+        id="main"
+        tabIndex={-1}
+        className={chromeless ? "outline-none" : "pt-16 outline-none"}
+      >
+        {children}
+      </main>
     </>
   )
 }

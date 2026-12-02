@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 export default function SavedLoading() {
   return (
     <PageContainer className="max-w-[96rem]">
-      <div className="space-y-3 pt-10 pb-8" aria-busy="true" aria-label="Loading saved APIs">
+      <div className="space-y-3 pt-10 pb-8" role="status" aria-busy="true" aria-label="Loading saved APIs">
         <Skeleton className="h-9 w-48" />
         <Skeleton className="h-4 w-96 max-w-full" />
       </div>

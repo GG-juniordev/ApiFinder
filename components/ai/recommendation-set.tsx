@@ -7,6 +7,7 @@ import {
   RecommendationCardSkeleton,
   type AddToStack,
   type PartialOption,
+  type RemoveFromStack,
 } from "@/components/ai/recommendation-card"
 import type { ChatUIMessage } from "@/lib/ai/schemas"
 import { cn } from "@/lib/utils"
@@ -27,10 +28,12 @@ export function RecommendationSet({
   part,
   isInStack,
   onAdd,
+  onRemove,
 }: {
   part: RecommendPart
   isInStack: (name: string) => boolean
   onAdd: AddToStack
+  onRemove: RemoveFromStack
 }) {
   // A rejected set (e.g. not 2 free + 1 best value on a $0 budget) goes back
   // to the model, which sends a corrected set as a new call: hide this one.
@@ -76,6 +79,7 @@ export function RecommendationSet({
                 highlighted={i === highlightedIndex}
                 inStack={!!option.name && isInStack(option.name)}
                 onAdd={onAdd}
+                onRemove={onRemove}
               />
             ))}
       </div>

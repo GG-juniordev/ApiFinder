@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next"
-import { Geist_Mono, Inter } from "next/font/google"
+import Script from "next/script"
 
 import "./globals.css"
 import { MotionProvider } from "@/components/motion-provider"
 import { ThemeProvider } from "@/components/theme-provider"
+import { marketingFonts } from "@/lib/marketing/fonts"
 import {
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
@@ -12,13 +13,6 @@ import {
   SITE_URL,
 } from "@/lib/site"
 import { cn } from "@/lib/utils"
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
-
-const fontMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-})
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -44,7 +38,12 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
   formatDetection: { telephone: false, email: false, address: false },
 }
@@ -68,14 +67,20 @@ export default function RootLayout({
       // enables it for in-page anchors).
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={cn(
-        "antialiased",
-        fontMono.variable,
-        "font-sans",
-        inter.variable
-      )}
+      // One font pairing site-wide: IBM Plex Sans (text, `font-sans`) and
+      // JetBrains Mono (display/code, `font-mono`), see lib/marketing/fonts.ts.
+      className={cn("antialiased font-sans", marketingFonts)}
     >
       <body>
+        {/* Browser page translation (Chrome/Edge "Translate this page",
+            Grammarly…) swaps text nodes for its own elements behind React's
+            back; React then crashes on insertBefore/removeChild ("The node
+            before which the new node is to be inserted is not a child of this
+            node"). Make those two calls tolerate a moved node instead of
+            throwing (facebook/react#11538). */}
+        <Script id="dom-translation-guard" strategy="beforeInteractive">
+          {`(function(){if(typeof Node!=="function"||!Node.prototype)return;var r=Node.prototype.removeChild;Node.prototype.removeChild=function(c){if(c.parentNode!==this)return c;return r.apply(this,arguments)};var i=Node.prototype.insertBefore;Node.prototype.insertBefore=function(n,ref){if(ref&&ref.parentNode!==this)return i.call(this,n,null);return i.apply(this,arguments)}})();`}
+        </Script>
         <ThemeProvider defaultTheme="dark">
           <MotionProvider>{children}</MotionProvider>
         </ThemeProvider>

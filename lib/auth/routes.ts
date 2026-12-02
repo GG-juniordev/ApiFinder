@@ -24,6 +24,7 @@ export const PROTECTED_ROUTES = [
   "/saved",
   "/submit",
   "/settings",
+  "/team", // team page and invite links (/team/join/<token>)
   "/profile",
   "/checkout", // paid plan checkout (Stripe)
   "/account",

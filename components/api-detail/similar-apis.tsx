@@ -8,6 +8,29 @@ import type { Api } from "@/lib/apis/types"
 
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 })
 
+/** What every comparison should cover (kept short: it pre-fills the chat box). */
+const CRITERIA =
+  "pricing and free tier, SDKs and language support, auth, rate limits and notable gotchas, and which one to choose for which kind of project"
+
+/** "A, B and C" */
+function listNames(names: string[]) {
+  return names.length < 2
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+}
+
+/**
+ * /ai link that opens a new chat about `api` with the comparison request
+ * pre-filled in the message box (the user reviews and sends it).
+ */
+function compareHref(api: Api, others: Api[]) {
+  const prompt =
+    others.length === 1
+      ? `Compare ${api.name} vs ${others[0].name}: ${CRITERIA}.`
+      : `Compare ${api.name} with ${listNames(others.map((o) => o.name))}: ${CRITERIA}. Finish with a short recommendation.`
+  return `/ai?api=${encodeURIComponent(api.slug)}&prompt=${encodeURIComponent(prompt)}`
+}
+
 /** Same-category alternatives, with shortcuts to compare them or browse more. */
 export function SimilarApis({ apis, api }: { apis: Api[]; api: Api }) {
   if (apis.length === 0) return null
@@ -25,11 +48,12 @@ export function SimilarApis({ apis, api }: { apis: Api[]; api: Api }) {
         </div>
         <div className="flex items-center gap-1">
           <Link
-            href={`/ai?api=${encodeURIComponent(api.slug)}`}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-sky-700 transition-colors outline-none hover:bg-sky-500/10 focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-sky-300"
+            href={compareHref(api, apis)}
+            title={`Ask the AI to compare ${api.name} with ${listNames(apis.map((a) => a.name))}`}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-sky-500/10 px-2.5 text-sm font-medium text-sky-700 ring-1 ring-sky-500/25 transition-colors outline-none ring-inset hover:bg-sky-500/15 focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-sky-300"
           >
             <WandSparkles aria-hidden="true" className="size-3.5" />
-            Compare with AI
+            Compare all with AI
           </Link>
           <Link
             href={exploreHref(DEFAULT_FILTERS, { category: api.category })}
@@ -46,14 +70,26 @@ export function SimilarApis({ apis, api }: { apis: Api[]; api: Api }) {
 
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {apis.map((alt) => (
-          <li key={alt.id}>
+          <li key={alt.id} className="relative">
+            {/* Head-to-head comparison. A sibling of the card link (links
+                can't nest), pinned to the card's top-right corner. */}
+            <Link
+              href={compareHref(api, [alt])}
+              aria-label={`Compare ${api.name} vs ${alt.name} with AI`}
+              title={`Compare ${api.name} vs ${alt.name} with AI`}
+              className="absolute top-3 right-3 z-10 inline-flex h-7 items-center gap-1 rounded-md border border-border bg-background/90 px-2 font-display text-[11px] font-semibold text-muted-foreground transition-colors outline-none hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-700 focus-visible:ring-2 focus-visible:ring-sky-500 dark:hover:text-sky-300"
+            >
+              <WandSparkles aria-hidden="true" className="size-3" />
+              VS
+            </Link>
             <Link
               href={`/api/${alt.slug}`}
               className="group flex h-full flex-col rounded-2xl border border-border bg-card p-4 transition-[border-color,box-shadow] duration-200 outline-none hover:border-foreground/20 hover:shadow-[0_10px_30px_-16px_rgb(0_0_0/0.35)] focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <div className="flex items-center gap-3">
                 <ApiLogo name={alt.name} logoUrl={alt.logoUrl} className="size-11 rounded-xl" />
-                <div className="min-w-0 flex-1">
+                {/* pr-14 keeps the name clear of the VS button. */}
+                <div className="min-w-0 flex-1 pr-14">
                   <p className="truncate text-sm font-semibold tracking-tight">{alt.name}</p>
                   <p className="font-display text-[11px] text-muted-foreground">
                     {alt.protocol} · {alt.authType === "None" ? "No auth" : alt.authType}

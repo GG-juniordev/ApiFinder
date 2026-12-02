@@ -8,10 +8,11 @@ import { InfoSidebar } from "@/components/api-detail/info-sidebar"
 import { QuickStart } from "@/components/api-detail/quick-start"
 import { SaveButton } from "@/components/api-detail/save-button"
 import { SimilarApis } from "@/components/api-detail/similar-apis"
+import { TeamFavoriteButton } from "@/components/api-detail/team-favorite-button"
 import { ApiLogo } from "@/components/app/api-logo"
 import { PricingBadge } from "@/components/explore/api-card"
 import { JsonLd } from "@/components/seo/json-ld"
-import { DEFAULT_FILTERS, exploreHref } from "@/lib/apis/filters"
+import { categoryInfo, categoryPath } from "@/lib/apis/categories"
 import {
   getApiBySlug,
   getSavedApiIds,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/apis/queries"
 import type { ApiDetails } from "@/lib/apis/types"
 import { absoluteUrl, shareMetadata, SITE_NAME } from "@/lib/site"
+import { getMembership, getTeamFavoriteIds } from "@/lib/team/queries"
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -29,7 +31,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${api.name} API: Docs, SDKs & API Key`
   const description = `${api.tagline.replace(/[.\s]+$/, "")}. Compare ${api.name} pricing, SDKs for ${api.languages.slice(0, 4).join(", ") || "every language"}, install commands and the direct link to get your ${api.name} API key.`
   const path = `/api/${api.slug}`
-  return { title, description, ...shareMetadata({ path, title, description }) }
+  return {
+    title,
+    description,
+    ...shareMetadata({ path, title, description, ownImages: true }),
+  }
 }
 
 /** WebAPI + breadcrumb structured data for one catalog entry. */
@@ -56,9 +62,30 @@ function apiStructuredData(api: ApiDetails) {
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: SITE_NAME, item: absoluteUrl("/") },
-          { "@type": "ListItem", position: 2, name: "Explore APIs", item: absoluteUrl("/explore") },
-          { "@type": "ListItem", position: 3, name: `${api.name} API`, item: url },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: SITE_NAME,
+            item: absoluteUrl("/"),
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Explore APIs",
+            item: absoluteUrl("/explore"),
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: categoryInfo(api.category)?.title ?? api.category,
+            item: absoluteUrl(categoryPath(api.category)),
+          },
+          {
+            "@type": "ListItem",
+            position: 4,
+            name: `${api.name} API`,
+            item: url,
+          },
         ],
       },
     ],
@@ -80,11 +107,13 @@ export default async function ApiDetailPage({ params }: Props) {
   const api = await getApiBySlug(slug)
   if (!api) notFound()
 
-  const [savedIds, similar] = await Promise.all([
+  const [savedIds, similar, membership, teamFavoriteIds] = await Promise.all([
     getSavedApiIds(),
     getSimilarApis(api),
+    getMembership(),
+    getTeamFavoriteIds(),
   ])
-  const categoryHref = exploreHref(DEFAULT_FILTERS, { category: api.category })
+  const categoryHref = categoryPath(api.category)
   const siteUrl = websiteFor(api)
 
   return (
@@ -152,7 +181,9 @@ export default async function ApiDetailPage({ params }: Props) {
                       aria-hidden="true"
                       className="mt-1 size-5 shrink-0 text-muted-foreground/60 transition-[color,translate] group-hover/docs:translate-x-0.5 group-hover/docs:-translate-y-0.5 group-hover/docs:text-foreground motion-reduce:transition-none sm:size-6"
                     />
-                    <span className="sr-only">(documentation, opens in a new tab)</span>
+                    <span className="sr-only">
+                      (documentation, opens in a new tab)
+                    </span>
                   </a>
                 </h1>
                 {/* Paid placement is always disclosed; it takes precedence over Featured. */}
@@ -163,7 +194,10 @@ export default async function ApiDetailPage({ params }: Props) {
                 ) : (
                   api.isFeatured && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                      <Star aria-hidden="true" className="size-3 fill-current" />
+                      <Star
+                        aria-hidden="true"
+                        className="size-3 fill-current"
+                      />
                       Featured
                     </span>
                   )
@@ -175,7 +209,10 @@ export default async function ApiDetailPage({ params }: Props) {
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pretty text-muted-foreground">
                 {api.description}
               </p>
-              <ul aria-label="Highlights" className="mt-4 flex flex-wrap items-center gap-2">
+              <ul
+                aria-label="Highlights"
+                className="mt-4 flex flex-wrap items-center gap-2"
+              >
                 <li>
                   <span className="inline-flex h-6 items-center rounded-md bg-sky-500/10 px-2 font-display text-[11px] font-semibold text-sky-700 ring-1 ring-sky-500/25 ring-inset dark:text-sky-300">
                     {api.protocol}
@@ -215,6 +252,14 @@ export default async function ApiDetailPage({ params }: Props) {
               initiallySaved={savedIds.has(api.id)}
               initialSaves={api.popularityScore}
             />
+            {membership && (
+              <TeamFavoriteButton
+                apiId={api.id}
+                apiName={api.name}
+                teamName={membership.teamName}
+                initiallyFavorite={teamFavoriteIds.has(api.id)}
+              />
+            )}
             <a
               href={siteUrl}
               target="_blank"
@@ -223,7 +268,9 @@ export default async function ApiDetailPage({ params }: Props) {
             >
               Site
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
-              <span className="sr-only">(opens {api.name}&apos;s website in a new tab)</span>
+              <span className="sr-only">
+                (opens {api.name}&apos;s website in a new tab)
+              </span>
             </a>
           </div>
         </div>

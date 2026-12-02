@@ -9,9 +9,12 @@ import {
   Circle,
   Loader2,
   MessageSquareText,
+  Pencil,
   Plus,
+  RotateCcw,
   Send,
   Sparkles,
+  Trash2,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -28,8 +31,13 @@ import {
 import { relativeTime } from "@/components/account/plan-pill"
 import { ApiLogo } from "@/components/app/api-logo"
 import { ApiCardView } from "@/components/explore/api-card"
+import { Modal } from "@/components/ui/modal"
 import { useFocusFirstError } from "@/hooks/use-focus-first-error"
-import { submitApi } from "@/lib/account/actions"
+import {
+  deleteSubmission,
+  submitApi,
+  updateSubmission,
+} from "@/lib/account/actions"
 import {
   fieldErrors,
   submissionSchema,
@@ -68,20 +76,49 @@ const EMPTY_FORM: FormState = {
   wantsFeatured: false,
 }
 
-const LANGUAGE_LABELS: Partial<Record<Language, string>> = { TypeScript: "JS / TS" }
+const LANGUAGE_LABELS: Partial<Record<Language, string>> = {
+  TypeScript: "JS / TS",
+}
+
+/** Pending and rejected submissions can be edited or deleted by their author. */
+function isEditable(s: Submission) {
+  return s.status === "pending" || s.status === "rejected"
+}
+
+/** A saved submission, back in the form's shape (for editing). */
+function formFrom(s: Submission): FormState {
+  return {
+    name: s.name,
+    tagline: s.tagline ?? "",
+    description: s.description ?? "",
+    websiteUrl: s.websiteUrl ?? "",
+    docsUrl: s.docsUrl,
+    logoUrl: s.logoUrl ?? "",
+    apiKeyUrl: s.apiKeyUrl ?? "",
+    category: s.category ?? "",
+    protocol: s.protocol ?? EMPTY_FORM.protocol,
+    authType: s.authType ?? EMPTY_FORM.authType,
+    pricing: s.pricing ?? EMPTY_FORM.pricing,
+    languages: s.languages,
+    wantsFeatured: s.wantsFeatured,
+  }
+}
 
 const STATUS: Record<SubmissionStatus, { label: string; className: string }> = {
   pending: {
     label: "Pending Review",
-    className: "bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-300",
+    className:
+      "bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-300",
   },
   approved: {
     label: "Approved",
-    className: "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-300",
+    className:
+      "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-300",
   },
   rejected: {
     label: "Rejected",
-    className: "bg-zinc-500/10 text-zinc-600 ring-zinc-500/25 dark:text-zinc-300",
+    className:
+      "bg-zinc-500/10 text-zinc-600 ring-zinc-500/25 dark:text-zinc-300",
   },
 }
 
@@ -124,11 +161,52 @@ export function SubmitWorkspace({
   const [tab, setTabState] = useState<Tab>(initialTab)
   const [submissions, setSubmissions] = useState(initialSubmissions)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
-  const [errors, setErrors] = useState<Partial<Record<SubmissionField, string>>>({})
+  const [errors, setErrors] = useState<
+    Partial<Record<SubmissionField, string>>
+  >({})
   const [attempt, setAttempt] = useState(0)
   const [submitted, setSubmitted] = useState<Submission | null>(null)
+  /** The submission being edited in the form (null = a new submission). */
+  const [editing, setEditing] = useState<Submission | null>(null)
+  const [toDelete, setToDelete] = useState<Submission | null>(null)
+  const [deleting, startDelete] = useTransition()
   const [pending, startTransition] = useTransition()
   const formRef = useFocusFirstError(attempt)
+
+  function startEdit(s: Submission) {
+    setForm(formFrom(s))
+    setErrors({})
+    setSubmitted(null)
+    setEditing(s)
+    setTab("submit")
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+
+  function cancelEdit() {
+    setForm(EMPTY_FORM)
+    setErrors({})
+    setEditing(null)
+    setTab("mine")
+  }
+
+  function confirmDelete() {
+    const target = toDelete
+    if (!target) return
+    startDelete(async () => {
+      const result = await deleteSubmission(target.id)
+      if (!result.ok) {
+        toast.error(result.error)
+        return
+      }
+      setSubmissions((list) => list.filter((s) => s.id !== target.id))
+      if (editing?.id === target.id) {
+        setEditing(null)
+        setForm(EMPTY_FORM)
+      }
+      setToDelete(null)
+      toast.success(`${target.name} was deleted.`)
+    })
+  }
 
   function setTab(next: Tab) {
     setTabState(next)
@@ -144,7 +222,9 @@ export function SubmitWorkspace({
     // Re-check a field that is showing an error as soon as it's fixed.
     if (errors[key as SubmissionField]) {
       const result = submissionSchema.safeParse(next)
-      const fresh = result.success ? {} : fieldErrors<SubmissionField>(result.error)
+      const fresh = result.success
+        ? {}
+        : fieldErrors<SubmissionField>(result.error)
       setErrors((e) => ({ ...e, [key]: fresh[key as SubmissionField] }))
     }
   }
@@ -168,6 +248,32 @@ export function SubmitWorkspace({
       return
     }
     startTransition(async () => {
+      if (editing) {
+        const wasRejected = editing.status === "rejected"
+        const result = await updateSubmission(editing.id, parsed.data)
+        if (!result.ok) {
+          setErrors(result.fields ?? {})
+          setAttempt((n) => n + 1)
+          toast.error(result.error)
+          return
+        }
+        // A resubmission goes back to the top (it was submitted "now").
+        setSubmissions((list) =>
+          wasRejected
+            ? [result.data, ...list.filter((s) => s.id !== result.data.id)]
+            : list.map((s) => (s.id === result.data.id ? result.data : s))
+        )
+        toast.success(
+          wasRejected
+            ? `${result.data.name} was resubmitted for review.`
+            : `Changes to ${result.data.name} were saved.`
+        )
+        setEditing(null)
+        setForm(EMPTY_FORM)
+        setErrors({})
+        setTab("mine")
+        return
+      }
       const result = await submitApi(parsed.data)
       if (!result.ok) {
         setErrors(result.fields ?? {})
@@ -187,6 +293,7 @@ export function SubmitWorkspace({
     setForm(EMPTY_FORM)
     setErrors({})
     setSubmitted(null)
+    setEditing(null)
   }
 
   // Live preview data.
@@ -198,13 +305,17 @@ export function SubmitWorkspace({
     name: form.name.trim(),
     tagline: form.tagline.trim(),
     logoUrl: previewLogo || null,
+    category: form.category || null,
     protocol: form.protocol,
     languages: form.languages,
     pricing: form.pricing,
     isFeatured: false,
   }
   const checklist = [
-    { label: "Name and tagline", done: !!form.name.trim() && !!form.tagline.trim() },
+    {
+      label: "Name and tagline",
+      done: !!form.name.trim() && !!form.tagline.trim(),
+    },
     { label: "Description", done: form.description.trim().length >= 20 },
     { label: "Official docs URL", done: HTTPS.test(form.docsUrl) },
     { label: "Category", done: !!form.category },
@@ -220,39 +331,115 @@ export function SubmitWorkspace({
         value={tab}
         onChange={setTab}
         items={[
-          { value: "submit", label: "Submit an API" },
+          {
+            value: "submit",
+            label: editing ? "Edit submission" : "Submit an API",
+          },
           { value: "mine", label: "My submissions", count: submissions.length },
         ]}
         className="mb-8"
       />
 
       {tab === "mine" ? (
-        <MySubmissions submissions={submissions} onNew={() => setTab("submit")} />
+        <MySubmissions
+          submissions={submissions}
+          onNew={() => {
+            reset()
+            setTab("submit")
+          }}
+          onEdit={startEdit}
+          onDelete={setToDelete}
+        />
       ) : submitted ? (
-        <div className="mx-auto max-w-lg rounded-2xl border bg-card px-6 py-12 text-center motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95">
+        <div className="mx-auto max-w-lg rounded-2xl border bg-card px-6 py-12 text-center motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:fade-in">
           <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/25 dark:text-emerald-400">
             <CheckCircle2 aria-hidden="true" className="size-6" />
           </span>
-          <h2 className="mt-4 text-lg font-semibold tracking-tight">Thanks! {submitted.name} is in review</h2>
+          <h2 className="mt-4 text-lg font-semibold tracking-tight">
+            Thanks! {submitted.name} is in review
+          </h2>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Our team checks every submission before it goes live in the catalog. You can follow
-            its status under My submissions.
+            Our team checks every submission before it goes live in the catalog.
+            You can follow its status under My submissions.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
             <button type="button" onClick={reset} className={secondaryButton}>
               <Plus aria-hidden="true" className="size-4" />
               Submit another
             </button>
-            <button type="button" onClick={() => setTab("mine")} className={primaryButton}>
+            <button
+              type="button"
+              onClick={() => setTab("mine")}
+              className={primaryButton}
+            >
               View my submissions
             </button>
           </div>
         </div>
       ) : (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] xl:gap-12">
-          <form ref={formRef} onSubmit={onSubmit} noValidate className="min-w-0 space-y-6">
-            <FormSection title="Basic info" description="How the API will be listed in the catalog.">
-              <Field label="API name" error={errors.name} counter={{ value: form.name.length, max: 80 }}>
+          <form
+            ref={formRef}
+            onSubmit={onSubmit}
+            noValidate
+            className="min-w-0 space-y-6"
+          >
+            {editing && (
+              <div
+                className={cn(
+                  "rounded-2xl border px-4 py-3.5",
+                  editing.status === "rejected"
+                    ? "border-amber-500/30 bg-amber-500/5"
+                    : "border-sky-500/30 bg-sky-500/5"
+                )}
+              >
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <Pencil
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                  <p className="min-w-0 flex-1 text-sm">
+                    <span className="font-medium">Editing {editing.name}</span>{" "}
+                    <span className="text-muted-foreground">
+                      {editing.status === "rejected"
+                        ? "· Saving sends it back to our team for review."
+                        : "· Still pending, so your changes are reviewed together."}
+                    </span>
+                  </p>
+                  <StatusPill status={editing.status} />
+                  <button
+                    type="button"
+                    onClick={cancelEdit}
+                    className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-medium text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sky-500"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                {editing.reviewMessage && (
+                  <p className="mt-2.5 flex gap-2 border-t border-amber-500/20 pt-2.5 text-[13px] leading-relaxed whitespace-pre-line text-foreground/85">
+                    <MessageSquareText
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    />
+                    <span>
+                      <span className="font-medium text-foreground">
+                        Reviewer:{" "}
+                      </span>
+                      {editing.reviewMessage}
+                    </span>
+                  </p>
+                )}
+              </div>
+            )}
+            <FormSection
+              title="Basic info"
+              description="How the API will be listed in the catalog."
+            >
+              <Field
+                label="API name"
+                error={errors.name}
+                counter={{ value: form.name.length, max: 80 }}
+              >
                 {(a) => (
                   <input
                     {...a}
@@ -264,7 +451,12 @@ export function SubmitWorkspace({
                   />
                 )}
               </Field>
-              <Field label="Tagline" hint="One line, shown on the card." error={errors.tagline} counter={{ value: form.tagline.length, max: 120 }}>
+              <Field
+                label="Tagline"
+                hint="One line, shown on the card."
+                error={errors.tagline}
+                counter={{ value: form.tagline.length, max: 120 }}
+              >
                 {(a) => (
                   <input
                     {...a}
@@ -289,7 +481,10 @@ export function SubmitWorkspace({
                     onChange={(e) => update("description", e.target.value)}
                     rows={4}
                     maxLength={2200}
-                    className={cn(inputClasses, "h-auto min-h-28 resize-y py-2 leading-relaxed")}
+                    className={cn(
+                      inputClasses,
+                      "h-auto min-h-28 resize-y py-2 leading-relaxed"
+                    )}
                   />
                 )}
               </Field>
@@ -298,8 +493,14 @@ export function SubmitWorkspace({
                   <select
                     {...a}
                     value={form.category}
-                    onChange={(e) => update("category", e.target.value as Category | "")}
-                    className={cn(inputClasses, "appearance-none bg-[length:16px] bg-[right_0.75rem_center] bg-no-repeat pr-9", !form.category && "text-muted-foreground")}
+                    onChange={(e) =>
+                      update("category", e.target.value as Category | "")
+                    }
+                    className={cn(
+                      inputClasses,
+                      "appearance-none bg-[length:16px] bg-[right_0.75rem_center] bg-no-repeat pr-9",
+                      !form.category && "text-muted-foreground"
+                    )}
                     style={{
                       backgroundImage:
                         "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2371717a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
@@ -316,7 +517,10 @@ export function SubmitWorkspace({
               </Field>
             </FormSection>
 
-            <FormSection title="Technical details" description="Helps developers filter and the AI recommend it.">
+            <FormSection
+              title="Technical details"
+              description="Helps developers filter and the AI recommend it."
+            >
               <div className="grid gap-5 sm:grid-cols-2">
                 <Segmented
                   label="Protocol"
@@ -344,7 +548,11 @@ export function SubmitWorkspace({
                     Official SDKs or first-class support
                   </span>
                 </p>
-                <div role="group" aria-label="Supported languages" className="flex flex-wrap gap-1.5">
+                <div
+                  role="group"
+                  aria-label="Supported languages"
+                  className="flex flex-wrap gap-1.5"
+                >
                   {LANGUAGES.map((language) => (
                     <ToggleChip
                       key={language}
@@ -437,11 +645,15 @@ export function SubmitWorkspace({
                 />
                 <span>
                   <span className="flex items-center gap-1.5 text-sm font-medium">
-                    <Sparkles aria-hidden="true" className="size-3.5 text-sky-500" />
+                    <Sparkles
+                      aria-hidden="true"
+                      className="size-3.5 text-sky-500"
+                    />
                     Interested in Sponsored / Featured placement?
                   </span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
-                    We&apos;ll reach out about featured spots on Explore. No commitment.
+                    We&apos;ll reach out about featured spots on Explore. No
+                    commitment.
                   </span>
                 </span>
               </label>
@@ -449,21 +661,41 @@ export function SubmitWorkspace({
 
             <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-muted-foreground">
-                Submissions are reviewed by our team before they appear in the catalog.
+                Submissions are reviewed by our team before they appear in the
+                catalog.
               </p>
-              <button type="submit" disabled={pending} className={primaryButton}>
+              <button
+                type="submit"
+                disabled={pending}
+                className={primaryButton}
+              >
                 {pending ? (
                   <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                ) : editing?.status === "rejected" ? (
+                  <RotateCcw aria-hidden="true" className="size-4" />
+                ) : editing ? (
+                  <Check aria-hidden="true" className="size-4" />
                 ) : (
                   <Send aria-hidden="true" className="size-4" />
                 )}
-                {pending ? "Submitting…" : "Submit for review"}
+                {pending
+                  ? editing
+                    ? "Saving…"
+                    : "Submitting…"
+                  : editing?.status === "rejected"
+                    ? "Resubmit for review"
+                    : editing
+                      ? "Save changes"
+                      : "Submit for review"}
               </button>
             </div>
           </form>
 
           {/* Live preview */}
-          <aside className="lg:sticky lg:top-24 lg:self-start" aria-label="Live preview">
+          <aside
+            className="lg:sticky lg:top-24 lg:self-start"
+            aria-label="Live preview"
+          >
             <p className="mb-3 flex items-center justify-between font-display text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               Live preview
               <span className="flex items-center gap-1.5 normal-case">
@@ -498,9 +730,15 @@ export function SubmitWorkspace({
                     )}
                   >
                     {item.done ? (
-                      <Check aria-hidden="true" className="size-3.5 text-sky-500" />
+                      <Check
+                        aria-hidden="true"
+                        className="size-3.5 text-sky-500"
+                      />
                     ) : (
-                      <Circle aria-hidden="true" className="size-3.5 opacity-40" />
+                      <Circle
+                        aria-hidden="true"
+                        className="size-3.5 opacity-40"
+                      />
                     )}
                     {item.label}
                   </li>
@@ -510,16 +748,59 @@ export function SubmitWorkspace({
           </aside>
         </div>
       )}
+
+      <Modal
+        open={toDelete !== null}
+        onOpenChange={(open) => !open && !deleting && setToDelete(null)}
+        title={`Delete ${toDelete?.name ?? "this submission"}?`}
+        description={
+          toDelete?.status === "rejected"
+            ? "It's removed from your submissions for good. You can always submit it again later."
+            : "It's withdrawn from review and removed from your submissions for good."
+        }
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setToDelete(null)}
+              disabled={deleting}
+              className={secondaryButton}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={confirmDelete}
+              disabled={deleting}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-destructive px-4 text-sm font-semibold text-white transition-opacity outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60"
+            >
+              {deleting ? (
+                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              ) : (
+                <Trash2 aria-hidden="true" className="size-4" />
+              )}
+              {deleting ? "Deleting…" : "Delete submission"}
+            </button>
+          </>
+        }
+      />
     </div>
   )
 }
 
+const rowAction =
+  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+
 function MySubmissions({
   submissions,
   onNew,
+  onEdit,
+  onDelete,
 }: {
   submissions: Submission[]
   onNew: () => void
+  onEdit: (submission: Submission) => void
+  onDelete: (submission: Submission) => void
 }) {
   if (submissions.length === 0) {
     return (
@@ -527,12 +808,18 @@ function MySubmissions({
         <span className="flex size-12 items-center justify-center rounded-2xl border bg-card text-muted-foreground shadow-sm">
           <Send aria-hidden="true" className="size-5" />
         </span>
-        <h2 className="mt-4 text-base font-semibold tracking-tight">No submissions yet</h2>
+        <h2 className="mt-4 text-base font-semibold tracking-tight">
+          No submissions yet
+        </h2>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          Know a great API that&apos;s missing from the catalog? Submit it and track its review
-          here.
+          Know a great API that&apos;s missing from the catalog? Submit it and
+          track its review here.
         </p>
-        <button type="button" onClick={onNew} className={cn(primaryButton, "mt-6")}>
+        <button
+          type="button"
+          onClick={onNew}
+          className={cn(primaryButton, "mt-6")}
+        >
           <Plus aria-hidden="true" className="size-4" />
           Submit an API
         </button>
@@ -575,9 +862,14 @@ function MySubmissions({
               </div>
             </div>
             <p className="hidden truncate text-xs text-muted-foreground md:block">
-              {[s.category, s.protocol, s.pricing].filter(Boolean).join(" · ") || "—"}
+              {[s.category, s.protocol, s.pricing]
+                .filter(Boolean)
+                .join(" · ") || "—"}
             </p>
-            <p className="hidden text-xs text-muted-foreground tabular-nums md:block" suppressHydrationWarning>
+            <p
+              className="hidden text-xs text-muted-foreground tabular-nums md:block"
+              suppressHydrationWarning
+            >
               {relativeTime(s.createdAt)}
             </p>
             <div className="flex justify-end">
@@ -585,11 +877,55 @@ function MySubmissions({
             </div>
             {s.reviewMessage && (
               <div className="col-span-full flex gap-2.5 rounded-lg border border-border bg-muted/40 px-3 py-2.5 md:ml-12">
-                <MessageSquareText aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <MessageSquareText
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                />
                 <p className="min-w-0 text-[13px] leading-relaxed whitespace-pre-line text-foreground/85">
-                  <span className="font-medium text-foreground">Message from the reviewer: </span>
+                  <span className="font-medium text-foreground">
+                    Message from the reviewer:{" "}
+                  </span>
                   {s.reviewMessage}
                 </p>
+              </div>
+            )}
+            {isEditable(s) && (
+              <div className="col-span-full flex flex-wrap items-center justify-end gap-1 md:pl-12">
+                {s.status === "rejected" && (
+                  <span className="mr-auto text-xs text-muted-foreground">
+                    Fix it up and resubmit, or remove it.
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onEdit(s)}
+                  aria-label={`${s.status === "rejected" ? "Edit and resubmit" : "Edit"} ${s.name}`}
+                  className={cn(
+                    rowAction,
+                    s.status === "rejected"
+                      ? "bg-sky-500/10 text-sky-700 ring-1 ring-sky-500/25 ring-inset hover:bg-sky-500/15 dark:text-sky-300"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  {s.status === "rejected" ? (
+                    <RotateCcw aria-hidden="true" className="size-3.5" />
+                  ) : (
+                    <Pencil aria-hidden="true" className="size-3.5" />
+                  )}
+                  {s.status === "rejected" ? "Edit & resubmit" : "Edit"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(s)}
+                  aria-label={`Delete ${s.name}`}
+                  className={cn(
+                    rowAction,
+                    "text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  )}
+                >
+                  <Trash2 aria-hidden="true" className="size-3.5" />
+                  Delete
+                </button>
               </div>
             )}
           </li>
@@ -597,7 +933,10 @@ function MySubmissions({
       </ul>
       <p className="border-t bg-muted/20 px-5 py-3 text-xs text-muted-foreground">
         Approved APIs appear in the{" "}
-        <Link href="/explore" className="font-medium text-foreground hover:underline">
+        <Link
+          href="/explore"
+          className="font-medium text-foreground hover:underline"
+        >
           catalog
         </Link>{" "}
         once published.

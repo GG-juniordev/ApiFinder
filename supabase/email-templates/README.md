@@ -61,9 +61,9 @@ Which ones matter for the app today:
 
 ## Before you send real email
 
-- **Site URL.** The logo (`{{ .SiteURL }}/favicon.png`) and the footer links use **Authentication → URL Configuration → Site URL**. Set it to the production URL (e.g. `https://apifinder.dev`). With `localhost`, the logo won't load in anyone's inbox.
+- **Site URL.** The logo (`{{ .SiteURL }}/favicon.png`) and the footer links use **Authentication → URL Configuration → Site URL**. Set it to the production URL (e.g. `https://apifinder.app`). With `localhost`, the logo won't load in anyone's inbox.
 - **Link expiry.** The copy says links expire in **1 hour**. That's Supabase's default email OTP expiry (**Authentication → Providers → Email → Email OTP Expiration**, 3600 seconds). Change the text in the link-based templates if you change that setting.
-- **Custom SMTP (done: Resend).** Send from an address on your verified domain (e.g. `API Finder <no-reply@apifinder.dev>`). Check that the domain shows **Verified** in Resend (SPF and DKIM records), and add a DMARC record so the emails don't land in spam.
+- **Custom SMTP (done: Resend).** Send from an address on your verified domain (e.g. `API Finder <no-reply@apifinder.app>`). Check that the domain shows **Verified** in Resend (SPF and DKIM records), and add a DMARC record so the emails don't land in spam.
 
 ## Variables used
 
