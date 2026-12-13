@@ -86,9 +86,9 @@ export function Hero() {
               "mt-6 max-w-2xl text-base leading-relaxed text-pretty text-slate-600 delay-150 sm:text-lg"
             )}
           >
-            Browse {CATALOG_SIZE_LABEL} curated APIs, jump straight to each provider&apos;s API key
-            dashboard, and export ready-to-use Agent Skills and MCP configs for Cursor and Claude
-            Code.
+            Compare {CATALOG_SIZE_LABEL} curated REST, GraphQL and WebSocket APIs, jump straight to
+            each provider&apos;s API key page, and export ready-to-use MCP configs and Agent Skills
+            for Cursor and Claude Code.
           </p>
 
           <div

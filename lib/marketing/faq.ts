@@ -17,6 +17,16 @@ export const LANDING_FAQ = [
       "Pick your APIs (or let the AI Architect pick them from your chat), then download one .zip. It contains a Claude Code skill per API (.claude/skills/<api>/SKILL.md), Cursor and Windsurf rules, MCP server configs for the APIs that publish official servers, a combined .env.example and a setup README. Unzip it at your repo root and your coding agent knows how to install, authenticate and use every API in your stack.",
   },
   {
+    question: "How do I get a Cursor MCP config for an API?",
+    answer:
+      "Add the API to a Project Stack in the AI Architect and download the Agent Skills .zip with Cursor selected. It includes .cursor/mcp.json with the provider's official MCP server (on Pro) and a rule per API in .cursor/rules/. Unzip it at your repo root and enable the servers in Cursor's MCP settings. The Cursor & Claude Code setup guide shows the exact file formats.",
+  },
+  {
+    question: "How do I add an API to Claude Code as a skill?",
+    answer:
+      "Export the same .zip for Claude Code. Each API becomes .claude/skills/<api>/SKILL.md, with its install command, authentication, API key link and docs, and .mcp.json registers the official MCP servers (on Pro). Unzip it at your repo root: Claude Code loads the skills automatically, and /skills lists them.",
+  },
+  {
     question: "Is API Finder free?",
     answer: `Yes. Browsing the directory, API key links and SDK snippets are free forever, and the Explorer plan includes ${EXPLORER_DAILY_MESSAGES} AI Architect messages a day with no credit card. Pro raises that to ${PRO_DAILY_MESSAGES} messages a day and adds a stronger model and MCP configs in your skills bundle.`,
   },

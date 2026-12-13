@@ -35,6 +35,8 @@ pnpm-debug.log*
 # vercel
 .vercel
 
+.supabase
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

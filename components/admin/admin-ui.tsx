@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
+import { toast } from "sonner"
 
 import type { SubmissionStatus } from "@/lib/account/types"
 import { cn } from "@/lib/utils"
@@ -144,4 +145,25 @@ export function RelativeTime({ iso, className }: { iso: string; className?: stri
       {label}
     </time>
   )
+}
+
+/**
+ * Toast after approving/rejecting a submission: says whether the submitter's
+ * notification email went out (the review itself succeeded either way).
+ */
+export function reviewToast(
+  outcome: "approved" | "rejected",
+  { emailSent, slug }: { emailSent: boolean; slug?: string }
+) {
+  const done = outcome === "approved" ? "API approved" : "Submission rejected"
+  const description = slug ? `Published /api/${slug}` : undefined
+  if (emailSent) {
+    toast.success(`${done} — ${outcome === "approved" ? "confirmation" : "notification"} email sent`, {
+      description,
+    })
+  } else {
+    toast.warning(`${done}, but the notification email could not be sent`, {
+      description: description ?? "The submitter still sees the result in their notifications.",
+    })
+  }
 }

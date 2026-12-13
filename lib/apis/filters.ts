@@ -13,7 +13,7 @@ import type { ExploreFilters } from "@/lib/apis/types"
  * always agree on the URL format.
  *
  *   /explore?sort=popular&category=AI%20%26%20ML&lang=Python&protocol=REST
- *           &pricing=Free&saved=1&q=payments
+ *           &pricing=Free&saved=1&new=1&q=payments
  */
 
 type RawParams = Record<string, string | string[] | undefined>
@@ -33,6 +33,7 @@ export const DEFAULT_FILTERS: ExploreFilters = {
   protocol: null,
   pricing: null,
   saved: false,
+  new: false,
   q: null,
 }
 
@@ -65,6 +66,7 @@ export function parseExploreFilters(params: RawParams): ExploreFilters {
     protocol: pick(PROTOCOLS, params.protocol),
     pricing: pick(PRICING, params.pricing),
     saved: params.saved === "1",
+    new: params.new === "1",
     q: sanitizeSearch(params.q),
   }
 }
@@ -77,6 +79,7 @@ export function filtersToSearchParams(filters: ExploreFilters) {
   if (filters.protocol) sp.set("protocol", filters.protocol)
   if (filters.pricing) sp.set("pricing", filters.pricing)
   if (filters.saved) sp.set("saved", "1")
+  if (filters.new) sp.set("new", "1")
   if (filters.q) sp.set("q", filters.q)
   return sp
 }
@@ -98,6 +101,7 @@ export function activeFilterCount(filters: ExploreFilters) {
     filters.protocol,
     filters.pricing,
     filters.saved || null,
+    filters.new || null,
     filters.q,
   ].filter(Boolean).length
 }

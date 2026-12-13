@@ -14,7 +14,8 @@ import { ApiLogo } from "@/components/app/api-logo"
 import { ActionTooltip } from "@/components/explore/action-tooltip"
 import { GetKeyAction } from "@/components/explore/get-key-action"
 import { useSaveApi } from "@/hooks/use-save-api"
-import { NEW_API_DAYS, type Category, type Pricing } from "@/lib/apis/constants"
+import type { Category, Pricing } from "@/lib/apis/constants"
+import { addedLabel, hidesSaveCount, NEW_BADGE_TITLE } from "@/lib/apis/freshness"
 import type { Api } from "@/lib/apis/types"
 import { cn } from "@/lib/utils"
 
@@ -104,6 +105,38 @@ const cardCountActionClasses = `${cardActionBase} gap-1.5 px-2 text-xs font-medi
 export const cardActionSavedClasses =
   "bg-sky-500/12 text-sky-600 hover:bg-sky-500/20 hover:text-sky-700 dark:text-sky-300 dark:hover:text-sky-200"
 
+/**
+ * The "New" pill: high-contrast sky outline with a live dot. Shared by the
+ * cards and the "Just launched" strips.
+ */
+export function NewBadge({ className }: { className?: string }) {
+  return (
+    <span
+      title={NEW_BADGE_TITLE}
+      className={cn(
+        "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-1.5 text-[10px] leading-none font-semibold tracking-wide text-sky-700 uppercase dark:text-sky-400",
+        className
+      )}
+    >
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-sky-500 dark:bg-sky-400" />
+      New
+    </span>
+  )
+}
+
+/** "Added 2d ago", in the accent color. Relative to now: tolerant of hydration drift. */
+export function FreshnessLabel({ addedAt, className }: { addedAt: string; className?: string }) {
+  return (
+    <time
+      dateTime={addedAt}
+      suppressHydrationWarning
+      className={cn("text-sky-700 dark:text-sky-300/90", className)}
+    >
+      {addedLabel(addedAt)}
+    </time>
+  )
+}
+
 export type ApiCardData = Pick<
   Api,
   | "slug"
@@ -138,13 +171,19 @@ export function ApiCardView({
   meta,
   footnote,
   isNew = false,
+  addedAt,
 }: {
   api: ApiCardData
   /** Position in the grid: staggers the entrance and eager-loads the first row. */
   index?: number
   href?: string | null
-  /** Recently added to the catalog: shows a "New" badge after the name. */
+  /**
+   * Recently added to the catalog: sky-accented frame, a "New" pill after
+   * the name and, with `addedAt`, an "Added 2d ago" cue under it.
+   */
   isNew?: boolean
+  /** When the API was added (ISO); shown only for new APIs. */
+  addedAt?: string
   /** Action buttons, right end of the footer (use `cardActionClasses`). */
   actions?: ReactNode
   /** Footer, after the pricing (e.g. save count, "Saved 2d ago"). */
@@ -166,11 +205,15 @@ export function ApiCardView({
     >
       <div
         className={cn(
-          "relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card",
+          "relative flex h-full flex-col overflow-hidden rounded-xl border bg-card",
           "transition-[border-color,box-shadow,translate] duration-200 ease-out",
           // Hover is read from the article (which never moves), so the lift
           // can't push the card out from under the pointer and flicker.
-          "group-hover/card:border-foreground/20 group-hover/card:shadow-[0_12px_32px_-18px_rgb(0_0_0/0.45)] motion-safe:group-hover/card:-translate-y-0.5",
+          "group-hover/card:shadow-[0_12px_32px_-18px_rgb(0_0_0/0.45)] motion-safe:group-hover/card:-translate-y-0.5",
+          // New APIs: sky frame + a faint wash over the card surface.
+          isNew
+            ? "border-sky-500/35 bg-[linear-gradient(rgb(14_165_233/0.04),rgb(14_165_233/0.04))] group-hover/card:border-sky-500/60"
+            : "border-border group-hover/card:border-foreground/20",
           "motion-reduce:transition-none",
           // Faint top highlight: gives the surface a little depth in dark mode.
           "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-linear-to-r before:from-transparent before:via-foreground/10 before:to-transparent"
@@ -228,17 +271,19 @@ export function ApiCardView({
                     </span>
                   )
                 )}
-                {isNew && (
-                  <span
-                    title={`Added in the last ${NEW_API_DAYS} days`}
-                    className="shrink-0 rounded-full bg-sky-500/12 px-1.5 text-[10px] leading-4 font-semibold tracking-wide text-sky-700 uppercase ring-1 ring-sky-500/25 ring-inset dark:text-sky-300"
-                  >
-                    New
-                  </span>
-                )}
+                {isNew && <NewBadge />}
               </div>
               <p className="truncate text-xs leading-5 text-muted-foreground">
                 {api.category ?? api.protocol}
+                {isNew && addedAt && (
+                  <>
+                    <span aria-hidden="true" className="text-muted-foreground/50">
+                      {" "}
+                      ·{" "}
+                    </span>
+                    <FreshnessLabel addedAt={addedAt} />
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -310,22 +355,28 @@ export function ApiCard({
     initialSaves: api.popularityScore,
   })
 
+  // New APIs show "Save" until they have a few saves (no tiny "1" next to
+  // "21.4K"). The toggle works the same either way.
+  const hideCount = hidesSaveCount(isNew, saves)
+  const countText = `${saves.toLocaleString("en")} saves`
+
   return (
     <ApiCardView
       api={api}
       index={index}
       isNew={isNew}
+      addedAt={api.createdAt}
       actions={
         <>
           <ActionTooltip
-            label={`${saved ? "Saved" : "Save"} · ${saves.toLocaleString("en")} saves`}
+            label={hideCount ? (saved ? "Saved" : "Save") : `${saved ? "Saved" : "Save"} · ${countText}`}
           >
             <button
               type="button"
               onClick={toggleSave}
               disabled={pending}
               aria-pressed={saved}
-              aria-label={`${saved ? `Remove ${api.name} from saved` : `Save ${api.name}`} (${saves.toLocaleString("en")} saves)`}
+              aria-label={`${saved ? `Remove ${api.name} from saved` : `Save ${api.name}`}${hideCount ? "" : ` (${countText})`}`}
               className={cn(
                 cardCountActionClasses,
                 saved && cardActionSavedClasses
@@ -336,7 +387,7 @@ export function ApiCard({
               ) : (
                 <Bookmark aria-hidden="true" />
               )}
-              {compact.format(saves)}
+              {hideCount ? (saved ? "Saved" : "Save") : compact.format(saves)}
             </button>
           </ActionTooltip>
           <ActionTooltip label="Ask AI about this API">

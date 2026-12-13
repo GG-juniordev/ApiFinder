@@ -7,24 +7,33 @@ import { BackToTop } from "@/components/app/back-to-top"
 import { ApiGrid } from "@/components/explore/api-grid"
 import { FilterBar } from "@/components/explore/filter-bar"
 import { GridSkeleton } from "@/components/explore/grid-skeleton"
+import { JustLaunched } from "@/components/explore/just-launched"
 import { WelcomeBanner } from "@/components/explore/welcome-banner"
 import { JsonLd } from "@/components/seo/json-ld"
 import { CATEGORY_INFO, categoryPath } from "@/lib/apis/categories"
 import {
   DEFAULT_FILTERS,
   activeFilterCount,
+  exploreHref,
   filtersKey,
   parseExploreFilters,
 } from "@/lib/apis/filters"
-import { getApiCount, getApiPage, getCategoryCounts } from "@/lib/apis/queries"
+import {
+  getApiCount,
+  getApiPage,
+  getCategoryCounts,
+  getJustLaunchedApis,
+  getNewApiCount,
+  newApiCutoff,
+} from "@/lib/apis/queries"
 import { getCurrentUser } from "@/lib/auth/dal"
 import { WELCOME_COOKIE } from "@/lib/auth/welcome"
 import { CATALOG_SIZE_LABEL } from "@/lib/marketing/showcase"
 import { absoluteUrl, shareMetadata, SITE_NAME } from "@/lib/site"
 
-const EXPLORE_DESCRIPTION = `Browse ${CATALOG_SIZE_LABEL} curated APIs for developers by category, protocol, language and pricing, with direct API key links, SDK install commands and docs for every API.`
+const EXPLORE_DESCRIPTION = `Compare ${CATALOG_SIZE_LABEL} curated REST, GraphQL, WebSocket and gRPC APIs by category, language and pricing, with direct API key links, SDK install commands and docs for every API.`
 
-const EXPLORE_TITLE = `Explore ${CATALOG_SIZE_LABEL} APIs — Developer API Directory`
+const EXPLORE_TITLE = `Explore ${CATALOG_SIZE_LABEL} APIs — API Directory for Developers`
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -54,17 +63,23 @@ export default async function ExplorePage({
 }: {
   searchParams: SearchParams
 }) {
-  const [params, user, apiCount, categoryCounts, cookieStore, topApis] =
+  const params = await searchParams
+  const filters = parseExploreFilters(params)
+  // "Just launched" only on the plain directory: no search, filter or sort.
+  const showSpotlight =
+    activeFilterCount(filters) === 0 && filters.sort === DEFAULT_FILTERS.sort
+
+  const [user, apiCount, categoryCounts, cookieStore, topApis, newCount, launched] =
     await Promise.all([
-      searchParams,
       getCurrentUser(),
       getApiCount(),
       getCategoryCounts(),
       cookies(),
       getApiPage(DEFAULT_FILTERS), // cached: the same first page the grid shows
+      getNewApiCount(DEFAULT_FILTERS, newApiCutoff()), // the "New" pill
+      showSpotlight ? getJustLaunchedApis(4) : Promise.resolve([]),
     ])
 
-  const filters = parseExploreFilters(params)
   const welcome = cookieStore.get(WELCOME_COOKIE)?.value
 
   // Lightweight aggregates only: the APIs themselves are paginated below.
@@ -131,6 +146,16 @@ export default async function ExplorePage({
         filters={filters}
         categoryCounts={categoryCounts}
         total={apiCount}
+        newCount={newCount}
+      />
+
+      <JustLaunched
+        apis={launched}
+        viewAll={{
+          href: exploreHref(DEFAULT_FILTERS, { sort: "recent" }),
+          label: "View all new",
+        }}
+        className="pt-6"
       />
 
       <div className="pt-6">

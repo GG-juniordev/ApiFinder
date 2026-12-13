@@ -10,6 +10,7 @@ import type {
   ExploreFilters,
 } from "@/lib/apis/types"
 import { NEW_API_DAYS } from "@/lib/apis/constants"
+import { DEFAULT_FILTERS } from "@/lib/apis/filters"
 import { installsFor, sdkFromLegacy } from "@/lib/apis/install-commands"
 import { getCurrentUser } from "@/lib/auth/dal"
 import {
@@ -119,15 +120,19 @@ type Filterable = {
   eq(column: string, value: unknown): Filterable
   contains(column: string, value: unknown): Filterable
   or(filters: string): Filterable
+  gte(column: string, value: unknown): Filterable
 }
 
 /**
  * The narrowing /explore filters (everything but ordering and "saved").
- * Loosely typed inside (Supabase's builder types are too deep to constrain
- * generically); callers keep their exact builder type.
+ * `newSince` is the "New" cutoff (`newApiCutoff()`), passed in by callers so
+ * it's part of every cache key. Loosely typed inside (Supabase's builder
+ * types are too deep to constrain generically); callers keep their exact
+ * builder type.
  */
-function applyFilters<Q>(builder: Q, filters: ExploreFilters): Q {
+function applyFilters<Q>(builder: Q, filters: ExploreFilters, newSince: string | null): Q {
   let query = builder as unknown as Filterable
+  if (filters.new && newSince) query = query.gte("created_at", newSince)
   if (filters.category) query = query.eq("category", filters.category)
   if (filters.language) query = query.contains("languages", [filters.language])
   if (filters.protocol) query = query.eq("protocol", filters.protocol)
@@ -164,7 +169,8 @@ export const getNewApiCount = unstable_cache(
       createPublicClient()
         .from("apis")
         .select("id", { count: "exact", head: true }),
-      filters
+      filters,
+      since
     ).gte("created_at", since)
     return error ? 0 : (count ?? 0)
   },
@@ -183,16 +189,17 @@ export async function getApiPage(
   offset = 0,
   limit = EXPLORE_PAGE_SIZE
 ): Promise<{ items: Api[]; total: number | null }> {
+  const newSince = filters.new ? newApiCutoff() : null
   // "Saved" depends on the user: never cached.
   if (filters.saved) {
-    return queryApiPage(createClient(await cookies()), filters, offset, limit)
+    return queryApiPage(createClient(await cookies()), filters, offset, limit, newSince)
   }
-  return cachedApiPage(filters, offset, limit)
+  return cachedApiPage(filters, offset, limit, newSince)
 }
 
 const cachedApiPage = unstable_cache(
-  (filters: ExploreFilters, offset: number, limit: number) =>
-    queryApiPage(createPublicClient(), filters, offset, limit),
+  (filters: ExploreFilters, offset: number, limit: number, newSince: string | null) =>
+    queryApiPage(createPublicClient(), filters, offset, limit, newSince),
   ["apis:page"],
   catalogCache
 )
@@ -201,15 +208,16 @@ async function queryApiPage(
   supabase: ReturnType<typeof createPublicClient>,
   filters: ExploreFilters,
   offset: number,
-  limit: number
+  limit: number,
+  newSince: string | null
 ): Promise<{ items: Api[]; total: number | null }> {
-
   const build = (columns: string) => {
     let query = applyFilters(
       supabase
         .from("apis")
         .select(columns, offset === 0 ? { count: "exact" } : undefined),
-      filters
+      filters,
+      newSince
     )
 
     switch (filters.sort) {
@@ -238,6 +246,20 @@ async function queryApiPage(
   )
   if (error) throw new DirectoryUnavailableError(error.message)
   return { items: (data as unknown as ApiRow[]).map(toApi), total: count }
+}
+
+/**
+ * The newest APIs added in the last NEW_API_DAYS days, newest first (the
+ * "Just launched" strips). Empty when nothing is new, or on a read error:
+ * the strips are extras and must never break the page around them.
+ */
+export async function getJustLaunchedApis(limit = 4): Promise<Api[]> {
+  try {
+    const { items } = await getApiPage({ ...DEFAULT_FILTERS, sort: "recent", new: true }, 0, limit)
+    return items
+  } catch {
+    return []
+  }
 }
 
 /** Total number of APIs (HEAD request: no rows transferred). */

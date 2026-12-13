@@ -12,9 +12,9 @@ export type LegalSection = {
 }
 
 /**
- * Shared layout for /privacy and /terms (marketing surface): title,
- * last-updated date, a sticky scroll-spy table of contents on large screens and
- * numbered sections with readable legal typography.
+ * Shared long-form layout for /privacy, /terms and the guides (marketing
+ * surface): title, last-updated date, a sticky scroll-spy table of contents
+ * on large screens and numbered sections with readable typography.
  */
 export function LegalDocument({
   eyebrow,
@@ -22,12 +22,18 @@ export function LegalDocument({
   intro,
   sections,
   related,
+  updated = LEGAL.effectiveDate,
+  footer,
 }: {
   eyebrow: string
   title: string
   intro: ReactNode
   sections: LegalSection[]
   related: { href: string; label: string }
+  /** ISO date for "Last updated" (default: the legal documents' date). */
+  updated?: string
+  /** Replaces the closing "Questions? Email…" paragraph. */
+  footer?: ReactNode
 }) {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-14 pb-24 sm:px-6 sm:pt-20">
@@ -38,9 +44,7 @@ export function LegalDocument({
         </h1>
         <p className="mt-4 text-sm text-slate-500">
           Last updated{" "}
-          <time dateTime={LEGAL.effectiveDate}>
-            {formatLegalDate(LEGAL.effectiveDate)}
-          </time>
+          <time dateTime={updated}>{formatLegalDate(updated)}</time>
         </p>
         <div className="mt-6 max-w-[68ch] text-base leading-relaxed text-pretty text-slate-600">
           {intro}
@@ -49,7 +53,10 @@ export function LegalDocument({
 
       <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[14rem_minmax(0,1fr)]">
         {/* Table of contents (scroll-spy) */}
-        <LegalToc sections={sections.map(({ id, title }) => ({ id, title }))} related={related} />
+        <LegalToc
+          sections={sections.map(({ id, title }) => ({ id, title }))}
+          related={related}
+        />
 
         {/* Body */}
         <article className="max-w-[68ch] min-w-0">
@@ -76,23 +83,25 @@ export function LegalDocument({
             </section>
           ))}
 
-          <p className="mt-6 border-t border-slate-200/80 pt-8 text-sm text-slate-600">
-            Questions? Email{" "}
-            <a
-              href={`mailto:${LEGAL.contactEmail}`}
-              className="font-medium text-slate-950 underline decoration-slate-300 underline-offset-4 hover:text-sky-700 hover:decoration-sky-400"
-            >
-              {LEGAL.contactEmail}
-            </a>
-            . See also our{" "}
-            <Link
-              href={related.href}
-              className="font-medium text-slate-950 underline decoration-slate-300 underline-offset-4 hover:text-sky-700 hover:decoration-sky-400"
-            >
-              {related.label}
-            </Link>
-            .
-          </p>
+          {footer ?? (
+            <p className="mt-6 border-t border-slate-200/80 pt-8 text-sm text-slate-600">
+              Questions? Email{" "}
+              <a
+                href={`mailto:${LEGAL.contactEmail}`}
+                className="font-medium text-slate-950 underline decoration-slate-300 underline-offset-4 hover:text-sky-700 hover:decoration-sky-400"
+              >
+                {LEGAL.contactEmail}
+              </a>
+              . See also our{" "}
+              <Link
+                href={related.href}
+                className="font-medium text-slate-950 underline decoration-slate-300 underline-offset-4 hover:text-sky-700 hover:decoration-sky-400"
+              >
+                {related.label}
+              </Link>
+              .
+            </p>
+          )}
         </article>
       </div>
     </div>

@@ -16,6 +16,7 @@ import { categoryInfo, categoryPath } from "@/lib/apis/categories"
 import {
   getApiBySlug,
   getSavedApiIds,
+  newApiCutoff,
   getSimilarApis,
 } from "@/lib/apis/queries"
 import type { ApiDetails } from "@/lib/apis/types"
@@ -251,6 +252,7 @@ export default async function ApiDetailPage({ params }: Props) {
               apiName={api.name}
               initiallySaved={savedIds.has(api.id)}
               initialSaves={api.popularityScore}
+              isNew={api.createdAt >= newApiCutoff()}
             />
             {membership && (
               <TeamFavoriteButton

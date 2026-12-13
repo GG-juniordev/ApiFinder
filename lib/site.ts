@@ -14,15 +14,17 @@ export const SITE_URL = (
 export const SITE_NAME = "API Finder"
 
 /** Default <title> for the home page (subpages use "%s | API Finder"). */
-export const SITE_TITLE =
-  "API Finder — Find the Best APIs & Build Your Stack with AI"
+export const SITE_TITLE = "API Finder — The API Directory for Developers & AI Coding Agents"
 
-export const SITE_DESCRIPTION = `API Finder is the developer API directory: compare ${CATALOG_SIZE_LABEL} curated APIs, jump straight to direct API key links, and export AI coding agent skills & MCPs for Cursor and Claude Code.`
+export const SITE_DESCRIPTION = `The API directory for developers. Compare ${CATALOG_SIZE_LABEL} REST, GraphQL and WebSocket APIs, open direct API key links, and export Cursor MCP configs and Claude Code skills.`
 
 export const SITE_KEYWORDS = [
   "api finder",
+  "API directory for developers",
   "find APIs for developers",
   "developer API directory",
+  "Cursor MCP config",
+  "Claude Code MCP",
   "AI API discovery",
   "API directory",
   "API key links",
