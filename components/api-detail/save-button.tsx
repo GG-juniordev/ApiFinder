@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Bookmark, BookmarkCheck } from "lucide-react"
 
 import { useSaveApi } from "@/hooks/use-save-api"
+import { hidesSaveCount } from "@/lib/apis/freshness"
 import { cn } from "@/lib/utils"
 
 const compact = new Intl.NumberFormat("en", {
@@ -18,19 +19,30 @@ const SPARKS = Array.from({ length: 6 }, (_, i) => {
   return { x: Math.cos(angle) * 15, y: Math.sin(angle) * 15 }
 })
 
-const spring = { type: "spring", stiffness: 520, damping: 22, mass: 0.7 } as const
+const spring = {
+  type: "spring",
+  stiffness: 520,
+  damping: 22,
+  mass: 0.7,
+} as const
 
-/** Save toggle with the live save count (optimistic), animated. */
+/**
+ * Save toggle with the live save count (optimistic), animated. A new API
+ * with only a few saves shows "Save" / "Saved" instead of the count.
+ */
 export function SaveButton({
   apiId,
   apiName,
   initiallySaved,
   initialSaves,
+  isNew = false,
 }: {
   apiId: string
   apiName: string
   initiallySaved: boolean
   initialSaves: number
+  /** Added within NEW_API_DAYS (decided on the server). */
+  isNew?: boolean
 }) {
   const reduceMotion = useReducedMotion()
   const { saved, saves, error, pending, toggleSave } = useSaveApi({
@@ -45,6 +57,7 @@ export function SaveButton({
   // current state tells which way the count moved.
   const direction = saved ? 1 : -1
   const count = compact.format(saves)
+  const hideCount = hidesSaveCount(isNew, saves)
 
   return (
     <div className="relative flex">
@@ -67,7 +80,10 @@ export function SaveButton({
         )}
       >
         {/* Icon, with the save burst behind it */}
-        <span aria-hidden="true" className="relative grid size-4 place-items-center">
+        <span
+          aria-hidden="true"
+          className="relative grid size-4 place-items-center"
+        >
           {!reduceMotion && burst > 0 && saved && (
             <span key={burst} className="pointer-events-none absolute inset-0">
               <motion.span
@@ -82,7 +98,11 @@ export function SaveButton({
                   className="absolute top-1/2 left-1/2 -mt-0.5 -ml-0.5 size-1 rounded-full bg-sky-500"
                   initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
                   animate={{ x: spark.x, y: spark.y, scale: 0.2, opacity: 0 }}
-                  transition={{ duration: 0.45, ease: [0.2, 0.8, 0.3, 1], delay: 0.04 }}
+                  transition={{
+                    duration: 0.45,
+                    ease: [0.2, 0.8, 0.3, 1],
+                    delay: 0.04,
+                  }}
                 />
               ))}
             </span>
@@ -111,34 +131,48 @@ export function SaveButton({
           </AnimatePresence>
         </span>
 
-        {/* Count: rolls up on save, down on unsave */}
-        <span
-          title={`${saves.toLocaleString("en")} saves`}
-          className={cn(
-            "relative inline-grid overflow-hidden rounded-md px-1.5 py-0.5 font-display text-[11px] tabular-nums transition-colors",
-            saved ? "bg-sky-500/15" : "bg-muted text-muted-foreground"
-          )}
-        >
-          <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-            <motion.span
-              key={count}
+        {hideCount ? (
+          <span className="pr-2">{saved ? "Saved" : "Save"}</span>
+        ) : (
+          /* Count: rolls up on save, down on unsave */
+          <span
+            title={`${saves.toLocaleString("en")} saves`}
+            className={cn(
+              "relative inline-grid overflow-hidden rounded-md px-1.5 py-0.5 font-display text-[11px] tabular-nums transition-colors",
+              saved ? "bg-sky-500/15" : "bg-muted text-muted-foreground"
+            )}
+          >
+            <AnimatePresence
+              mode="popLayout"
+              initial={false}
               custom={direction}
-              className="col-start-1 row-start-1"
-              variants={{
-                enter: (d: number) => (reduceMotion ? { opacity: 0 } : { y: d * 10, opacity: 0 }),
-                center: { y: 0, opacity: 1 },
-                exit: (d: number) => (reduceMotion ? { opacity: 0 } : { y: d * -10, opacity: 0 }),
-              }}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.2, 0.8, 0.3, 1] }}
             >
-              {count}
-            </motion.span>
-          </AnimatePresence>
-          <span className="sr-only"> saves</span>
-        </span>
+              <motion.span
+                key={count}
+                custom={direction}
+                className="col-start-1 row-start-1"
+                variants={{
+                  enter: (d: number) =>
+                    reduceMotion ? { opacity: 0 } : { y: d * 10, opacity: 0 },
+                  center: { y: 0, opacity: 1 },
+                  exit: (d: number) =>
+                    reduceMotion ? { opacity: 0 } : { y: d * -10, opacity: 0 },
+                }}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={
+                  reduceMotion
+                    ? { duration: 0 }
+                    : { duration: 0.22, ease: [0.2, 0.8, 0.3, 1] }
+                }
+              >
+                {count}
+              </motion.span>
+            </AnimatePresence>
+            <span className="sr-only"> saves</span>
+          </span>
+        )}
       </motion.button>
 
       <AnimatePresence>

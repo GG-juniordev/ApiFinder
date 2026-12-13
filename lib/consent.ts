@@ -3,9 +3,14 @@ import { useSyncExternalStore } from "react"
 /**
  * Cookie consent, stored in a first-party cookie (`af_consent`, readable by
  * the server if it ever needs to gate a script) and mirrored to
- * localStorage. Essential cookies (the Supabase auth session) are always on;
- * analytics is opt-in. No analytics run today: call `hasAnalyticsConsent()`
- * before loading any.
+ * localStorage.
+ *
+ * - Essential (Supabase auth session, this choice): always on.
+ * - Vercel Web Analytics: always on. It's cookieless (no device storage, no
+ *   cross-site tracking, aggregated metrics only), so it needs no consent.
+ * - Analytics = Google Analytics 4 (`_ga`, `_ga_*`): opt-in. Its script is
+ *   only requested once `analytics` is true (components/legal/
+ *   google-analytics.tsx), and withdrawing consent deletes its cookies.
  */
 
 export type Consent = {
@@ -82,8 +87,41 @@ export function saveConsent(choice: { analytics: boolean }) {
   } catch {
     /* storage blocked */
   }
+  if (!choice.analytics) clearAnalyticsCookies()
   cached = undefined
   window.dispatchEvent(new Event(CHANGE_EVENT))
+}
+
+/** Google Analytics cookies: `_ga`, `_ga_<container-id>`, legacy `_gid` / `_gat*`. */
+const ANALYTICS_COOKIE = /^(_ga(_.+)?|_gid|_gat(_.+)?)$/
+
+/**
+ * Delete every Google Analytics cookie. GA writes them on the top-level
+ * domain (`.apifinder.app`), so expire each name on the host and every
+ * parent domain; a cookie only goes away when the Domain attribute matches.
+ */
+export function clearAnalyticsCookies() {
+  if (typeof document === "undefined") return
+  try {
+    const names = document.cookie
+      .split("; ")
+      .map((part) => part.split("=")[0])
+      .filter((name) => ANALYTICS_COOKIE.test(name))
+    if (names.length === 0) return
+    const labels = window.location.hostname.split(".")
+    const domains: (string | null)[] = [null]
+    for (let i = 0; i < labels.length - 1; i++) {
+      const domain = labels.slice(i).join(".")
+      domains.push(domain, `.${domain}`)
+    }
+    for (const name of names) {
+      for (const domain of domains) {
+        document.cookie = `${name}=; Max-Age=0; Path=/${domain ? `; Domain=${domain}` : ""}`
+      }
+    }
+  } catch {
+    /* cookies blocked: nothing to clear */
+  }
 }
 
 export function hasAnalyticsConsent() {

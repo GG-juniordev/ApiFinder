@@ -5,6 +5,7 @@ import { ArrowUpRight, BookOpen, KeyRound, ShieldCheck, Terminal, WandSparkles }
 import { CopyButton } from "@/components/api-detail/copy-button"
 import { keyLabel } from "@/lib/apis/credentials"
 import { envFileLines, envVarsFor } from "@/lib/apis/env-vars"
+import { guidePath } from "@/lib/guides"
 import type { ApiDetails } from "@/lib/apis/types"
 import { cn } from "@/lib/utils"
 
@@ -213,6 +214,18 @@ export function GetStarted({ api }: { api: ApiDetails }) {
             <WandSparkles aria-hidden="true" className="size-4 text-sky-500" />
             Build it with AI
           </Link>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Using Cursor or Claude Code?{" "}
+            <Link
+              href={guidePath("cursor-mcp-config")}
+              className={cn(
+                "font-medium text-foreground underline-offset-2 hover:underline",
+                focusRing
+              )}
+            >
+              Set up {api.name} with MCP and Agent Skills
+            </Link>
+          </p>
         </Step>
       </ol>
     </div>

@@ -6,6 +6,7 @@ import { FinalCta } from "@/components/marketing/final-cta"
 import { Hero } from "@/components/marketing/hero"
 import { HowItWorks } from "@/components/marketing/how-it-works"
 import { LogoMarquee } from "@/components/marketing/logo-marquee"
+import { RecentlyAdded } from "@/components/marketing/recently-added"
 import { JsonLd } from "@/components/seo/json-ld"
 import { LEGAL } from "@/lib/legal"
 import { LANDING_FAQ } from "@/lib/marketing/faq"
@@ -108,7 +109,8 @@ const structuredData = {
 /**
  * Conversion-focused landing page, built from working previews of the real
  * product: hero (live Explore + AI Architect export) → logo marquee →
- * feature bento → workflow → FAQ → closing CTA. Footer from MarketingShell.
+ * recently added APIs (only when there are any) → feature bento → workflow
+ * → FAQ → closing CTA. Footer from MarketingShell.
  */
 export default function LandingPage() {
   return (
@@ -116,6 +118,7 @@ export default function LandingPage() {
       <JsonLd data={structuredData} />
       <Hero />
       <LogoMarquee />
+      <RecentlyAdded />
       <FeatureBento />
       <HowItWorks />
       <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">

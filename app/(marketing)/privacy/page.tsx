@@ -10,7 +10,7 @@ import { shareMetadata } from "@/lib/site"
 
 const TITLE = "Privacy Policy"
 const DESCRIPTION =
-  "What API Finder collects, why, who processes it (Supabase, Anthropic, Vercel, Stripe, Resend, Upstash) and how to access, export or delete your data under the GDPR."
+  "What API Finder collects, why, who processes it (Supabase, Anthropic, Vercel, Stripe, Resend, Upstash, Google Analytics), which cookies we use and how to access, export or delete your data under the GDPR."
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -29,7 +29,7 @@ const processors = [
   },
   {
     name: "Vercel",
-    role: "Application hosting and content delivery. Vercel processes request data such as IP addresses and server logs.",
+    role: "Application hosting and content delivery. Vercel processes request data such as IP addresses and server logs. Vercel Web Analytics gives us aggregated page-view and performance statistics: it sets no cookies, stores nothing on your device and doesn't track you across sites.",
   },
   {
     name: "Stripe",
@@ -37,15 +37,65 @@ const processors = [
   },
   {
     name: "Resend",
-    role: "Sends our account emails (sign-up confirmation, password reset, security notices) to your email address.",
+    role: "Sends our emails to your email address: account emails (sign-up confirmation, password reset, security notices) and notifications about APIs you submit (approved or not approved).",
   },
   {
     name: "Upstash",
     role: "Short-lived request counters (keyed by account ID or IP address) that protect the service from abuse. They expire automatically within 24 hours.",
   },
   {
+    name: "Google Analytics 4",
+    role: "Only if you opt in to analytics cookies. Google Analytics receives pseudonymous usage data (pages viewed, device and browser type, approximate location derived from your IP address) to help us understand how API Finder is used. Google signals and ad personalization are turned off.",
+  },
+  {
     name: "Google and GitHub",
     role: "Only if you choose to sign in with them. They share your name, email address and avatar with us.",
+  },
+]
+
+const cookies = [
+  {
+    name: "sb-<project>-auth-token",
+    provider: "API Finder (Supabase Auth)",
+    purpose:
+      "Keeps you signed in. Large sessions are split into numbered parts (.0, .1…).",
+    duration: "400 days, renewed while you use the site; removed when you sign out",
+    type: "Essential",
+  },
+  {
+    name: "sb-<project>-auth-token-code-verifier",
+    provider: "API Finder (Supabase Auth)",
+    purpose: "Secures sign-in with Google or GitHub, and email links.",
+    duration: "Until sign-in completes",
+    type: "Essential",
+  },
+  {
+    name: "af_consent",
+    provider: "API Finder",
+    purpose: "Remembers your cookie choice.",
+    duration: "1 year",
+    type: "Essential",
+  },
+  {
+    name: "af_welcome",
+    provider: "API Finder",
+    purpose: "Shows the welcome message once after you sign in.",
+    duration: "2 minutes",
+    type: "Essential",
+  },
+  {
+    name: "_ga",
+    provider: "Google Analytics 4",
+    purpose: "Distinguishes visitors with a random ID.",
+    duration: "2 years",
+    type: "Analytics (opt-in)",
+  },
+  {
+    name: "_ga_<container-id>",
+    provider: "Google Analytics 4",
+    purpose: "Keeps the current session's state.",
+    duration: "2 years",
+    type: "Analytics (opt-in)",
   },
 ]
 
@@ -93,7 +143,9 @@ const sections: LegalSection[] = [
         <h3>What you create</h3>
         <ul>
           <li>
-            <strong>Saved APIs</strong> (favorites).
+            <strong>Saved APIs</strong> (favorites). When you save an API that
+            another user submitted, they get an in-app notification that
+            &ldquo;a developer&rdquo; saved it. It never says who you are.
           </li>
           <li>
             <strong>AI project chats</strong>: your messages, the AI&apos;s
@@ -123,6 +175,19 @@ const sections: LegalSection[] = [
             request count) that expire within 24 hours.
           </li>
         </ul>
+        <h3>Analytics</h3>
+        <ul>
+          <li>
+            <strong>Vercel Web Analytics</strong>: aggregated page views,
+            referrers, country, device type and page performance. It sets no
+            cookies and doesn&apos;t identify you or follow you across sites.
+          </li>
+          <li>
+            <strong>Google Analytics 4</strong>, only if you opt in: pages
+            viewed and interactions, linked to a random identifier stored in
+            the <code>_ga</code> cookies.
+          </li>
+        </ul>
       </>
     ),
   },
@@ -145,7 +210,13 @@ const sections: LegalSection[] = [
           and prevent abuse. Legal basis: legitimate interests (Art. 6(1)(f)).
         </li>
         <li>
-          <strong>Optional analytics</strong>, only if you opt in through the
+          <strong>Cookieless, aggregated statistics</strong> (Vercel Web
+          Analytics) to see which pages are used and keep the site fast. Legal
+          basis: legitimate interests (Art. 6(1)(f)). Nothing is stored on or
+          read from your device.
+        </li>
+        <li>
+          <strong>Google Analytics</strong>, only if you opt in through the
           cookie banner. Legal basis: consent (Art. 6(1)(a)), which you can
           withdraw at any time.
         </li>
@@ -186,31 +257,64 @@ const sections: LegalSection[] = [
     title: "Cookies",
     content: (
       <>
+        <p>
+          These are all the cookies API Finder sets. Essential cookies are
+          always on because the service can&apos;t work without them. Analytics
+          cookies are <strong>blocked until you opt in</strong>: the Google
+          Analytics script isn&apos;t even loaded before you do.
+        </p>
+        <div className="legal-table">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Cookie</th>
+                <th scope="col">Provider</th>
+                <th scope="col">Purpose</th>
+                <th scope="col">Duration</th>
+                <th scope="col">Type</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cookies.map((c) => (
+                <tr key={c.name}>
+                  <td>
+                    <code>{c.name}</code>
+                  </td>
+                  <td>{c.provider}</td>
+                  <td>{c.purpose}</td>
+                  <td>{c.duration}</td>
+                  <td>{c.type}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <ul>
           <li>
-            <strong>Essential</strong>: the Supabase session cookies that keep
-            you signed in; <code>af_consent</code> (1 year), which remembers
-            your cookie choice; and <code>af_welcome</code> (2 minutes), which
-            shows the welcome message once after you sign in. These are always
-            on because the service can&apos;t work without them.
+            <strong>Vercel Web Analytics is cookieless</strong>. It sets no
+            cookies, stores nothing in your browser, doesn&apos;t track you
+            across sites, and only gives us aggregated page-view and
+            performance numbers. That&apos;s why it isn&apos;t a choice in the
+            cookie banner.
+          </li>
+          <li>
+            <strong>Security and rate limiting</strong> run on our servers
+            (Upstash counters keyed by account ID or IP address) and set no
+            cookies.
           </li>
           <li>
             <strong>Preferences in your browser</strong> (local storage, never
             sent to us): your theme, the AI sidebar state, your last-used
-            quick-start tab and package manager, and which chats you were
-            already asked about sharing. Clear them with your browser&apos;s
-            site data settings.
-          </li>
-          <li>
-            <strong>Analytics</strong>: off unless you choose &ldquo;Accept
-            all&rdquo; or turn it on in Preferences. API Finder runs no
-            analytics today. If we add a tool, it will only load with your
-            consent.
+            quick-start tab and package manager, which chats you were already
+            asked about sharing, and a copy of your cookie choice. Clear them
+            with your browser&apos;s site data settings.
           </li>
         </ul>
         <p>
           You can change your choice at any time with &ldquo;Cookie
-          preferences&rdquo; in the site footer.
+          preferences&rdquo; in the site footer. Turning analytics off takes
+          effect immediately: Google Analytics stops collecting and its{" "}
+          <code>_ga</code> cookies are deleted.
         </p>
       </>
     ),
@@ -235,6 +339,11 @@ const sections: LegalSection[] = [
         <li>
           Approved API submissions stay listed in the directory. You can ask us
           to remove a listing you submitted.
+        </li>
+        <li>
+          Google Analytics data (only if you opted in): deleted automatically
+          after 14 months. Vercel Web Analytics keeps only aggregated
+          statistics.
         </li>
       </ul>
     ),
@@ -270,7 +379,8 @@ const sections: LegalSection[] = [
             legitimate interests.
           </li>
           <li>
-            <strong>Withdrawal of consent</strong> for analytics, at any time.
+            <strong>Withdrawal of consent</strong> for analytics cookies, at
+            any time, with &ldquo;Cookie preferences&rdquo; in the site footer.
           </li>
           <li>
             <strong>Complaint</strong> to your local data protection authority.

@@ -17,7 +17,7 @@ export const LEGAL = {
   /** e.g. "the laws of Ireland" / "the laws of the State of Delaware". */
   governingLaw: "[the laws of your jurisdiction]",
   /** ISO date both documents last changed. */
-  effectiveDate: "2026-12-02",
+  effectiveDate: "2026-12-13",
 } as const
 
 export function formatLegalDate(iso: string) {

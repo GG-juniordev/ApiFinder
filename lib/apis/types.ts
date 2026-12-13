@@ -96,6 +96,8 @@ export type ExploreFilters = {
   pricing: Pricing | null
   /** Only show APIs the current user saved. */
   saved: boolean
+  /** Only show APIs added in the last NEW_API_DAYS days. */
+  new: boolean
   /** Free-text search over name and tagline (sanitized, see filters.ts). */
   q: string | null
 }

@@ -8,7 +8,14 @@ import { ArrowUpDown, Bookmark, Check, ChevronDown, X } from "lucide-react"
 import { useAppChrome } from "@/components/app/app-chrome"
 import { ExploreSearch } from "@/components/explore/explore-search"
 import { ScrollRow } from "@/components/ui/scroll-row"
-import { CATEGORIES, LANGUAGE_FILTERS, PRICING, PROTOCOLS, type Sort } from "@/lib/apis/constants"
+import {
+  CATEGORIES,
+  LANGUAGE_FILTERS,
+  NEW_API_DAYS,
+  PRICING,
+  PROTOCOLS,
+  type Sort,
+} from "@/lib/apis/constants"
 import { DEFAULT_FILTERS, activeFilterCount, exploreHref } from "@/lib/apis/filters"
 import type { ExploreFilters } from "@/lib/apis/types"
 import { marketingFonts } from "@/lib/marketing/fonts"
@@ -27,17 +34,21 @@ type Option<T extends string> = { label: string; value: T }
  * /explore controls, in two calm rows:
  *   1. the search (the main control, full width on its own) and a quiet
  *      toolbar of borderless menus: Language, Protocol, Pricing, Sort;
- *   2. category tabs (text + count, underlined when active).
+ *   2. category tabs (text + count, underlined when active), with a "New"
+ *      tab after "All" (APIs added in the last NEW_API_DAYS days).
  * Only what's set gets color, and "Clear" only appears when something is.
  */
 export function FilterBar({
   filters,
   categoryCounts,
   total,
+  newCount = 0,
 }: {
   filters: ExploreFilters
   categoryCounts: Record<string, number>
   total: number
+  /** APIs added in the last NEW_API_DAYS days (the "New" tab). */
+  newCount?: number
 }) {
   const router = useRouter()
   const { navHidden } = useAppChrome()
@@ -53,8 +64,8 @@ export function FilterBar({
     })
   }
 
-  // The search and the category have their own clear controls.
-  const toolbarCount = activeFilterCount({ ...current, q: null, category: null })
+  // The search, the category and "New" have their own clear controls.
+  const toolbarCount = activeFilterCount({ ...current, q: null, category: null, new: false })
 
   return (
     <div
@@ -157,16 +168,27 @@ export function FilterBar({
         <CategoryTab
           label="All"
           count={total}
-          selected={current.category === null}
-          onClick={() => update({ category: null })}
+          selected={current.category === null && !current.new}
+          onClick={() => update({ category: null, new: false })}
         />
+        {/* "New" is a tab like the categories (they replace each other), so its
+            count always matches the list it shows. */}
+        {(newCount > 0 || current.new) && (
+          <NewTab
+            count={newCount}
+            selected={current.new}
+            onClick={() => update({ new: !current.new, category: null })}
+          />
+        )}
         {CATEGORIES.map((category) => (
           <CategoryTab
             key={category}
             label={category}
             count={categoryCounts[category] ?? 0}
             selected={current.category === category}
-            onClick={() => update({ category: current.category === category ? null : category })}
+            onClick={() =>
+              update({ category: current.category === category ? null : category, new: false })
+            }
           />
         ))}
       </ScrollRow>
@@ -207,6 +229,46 @@ function CategoryTab({
         )}
       />
     </button>
+  )
+}
+
+/**
+ * The "New" tab: a sky pill (with a live dot) so fresh APIs are one click
+ * away, filled when selected. Sits between "All" and the categories.
+ */
+function NewTab({
+  count,
+  selected,
+  onClick,
+}: {
+  count: number
+  selected: boolean
+  onClick: () => void
+}) {
+  return (
+    <span className="flex h-10 shrink-0 items-center">
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={onClick}
+        title={`APIs added in the last ${NEW_API_DAYS} days`}
+        className={cn(
+          "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+          selected
+            ? "border-sky-500 bg-sky-500 text-zinc-950"
+            : "border-sky-500/40 bg-sky-500/10 text-sky-700 hover:border-sky-500/60 hover:bg-sky-500/15 dark:text-sky-300"
+        )}
+      >
+        <span
+          aria-hidden="true"
+          className={cn("size-1.5 rounded-full", selected ? "bg-zinc-950" : "bg-sky-500 dark:bg-sky-400")}
+        />
+        New
+        <span className={cn("text-[11px] tabular-nums", selected ? "text-zinc-950/70" : "opacity-80")}>
+          {count}
+        </span>
+      </button>
+    </span>
   )
 }
 

@@ -83,14 +83,15 @@ export function CookieBanner() {
                 We value your privacy
               </h2>
               <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                We use essential cookies to keep you signed in. With your
-                consent, we&apos;d also use analytics to improve API Finder.
-                Read our{" "}
+                Essential cookies keep you signed in, and cookieless Vercel
+                Web Analytics counts page views in aggregate. With your
+                consent, we&apos;d also use Google Analytics cookies to learn
+                how API Finder is used. Read our{" "}
                 <Link
                   href="/privacy#cookies"
                   className="font-medium text-foreground underline underline-offset-2 hover:text-sky-500"
                 >
-                  Privacy Policy
+                  Cookie Policy
                 </Link>{" "}
                 and{" "}
                 <Link
@@ -133,11 +134,24 @@ export function CookieBanner() {
                     <div>
                       <p className="text-sm font-medium">Essential</p>
                       <p className="text-xs text-muted-foreground">
-                        Sign-in session and security. Always on.
+                        Sign-in session (Supabase Auth), security and
+                        remembering this choice.
                       </p>
                     </div>
-                    <span className="font-display text-[11px] font-medium text-muted-foreground">
+                    <span className="font-display text-[11px] font-medium whitespace-nowrap text-muted-foreground">
                       Required
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 px-3.5 py-3">
+                    <div>
+                      <p className="text-sm font-medium">Cookieless stats</p>
+                      <p className="text-xs text-muted-foreground">
+                        Vercel Web Analytics: aggregated page views and
+                        performance. No cookies, no cross-site tracking.
+                      </p>
+                    </div>
+                    <span className="font-display text-[11px] font-medium whitespace-nowrap text-muted-foreground">
+                      No cookies
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4 px-3.5 py-3">
@@ -146,7 +160,9 @@ export function CookieBanner() {
                         Analytics
                       </label>
                       <p className="text-xs text-muted-foreground">
-                        Anonymous usage stats that help us improve.
+                        Google Analytics 4 (<code className="font-display">_ga</code>,{" "}
+                        <code className="font-display">_ga_*</code>). Off until
+                        you opt in; turning it off deletes these cookies.
                       </p>
                     </div>
                     <button

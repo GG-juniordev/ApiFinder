@@ -15,7 +15,7 @@ import {
   categoryPath,
 } from "@/lib/apis/categories"
 import { DEFAULT_FILTERS } from "@/lib/apis/filters"
-import { getApiPage, getCategoryCounts } from "@/lib/apis/queries"
+import { getApiPage, getCategoryCounts, getNewApiCount, newApiCutoff } from "@/lib/apis/queries"
 import type { ExploreFilters } from "@/lib/apis/types"
 import { getCurrentUser } from "@/lib/auth/dal"
 import { absoluteUrl, shareMetadata, SITE_NAME } from "@/lib/site"
@@ -49,10 +49,11 @@ export default async function CategoryPage({ params }: Props) {
   if (!info) notFound()
 
   const filters: ExploreFilters = { ...DEFAULT_FILTERS, category: info.category }
-  const [user, categoryCounts, firstPage] = await Promise.all([
+  const [user, categoryCounts, firstPage, newCount] = await Promise.all([
     getCurrentUser(),
     getCategoryCounts(),
     getApiPage(filters),
+    getNewApiCount(DEFAULT_FILTERS, newApiCutoff()),
   ])
   const count = categoryCounts[info.category] ?? firstPage.items.length
   const url = absoluteUrl(categoryPath(info.category))
@@ -134,6 +135,7 @@ export default async function CategoryPage({ params }: Props) {
       </header>
 
       <FilterBar
+        newCount={newCount}
         filters={filters}
         categoryCounts={categoryCounts}
         total={Object.values(categoryCounts).reduce((a, b) => a + b, 0)}

@@ -5,7 +5,9 @@ import { revalidatePath, revalidateTag } from "next/cache"
 import { z } from "zod"
 
 import { fieldErrors } from "@/lib/account/schemas"
+import type { SubmissionStatus } from "@/lib/account/types"
 import { getAdminUser } from "@/lib/admin/auth"
+import { notifySubmissionReviewed } from "@/lib/admin/notify"
 import {
   apiInputSchema,
   rejectSchema,
@@ -104,6 +106,7 @@ function refreshCatalog(...slugs: string[]) {
   revalidatePath("/explore")
   for (const slug of slugs) revalidatePath(`/api/${slug}`)
   revalidatePath("/sitemap.xml")
+  revalidatePath("/") // landing page "Recently added" strip
   revalidatePath("/admin")
   // Cached catalog reads (lib/apis/queries.ts, lib/ai/catalog.ts, llms.txt):
   // expire now so the edit shows on the very next request.
@@ -199,6 +202,7 @@ export async function deleteApi(id: string): Promise<AdminResult> {
 
 type SubmissionRow = {
   id: string
+  user_id: string | null
   name: string
   tagline: string | null
   description: string | null
@@ -215,44 +219,60 @@ type SubmissionRow = {
 }
 
 /**
- * Update review fields. Before the migrations: retries without the
- * submitter message (review notifications migration), then with just the
- * status (admin console migration).
+ * Update review fields, but only while the submission is still in one of the
+ * `from` statuses. The conditional update is the status-transition guard:
+ * of two concurrent reviews (double click, two admins) exactly one changes
+ * the row, and only that one sends the submitter an email.
+ *
+ * Before the migrations: retries without the submitter message (review
+ * notifications migration), then with just the status (admin console
+ * migration).
  */
 async function markSubmission(
   db: SupabaseClient,
   id: string,
+  from: SubmissionStatus[],
   values: {
     status: "approved" | "rejected"
     review_note?: string | null
     review_message?: string | null
     published_api_id?: string
   }
-) {
-  const update = (row: Record<string, unknown>) =>
-    db.from("api_submissions").update(row).eq("id", id)
+): Promise<{ error: { code?: string; message: string } | null; changed: boolean }> {
+  const update = async (row: Record<string, unknown>) => {
+    const { data, error } = await db
+      .from("api_submissions")
+      .update(row)
+      .eq("id", id)
+      .in("status", from)
+      .select("id")
+    return { error, changed: (data?.length ?? 0) > 0 }
+  }
   const full = { ...values, reviewed_at: new Date().toISOString() }
-  let { error } = await update(full)
-  if (error && MISSING_COLUMN.has(error.code ?? "") && "review_message" in full) {
+  let result = await update(full)
+  if (result.error && MISSING_COLUMN.has(result.error.code ?? "") && "review_message" in full) {
     const { review_message: _omit, ...rest } = full
     void _omit
-    ;({ error } = await update(rest))
+    result = await update(rest)
   }
-  if (error && MISSING_COLUMN.has(error.code ?? "")) {
-    ;({ error } = await update({ status: values.status }))
+  if (result.error && MISSING_COLUMN.has(result.error.code ?? "")) {
+    result = await update({ status: values.status })
   }
-  return error
+  return result
 }
 
 /**
  * Publish a submission to the catalog: insert into `apis` (unique slug),
- * mark the submission approved. `input` carries admin edits; without it the
- * submission is published as submitted.
+ * mark the submission approved, then email the submitter. `input` carries
+ * admin edits; without it the submission is published as submitted.
+ *
+ * The email is best-effort: `emailSent` reports it, and a mail failure never
+ * undoes the approval.
  */
 export async function approveSubmission(
   id: string,
   input?: ApiInput
-): Promise<AdminResult<{ slug: string }>> {
+): Promise<AdminResult<{ slug: string; emailSent: boolean }>> {
   const db = await adminDb()
   if (!db) return NOT_FOUND
   if (!uuid.safeParse(id).success) return { ok: false, error: "Invalid submission." }
@@ -260,7 +280,7 @@ export async function approveSubmission(
   const { data: row, error: loadError } = await db
     .from("api_submissions")
     .select(
-      "id, name, tagline, description, docs_url, website_url, api_key_url, logo_url, suggested_category, protocol, auth_type, pricing, languages, status"
+      "id, user_id, name, tagline, description, docs_url, website_url, api_key_url, logo_url, suggested_category, protocol, auth_type, pricing, languages, status"
     )
     .eq("id", id)
     .maybeSingle()
@@ -299,36 +319,68 @@ export async function approveSubmission(
   const { data: api, error } = await writeApi(db, toRow(parsed.data, slug.slug))
   if (error || !api) return { ok: false, error: `Couldn't publish the API: ${error?.message ?? "unknown error"}` }
 
-  const markError = await markSubmission(db, id, { status: "approved", published_api_id: api.id })
-  if (markError) {
+  const mark = await markSubmission(db, id, ["pending", "rejected"], {
+    status: "approved",
+    published_api_id: api.id,
+  })
+  if (mark.error) {
     return { ok: false, error: `Published as /api/${api.slug}, but couldn't mark the submission approved.` }
+  }
+  if (!mark.changed) {
+    // Another request approved it between our read and this write: drop the
+    // duplicate listing we just inserted, and don't email twice.
+    await db.from("apis").delete().eq("id", api.id)
+    revalidatePath("/admin")
+    return { ok: false, error: `${s.name} is already approved.` }
   }
   refreshCatalog(api.slug)
   revalidatePath("/dashboard")
-  return { ok: true, data: { slug: api.slug } }
+
+  const emailSent = await notifySubmissionReviewed(
+    db,
+    { id, userId: s.user_id, apiName: parsed.data.name },
+    { outcome: "approved", slug: api.slug }
+  )
+  return { ok: true, data: { slug: api.slug, emailSent } }
 }
 
 /**
- * Reject a submission. `message` is shown to the submitter (notifications,
- * their submissions list); `note` stays internal.
+ * Reject a pending submission and email the submitter. `message` is the
+ * reason shown to the submitter (email, notifications, their submissions
+ * list); `note` stays internal and is never emailed.
  */
 export async function rejectSubmission(
   id: string,
   message: string,
   note: string
-): Promise<AdminResult> {
+): Promise<AdminResult<{ emailSent: boolean }>> {
   const db = await adminDb()
   if (!db) return NOT_FOUND
   const parsed = rejectSchema.safeParse({ id, message, note })
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid request." }
 
-  const error = await markSubmission(db, parsed.data.id, {
+  const { data: row, error: loadError } = await db
+    .from("api_submissions")
+    .select("id, user_id, name, status")
+    .eq("id", parsed.data.id)
+    .maybeSingle()
+  if (loadError || !row) return { ok: false, error: "That submission no longer exists." }
+  const s = row as { id: string; user_id: string | null; name: string; status: SubmissionStatus }
+
+  const mark = await markSubmission(db, s.id, ["pending"], {
     status: "rejected",
     review_note: parsed.data.note || null,
     review_message: parsed.data.message || null,
   })
-  if (error) return { ok: false, error: "Couldn't reject the submission. Try again." }
+  if (mark.error) return { ok: false, error: "Couldn't reject the submission. Try again." }
   revalidatePath("/admin")
+  if (!mark.changed) return { ok: false, error: `${s.name} was already reviewed.` }
   revalidatePath("/dashboard")
-  return { ok: true }
+
+  const emailSent = await notifySubmissionReviewed(
+    db,
+    { id: s.id, userId: s.user_id, apiName: s.name },
+    { outcome: "rejected", reason: parsed.data.message || null }
+  )
+  return { ok: true, data: { emailSent } }
 }

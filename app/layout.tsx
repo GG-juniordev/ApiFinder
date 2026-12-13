@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next"
 import Script from "next/script"
+import { Analytics } from "@vercel/analytics/next"
 
 import "./globals.css"
+import { GoogleAnalytics } from "@/components/legal/google-analytics"
 import { MotionProvider } from "@/components/motion-provider"
 import { ThemeProvider } from "@/components/theme-provider"
 import { marketingFonts } from "@/lib/marketing/fonts"
@@ -84,6 +86,10 @@ export default function RootLayout({
         <ThemeProvider defaultTheme="dark">
           <MotionProvider>{children}</MotionProvider>
         </ThemeProvider>
+        {/* Cookieless, aggregated page views (no consent needed): always on. */}
+        <Analytics />
+        {/* Google Analytics 4: loads only after opt-in in the cookie banner. */}
+        <GoogleAnalytics />
       </body>
     </html>
   )

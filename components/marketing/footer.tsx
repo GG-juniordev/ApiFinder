@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import Icon from "@/components/ui/Icon"
 import { CookiePreferencesButton } from "@/components/legal/cookie-banner"
+import { GUIDES, guidePath } from "@/lib/guides"
 import { CATALOG_SIZE_LABEL, showcaseApi } from "@/lib/marketing/showcase"
 
 /*
@@ -32,6 +33,7 @@ const footerGroups: { title: string; links: { label: string; href: string }[] }[
   {
     title: "Resources",
     links: [
+      ...GUIDES.map((g) => ({ label: g.label, href: guidePath(g.slug) })),
       { label: "How it works", href: "/#how-it-works" },
       { label: "Features", href: "/#features" },
       { label: "FAQ", href: "/#faq" },

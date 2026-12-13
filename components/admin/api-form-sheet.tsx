@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { ApiLogo } from "@/components/app/api-logo"
-import { buttonClass, Field, inputClass, Switch } from "@/components/admin/admin-ui"
+import { buttonClass, Field, inputClass, reviewToast, Switch } from "@/components/admin/admin-ui"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { fieldErrors } from "@/lib/account/schemas"
 import type { AdminResult, ApiField, ApiInput } from "@/lib/admin/schemas"
@@ -53,7 +53,7 @@ export function ApiFormSheet({
   onOpenChange: (open: boolean) => void
   mode: ApiFormMode
   initial: ApiInput
-  onSubmit: (values: ApiInput) => Promise<AdminResult<{ slug: string }>>
+  onSubmit: (values: ApiInput) => Promise<AdminResult<{ slug: string; emailSent?: boolean }>>
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -76,7 +76,7 @@ function ApiForm({
 }: {
   mode: ApiFormMode
   initial: ApiInput
-  onSubmit: (values: ApiInput) => Promise<AdminResult<{ slug: string }>>
+  onSubmit: (values: ApiInput) => Promise<AdminResult<{ slug: string; emailSent?: boolean }>>
   onDone: () => void
 }) {
   const [values, setValues] = useState<ApiInput>(initial)
@@ -104,13 +104,11 @@ function ApiForm({
         toast.error(result.error)
         return
       }
-      toast.success(
-        mode === "create"
-          ? `Created /api/${result.data.slug}`
-          : mode === "approve"
-            ? `Published /api/${result.data.slug}`
-            : "Changes saved"
-      )
+      if (mode === "approve") {
+        reviewToast("approved", { slug: result.data.slug, emailSent: result.data.emailSent ?? false })
+      } else {
+        toast.success(mode === "create" ? `Created /api/${result.data.slug}` : "Changes saved")
+      }
       onDone()
     })
   }

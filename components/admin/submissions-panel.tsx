@@ -6,7 +6,7 @@ import { ArrowUpRight, Check, ChevronDown, Inbox, Loader2, Pencil, Sparkles, X }
 import { toast } from "sonner"
 
 import { ApiLogo } from "@/components/app/api-logo"
-import { buttonClass, inputClass, RelativeTime, StatusBadge } from "@/components/admin/admin-ui"
+import { buttonClass, inputClass, RelativeTime, reviewToast, StatusBadge } from "@/components/admin/admin-ui"
 import { ApiFormSheet } from "@/components/admin/api-form-sheet"
 import { Modal } from "@/components/ui/modal"
 import type { SubmissionStatus } from "@/lib/account/types"
@@ -107,7 +107,7 @@ function SubmissionRow({
   function approve() {
     startApprove(async () => {
       const result = await approveSubmission(s.id)
-      if (result.ok) toast.success(`Published /api/${result.data.slug}`)
+      if (result.ok) reviewToast("approved", result.data)
       else toast.error(result.error, result.fields ? { action: { label: "Edit", onClick: onEdit } } : undefined)
     })
   }
@@ -192,7 +192,7 @@ function SubmissionRow({
             <Detail label="Website URL">{s.websiteUrl ? <ExternalUrl href={s.websiteUrl} /> : "—"}</Detail>
             <Detail label="API key URL">{s.apiKeyUrl ? <ExternalUrl href={s.apiKeyUrl} /> : "—"}</Detail>
             {s.reviewMessage && (
-              <Detail label="Message to submitter" long>
+              <Detail label="Reason sent to submitter" long>
                 {s.reviewMessage}
               </Detail>
             )}
@@ -258,7 +258,7 @@ function RejectModal({ submission, onClose }: { submission: AdminSubmission | nu
         toast.error(result.error)
         return
       }
-      toast.success(`Rejected ${submission.name}`)
+      reviewToast("rejected", result.data)
       setMessage("")
       setNote("")
       onClose()
@@ -270,7 +270,7 @@ function RejectModal({ submission, onClose }: { submission: AdminSubmission | nu
       open={submission !== null}
       onOpenChange={(open) => !open && onClose()}
       title={`Reject ${submission?.name ?? "submission"}?`}
-      description="The submitter is notified and sees your message. The internal note is for admins only."
+      description="The submitter gets an email and an in-app notification with your reason. The internal note is for admins only."
       footer={
         <>
           <button type="button" onClick={onClose} className={buttonClass.ghost} disabled={pending}>
@@ -284,7 +284,7 @@ function RejectModal({ submission, onClose }: { submission: AdminSubmission | nu
       }
     >
       <label htmlFor="reject-message" className="text-[13px] font-medium">
-        Message to submitter <span className="font-normal text-muted-foreground">(optional)</span>
+        Reason for the submitter <span className="font-normal text-muted-foreground">(optional)</span>
       </label>
       <textarea
         id="reject-message"
@@ -296,7 +296,7 @@ function RejectModal({ submission, onClose }: { submission: AdminSubmission | nu
         className={cn(inputClass, "mt-1.5 h-auto py-2")}
       />
       <p className="mt-1.5 text-xs text-muted-foreground">
-        Shown in their notifications and submissions list.
+        Emailed to them and shown in their notifications. Leave empty to send a polite generic note.
       </p>
 
       <label htmlFor="reject-note" className="mt-4 block text-[13px] font-medium">

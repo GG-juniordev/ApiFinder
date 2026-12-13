@@ -36,7 +36,13 @@ export async function ApiGrid({
   // "New" = added in the last NEW_API_DAYS days. Computed once per request
   // on the server, so every card (including later pages) uses one cutoff.
   const newSince = newApiCutoff()
-  const showNewShortcut = filters.sort !== "recent" && !filters.saved
+  // The shortcut is for filtered views: the plain directory has the "Just
+  // launched" strip, and "New" / "Newest" already show the new APIs.
+  const showNewShortcut =
+    filters.sort !== "recent" &&
+    !filters.saved &&
+    !filters.new &&
+    (activeFilterCount(filters) > 0 || filters.sort !== "all")
 
   const [{ items, total }, savedIds, newCount] = await Promise.all([
     getApiPage(filters),
@@ -65,6 +71,7 @@ export async function ApiGrid({
               </span>
             </>
           )}
+          {filters.new && <span> added in the last {NEW_API_DAYS} days</span>}
           {filters.sort === "recent" && <span> · newest first</span>}
         </h2>
 
